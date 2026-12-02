@@ -479,3 +479,24 @@ class TestSharedAdversarialCases:
         y = _speechlike(2.0, SR, 0)
         with pytest.raises(IntrusiveMetricError):
             metric(y, SR, ref=x)
+
+
+class TestSiSdrSilentEstimate:
+    def test_all_zero_estimate_gives_the_floor(self):
+        x = _speechlike(1.0, SR, 0)
+        assert si_sdr(np.zeros_like(x), SR, ref=x) == -100.0
+
+    def test_estimate_orthogonal_to_the_reference_gives_the_floor(self):
+        ref = np.array([1.0, 0.0, 1.0, 0.0] * 250, dtype=np.float32)
+        deg = np.array([0.0, 1.0, 0.0, -1.0] * 250, dtype=np.float32)
+        assert si_sdr(deg, SR, ref=ref) == -100.0
+
+    def test_identical_signals_keep_the_cap(self):
+        x = _speechlike(1.0, SR, 0)
+        assert si_sdr(x, SR, ref=x) == 100.0
+
+    def test_all_zero_estimate_is_0_db_for_sdr_and_snr(self):
+        x = _speechlike(1.0, SR, 0)
+        silent = np.zeros_like(x)
+        assert sdr(silent, SR, ref=x) == pytest.approx(0.0, abs=1e-6)
+        assert snr(silent, SR, ref=x) == pytest.approx(0.0, abs=1e-6)
