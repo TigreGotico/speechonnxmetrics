@@ -35,6 +35,13 @@ def _normalize_dtype(x: np.ndarray) -> np.ndarray:
     raise AudioLoadError(f"unsupported audio dtype: {x.dtype}")
 
 
+def _reject_channels_first(x: np.ndarray) -> None:
+    if x.ndim == 2 and x.shape[0] <= 8 and x.shape[1] > 8:
+        raise AudioLoadError(
+            f"array of shape {x.shape} looks channels-first, expected (samples, channels)"
+        )
+
+
 def _downmix(x: np.ndarray) -> np.ndarray:
     return x.mean(axis=1).astype(np.float32) if x.ndim == 2 else x
 
@@ -130,6 +137,7 @@ def load_audio(
         raise AudioLoadError("audio contains NaN/inf")
 
     x = _normalize_dtype(x)
+    _reject_channels_first(x)
     x = _downmix(x)
 
     if target_sr is not None and target_sr != sr:

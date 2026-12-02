@@ -481,6 +481,15 @@ class TestSharedAdversarialCases:
             metric(y, SR, ref=x)
 
 
+def test_si_sdr_channels_first_pair_raises():
+    rng = np.random.RandomState(0)
+    ref = (rng.randn(16000) * 0.1).astype(np.float32)
+    deg = ref + (rng.randn(16000) * 0.01).astype(np.float32)
+    assert round(si_sdr(deg, 16000, ref=ref), 2) == 19.92
+    with pytest.raises(ValueError, match="channels-first"):
+        si_sdr(np.stack([deg, deg]), 16000, ref=np.stack([ref, ref]))
+
+
 class TestSiSdrSilentEstimate:
     def test_all_zero_estimate_gives_the_floor(self):
         x = _speechlike(1.0, SR, 0)
