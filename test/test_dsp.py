@@ -274,6 +274,20 @@ class TestAudio:
         assert x.ndim == 1
         assert np.allclose(x, (left + right) / 2, atol=1e-5)
 
+    def test_channels_first_raises(self):
+        with pytest.raises(ValueError, match="channels-first, expected"):
+            load_audio(np.zeros((2, 16000), np.float32), sample_rate=SR)
+        mono, _ = load_audio(np.zeros((16000, 1), np.float32), sample_rate=SR)
+        stereo, _ = load_audio(np.zeros((16000, 2), np.float32), sample_rate=SR)
+        assert mono.shape == stereo.shape == (16000,)
+
+    def test_channels_first_boundary_shapes(self):
+        for shape in ((2, 8), (8, 8), (9, 16000)):
+            assert load_audio(np.zeros(shape, np.float32), sample_rate=SR)[0].ndim == 1
+        for shape in ((3, 16000), (8, 9)):
+            with pytest.raises(ValueError, match="channels-first"):
+                load_audio(np.zeros(shape, np.float32), sample_rate=SR)
+
     def test_real_wav_file_roundtrip(self, tmp_path):
         samples = (_sine(440, 0.2) * 32767).astype(np.int16)
         wav = _MemoryWav(samples, SR)
