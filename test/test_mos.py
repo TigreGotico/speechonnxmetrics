@@ -16,7 +16,7 @@ import pytest
 
 from speechonnxmetrics import SilentAudioError, api, registry
 from speechonnxmetrics._dsp.audio import AudioLoadError
-from speechonnxmetrics.mos import DNSMOS, NISQA, SIGMOS, UTMOS, DNSMOSP808
+from speechonnxmetrics.mos import DNSMOS, NISQA, SIGMOS, UTMOS, UTMOST, DNSMOSP808
 from speechonnxmetrics.mos.dnsmos import WINDOW_SAMPLES, segment
 from speechonnxmetrics.mos.nisqa import DIMENSIONS as NISQA_DIMENSIONS
 from speechonnxmetrics.mos.nisqa import melspec
@@ -81,6 +81,7 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
         (DNSMOSP808, {}),
         (SIGMOS, {}),
         (UTMOS, {}),
+        (UTMOST, {}),
         (NISQA, {}),
     ],
 )
@@ -113,7 +114,7 @@ def test_model_info_exposes_provenance():
 # ------------------------------------------------------------------ #
 # registration and construction
 # ------------------------------------------------------------------ #
-@pytest.mark.parametrize("name", ["dnsmos", "dnsmos_p808", "sigmos", "utmos", "nisqa"])
+@pytest.mark.parametrize("name", ["dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa"])
 def test_registered_as_download_backed_audio_metrics(name: str) -> None:
     entry = registry.get(name)
     assert entry.kind == "audio"
@@ -308,7 +309,7 @@ def test_a_non_finite_model_output_raises_rather_than_returning_nan(metric_facto
         metric(np.full(48000, 0.1, dtype=np.float32), metric.sample_rate)
 
 
-@pytest.mark.parametrize("metric_factory", [DNSMOS, DNSMOSP808, SIGMOS, UTMOS, NISQA])
+@pytest.mark.parametrize("metric_factory", [DNSMOS, DNSMOSP808, SIGMOS, UTMOS, UTMOST, NISQA])
 def test_digital_silence_is_invalid_and_never_reaches_the_model(metric_factory) -> None:
     metric = metric_factory()
     session = _stub(metric, [np.array([[3.0, 3.0, 3.0]], dtype=np.float32)])

@@ -113,6 +113,7 @@ sigmos       audio  False      True
 snr          audio  True       False
 stoi         audio  True       False
 utmos        audio  False      True
+utmost       audio  False      True
 vuv_error    audio  True       False
 wer          text   True       False
 wil          text   True       False

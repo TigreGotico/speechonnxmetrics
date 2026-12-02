@@ -94,8 +94,9 @@ what the field reports when the application cares more about one error type.
   open, pip-installable package, and the neural MOS predictors here supersede it for most
   uses. If you specifically need PESQ numbers, use a dedicated package under your own licence
   review. See [../README.md](../README.md) ("Not provided (on purpose)").
-- **NISQA weights are NonCommercial (CC BY-NC-SA 4.0).** Every other metric is safe for
-  commercial use. If yours is commercial, drop `nisqa` and lean on UTMOS/DNSMOS/SIGMOS. See
+- **NISQA (CC BY-NC-SA 4.0) and UTMOST (CC BY-NC 4.0) weights are NonCommercial.** Every
+  other metric is safe for commercial use. If yours is commercial, drop `nisqa` and
+  `utmost` and lean on UTMOS/DNSMOS/SIGMOS. See
   [models.md](models.md).
 
 ---
