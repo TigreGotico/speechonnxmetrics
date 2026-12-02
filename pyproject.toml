@@ -50,7 +50,7 @@ export = ["torch", "onnx"]
 # broad codec support for _dsp.audio; the base install falls back to stdlib wave (WAV only).
 # 0.11 is the first release with soundfile.SoundFileError.
 audio = ["soundfile>=0.11"]
-speaker = ["speakeronnx"]
+speaker = ["speakeronnx>=0.0.7a1"]
 asr = ["onnx-asr"]
 vad = ["vadonnx"]
 # expected phones per lect for lect_fidelity; silabificador places Portuguese stress

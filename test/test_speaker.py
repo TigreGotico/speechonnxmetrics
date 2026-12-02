@@ -169,3 +169,52 @@ def test_verification_metrics_import_without_speakeronnx():
 def test_speaker_similarity_construction_does_not_load_embedder():
     scorer = SpeakerSimilarity()
     assert "embedder" not in scorer.__dict__
+
+
+# --- resampling --------------------------------------------------------------------------------
+
+
+class _BandEmbedder:
+    """Stand-in embedder: normalised energy of 8 equal bands of the magnitude spectrum."""
+
+    sample_rate = 16000
+
+    def __init__(self, model=None):
+        pass
+
+    def embed(self, audio, sample_rate=None):
+        assert audio.dtype == np.float32 and np.abs(audio).max() <= 1.0
+        spec = np.abs(np.fft.rfft(audio))
+        bands = np.array([b.sum() for b in np.array_split(spec, 8)])
+        return bands / np.linalg.norm(bands)
+
+
+def _tones(sr, dtype=np.float32):
+    t = np.arange(sr) / sr
+    x = sum(np.sin(2 * np.pi * f * t) for f in (300, 1200, 2500, 5000)) / 8
+    return (x * 32767).astype(np.int16) if dtype == np.int16 else x.astype(np.float32)
+
+
+def _similarity(monkeypatch, clip, sr, ref=None, ref_sr=None):
+    import warnings
+
+    from speechonnxmetrics.speaker import similarity as sim
+
+    monkeypatch.setattr(sim, "SpeakerEmbedder", _BandEmbedder)
+    ref = _tones(16000) if ref is None else ref
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        return sim.speaker_similarity(clip, sr, ref=ref, ref_sr=ref_sr or 16000)
+
+
+def test_similarity_is_rate_independent(monkeypatch):
+    at_16k = _similarity(monkeypatch, _tones(16000), 16000)
+    at_48k = _similarity(monkeypatch, _tones(48000), 48000)
+    assert at_16k == pytest.approx(1.0, abs=1e-3)
+    assert abs(at_48k - at_16k) <= 0.02
+
+
+def test_similarity_int16_input(monkeypatch):
+    as_float = _similarity(monkeypatch, _tones(48000), 48000)
+    as_int = _similarity(monkeypatch, _tones(48000, np.int16), 48000)
+    assert abs(as_int - as_float) <= 0.01
