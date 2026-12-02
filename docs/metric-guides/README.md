@@ -17,6 +17,7 @@ measures, its range and direction, when to use it, and the call in this library.
 | No-reference MOS | [UTMOS](utmos.md) | Naturalness MOS for synthesized speech |
 | No-reference MOS | [DNSMOS](dnsmos.md) | DNSMOS P.835 and P.808, for noise suppression |
 | No-reference MOS | [SIGMOS](sigmos.md) | The seven P.804 quality dimensions |
+| No-reference MOS | [UTMOST](utmost.md) | Quality MOS for emotional speech, with NonCommercial weights |
 | No-reference MOS | [NISQA](nisqa.md) | Overall quality and four dimensions, with NonCommercial weights |
 | Intrusive | [STOI and ESTOI](stoi-estoi.md) | Intelligibility |
 | Intrusive | [SI-SDR, SDR and SNR](si_sdr-sdr-snr.md) | Signal fidelity in dB |

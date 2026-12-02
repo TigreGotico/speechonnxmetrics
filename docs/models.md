@@ -27,10 +27,11 @@ Licences differ per model, so check this before selecting metrics.
 |---|---|---|
 | **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
+| **CC BY-NC 4.0, NonCommercial** | `utmost` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. |
 | **Apache-2.0** | `lect_fidelity` with `wav2vec2_espeak` | Commercial use permitted. |
 | **GPL-3.0** | `lect_fidelity` with `allosaurus`, the default backend | Commercial use permitted. Distribution of the weights, or of a work that includes them, carries the GPL obligations. |
 
-The package itself is Apache-2.0. Only NISQA carries NonCommercial terms. The
+The package itself is Apache-2.0. Only NISQA and UTMOST carry NonCommercial terms. The
 collection "speechonnxmetrics models" of the `TigreGotico` Hugging Face org groups the
 models. This package makes no choice for you. It exposes the
 metric and states the terms, and selecting it is the downstream user's call.
@@ -44,10 +45,14 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `dnsmos_p808` | `TigreGotico/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
 | `sigmos` | `TigreGotico/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
 | `utmos` | `TigreGotico/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
+| `utmost` | `TigreGotico/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
 | `nisqa` | `TigreGotico/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each 1-5 |
 
-NISQA lives in its own HF repo because its weights are the only NonCommercial artifact
-in the set. Its output order is `mos`, `noi`, `dis`, `col`, `loud`, taken from
+NISQA and UTMOST live in their own HF repos because their weights are the only
+NonCommercial artifacts in the set. UTMOST predicts several outputs upstream (emotion
+similarity, valence, arousal, dominance, emotion category). The exported graph keeps only
+the quality MOS, which does not depend on a requested emotion. The graph centre-crops to
+8 s, as upstream does. Its output order is `mos`, `noi`, `dis`, `col`, `loud`, taken from
 `NISQA_lib.py`. The upstream `NISQA_DIM` class docstring lists coloration before
 discontinuity and is wrong.
 
@@ -132,6 +137,8 @@ published numbers.
 `conversion/export_utmos.py` regenerates `utmos22_strong.onnx` from the torch.hub
 checkpoint. DNSMOS and SIGMOS are shipped as ONNX upstream and are mirrored verbatim.
 NISQA was exported from its PyTorch checkpoint at opset 17.
+`conversion/export_utmost.py` regenerates `utmost.onnx` and `utmost.fp16.onnx` from the
+upstream UTMOST code and weights, and checks both against the torch model.
 `conversion/export_allosaurus.py` and `conversion/export_wav2vec2_espeak.py` regenerate
 the two phone recognisers and write the reference outputs the tests compare against.
 

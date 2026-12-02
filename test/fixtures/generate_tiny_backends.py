@@ -1,9 +1,10 @@
 #!/usr/bin/env python
-"""Write two tiny ONNX graphs with the input and output shapes of the real recognisers.
+"""Write three tiny ONNX graphs with the input and output shapes of the real models.
 
 ``tiny_allosaurus.onnx`` maps ``feats`` ``(1, T, 120)`` to ``logits`` ``(1, T, 230)`` by
 one matrix product, and ``tiny_wav2vec2.onnx`` maps ``input_values`` ``(1, N)`` to
-``logits`` ``(1, T, 392)`` by one strided convolution. Their weights come from
+``logits`` ``(1, T, 392)`` by one strided convolution. ``tiny_utmost.onnx`` maps ``wave`` ``(1, T)`` to ``mos`` ``(1,)`` as ``3 + mean(wave)``.
+The recogniser weights come from
 :func:`weights`, so a test can compute the expected logits in numpy and check the whole
 backend path (resampling, frontend, session feed, CTC decoding, unit mapping) without
 the real models.
@@ -64,6 +65,19 @@ def main() -> None:
         [w, axes],
     )
     onnx.save(_model(helper, graph), HERE / "tiny_wav2vec2.onnx")
+
+    three = helper.make_tensor("three", TensorProto.FLOAT, [1], [3.0])
+    graph = helper.make_graph(
+        [
+            helper.make_node("ReduceMean", ["wave"], ["mean"], axes=[1], keepdims=0),
+            helper.make_node("Add", ["mean", "three"], ["mos"]),
+        ],
+        "tiny_utmost",
+        [helper.make_tensor_value_info("wave", TensorProto.FLOAT, [1, "T"])],
+        [helper.make_tensor_value_info("mos", TensorProto.FLOAT, [1])],
+        [three],
+    )
+    onnx.save(_model(helper, graph), HERE / "tiny_utmost.onnx")
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ metrics (WER/CER/MER/WIL/WIP) compare strings and are called from
 
 ## No-reference MOS
 
-Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [nisqa](metric-guides/nisqa.md).
+Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md).
 
 Neural mean-opinion-score predictors. No reference signal is needed. Each downloads an
 ONNX model on first call (`requires_download=True`) and caches it. All are bounded 1-5,
@@ -29,6 +29,7 @@ base class.
 | metric | native rate | output | notes |
 |---|---|---|---|
 | `utmos` | 16 kHz mono | float | UTMOS22 naturalness MOS. Affine rescale baked into the exported graph |
+| `utmost` | 16 kHz mono | float | UTMOST quality MOS (qMOS) for emotional TTS. WavLM-Large. Centre-cropped to 8 s inside the graph |
 | `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side |
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
 | `sigmos` | 48 kHz | dict `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl` | P.804 seven-dimension prediction |
@@ -39,8 +40,8 @@ SIGMOS and UTMOS score the whole utterance in one pass. NISQA pools 15-frame mel
 inside the graph and rejects audio shorter than 15 mel frames rather than padding it.
 
 **Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos` are MIT. **`nisqa` weights are
-CC BY-NC-SA 4.0 (NonCommercial)**: its code is MIT but the weights forbid commercial
-use. See [models.md](models.md).
+CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
+forbid commercial use. See [models.md](models.md).
 
 **Parity:** `test/test_mos.py` compares each predictor with its reference
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
@@ -55,6 +56,8 @@ Papers:
 - SIGMOS: Ristea, Saabas, Cutler et al., *ICASSP 2024 Speech Signal Improvement Challenge*.
 - UTMOS: Saeki, Xin, Nakata, Koshinaka, Takamichi, *UTMOS: UTokyo-SaruLab System for
   VoiceMOS Challenge 2022*, Interspeech 2022.
+- UTMOST: Park, Kim, Park, Kawamatsu, Nakata, Saito, Fukayama, Nam, *UTMOST: A
+  Multi-Task Model for Assessing Emotional Speech Synthesis*, arXiv:2612.00824.
 - NISQA: Mittag, Naderi, Chehadi, Möller, *NISQA: A Deep CNN-Self-Attention Model for
   Multidimensional Speech Quality Prediction with Crowdsourced Datasets*, Interspeech 2021.
 

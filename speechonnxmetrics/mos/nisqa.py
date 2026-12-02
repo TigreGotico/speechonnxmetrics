@@ -7,8 +7,8 @@ Reference: G. Mittag, B. Naderi, A. Chehadi and S. Möller, "NISQA: A Deep
 CNN-Self-Attention Model for Multidimensional Speech Quality Prediction with
 Crowdsourced Datasets", Interspeech 2021.
 
-NISQA's code is MIT licensed, but its **weights are CC BY-NC-SA 4.0** — the only
-NonCommercial artifact in this package. Commercial use of this metric is forbidden by
+NISQA's code is MIT licensed, but its **weights are CC BY-NC-SA 4.0** — one of
+the two NonCommercial artifacts in this package (the other is UTMOST). Commercial use of this metric is forbidden by
 the weights' licence and derivatives must carry the same terms; selecting it is the
 caller's decision, and nothing here blocks it.
 """

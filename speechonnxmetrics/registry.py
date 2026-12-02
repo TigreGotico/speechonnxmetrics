@@ -127,6 +127,11 @@ _MOS_SPECS: list[tuple[str, Any, str]] = [
     ("sigmos", mos.SIGMOS(), "SIGMOS P.804 seven-dimension quality prediction (1-5)"),
     ("utmos", mos.UTMOS(), "UTMOS22 naturalness MOS (1-5)"),
     (
+        "utmost",
+        mos.UTMOST(),
+        "UTMOST quality MOS for emotional speech (1-5); NonCommercial weights",
+    ),
+    (
         "nisqa",
         mos.NISQA(),
         "NISQA-v2 five-dimension quality prediction (1-5); NonCommercial weights",

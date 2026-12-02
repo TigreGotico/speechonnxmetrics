@@ -7,10 +7,10 @@ verify: diff <(ls docs/*.md docs/metric-guides/README.md | grep -v index.md | se
 see: ../README.md
 -->
 
-speechonnxmetrics gives you 21 metrics to score speech audio and transcripts, on numpy
+speechonnxmetrics gives you 22 metrics to score speech audio and transcripts, on numpy
 and onnxruntime only.
 
-**21 metrics, one call.** `score()` runs the audio metrics. `speechonnxmetrics.asr`
+**22 metrics, one call.** `score()` runs the audio metrics. `speechonnxmetrics.asr`
 runs the text metrics. Neither needs torch.
 
 ## Quickstart
@@ -25,7 +25,7 @@ import speechonnxmetrics as s
 ref = "test/fixtures/audio/source.wav"
 deg = "test/fixtures/audio/facodec_aria.wav"
 print(s.score(deg, ["stoi", "mcd", "si_sdr"], ref=ref))  # {'stoi': 0.6620030195244008, 'mcd': 10.45972843367896, 'si_sdr': -26.937894650414812}
-print(sorted(e.name for e in s.list_metrics(requires_download=True)))  # ['dnsmos', 'dnsmos_p808', 'nisqa', 'sigmos', 'utmos']
+print(sorted(e.name for e in s.list_metrics(requires_download=True)))  # ['dnsmos', 'dnsmos_p808', 'nisqa', 'sigmos', 'utmos', 'utmost']
 ```
 
 The paths point at the fixture clips in the repository. The second line lists the
