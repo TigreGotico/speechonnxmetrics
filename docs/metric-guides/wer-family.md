@@ -60,7 +60,7 @@ pass. `align()` returns the edit operations.
 - Use MER, WIL or WIP when you need a bound of 0 to 1, or the same weight for deletions
   and insertions.
 - Do not compare scores across normalizers. This package never normalizes unless you
-  pass `normalizer=`: `BASIC`, `STRICT` or `LEGACY`, which keeps only ASCII and is for
+  pass `normalizer=`: `BASIC`, `STRICT`, `STRICT_EN` (also strips English fillers) or `LEGACY`, which keeps only ASCII and is for
   migration only. See the [metrics reference](../metrics.md#asr-based-text-metrics).
   Case, punctuation and number format can move WER by points, so fix and record your
   normalizer.
