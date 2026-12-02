@@ -6,16 +6,15 @@ import json
 from pathlib import Path
 
 import numpy as np
-import onnx
 import pytest
 from huggingface_hub import get_token
-from onnx import TensorProto, helper
 
 from speechonnxmetrics import registry, resolver
 from speechonnxmetrics.mos import UTMOST
 from speechonnxmetrics.mos.utmost import MIN_SAMPLES
 
 FIXTURES = Path(__file__).parent / "fixtures"
+TINY_GRAPH = FIXTURES / "tiny_utmost.onnx"
 
 needs_weights = pytest.mark.skipif(
     not get_token(), reason="UTMOST weights are not downloadable here (no HF token)"
@@ -23,26 +22,8 @@ needs_weights = pytest.mark.skipif(
 
 
 @pytest.fixture
-def tiny_graph(tmp_path: Path) -> Path:
-    """Graph with UTMOST's I/O names and dynamic time axis: ``mos = 3 + mean(wave)``."""
-    wave = helper.make_tensor_value_info("wave", TensorProto.FLOAT, [1, "time"])
-    mos = helper.make_tensor_value_info("mos", TensorProto.FLOAT, [1])
-    three = helper.make_tensor("three", TensorProto.FLOAT, [1], [3.0])
-    nodes = [
-        helper.make_node("ReduceMean", ["wave"], ["mean"], axes=[1], keepdims=0),
-        helper.make_node("Add", ["mean", "three"], ["mos"]),
-    ]
-    graph = helper.make_graph(nodes, "tiny", [wave], [mos], initializer=[three])
-    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 13)])
-    model.ir_version = 8
-    path = tmp_path / "utmost.onnx"
-    onnx.save(model, path)
-    return path
-
-
-@pytest.fixture
-def metric(tiny_graph: Path, monkeypatch: pytest.MonkeyPatch) -> UTMOST:
-    monkeypatch.setattr(resolver, "resolve", lambda *a, **k: str(tiny_graph))
+def metric(monkeypatch: pytest.MonkeyPatch) -> UTMOST:
+    monkeypatch.setattr(resolver, "resolve", lambda *a, **k: str(TINY_GRAPH))
     return UTMOST()
 
 
