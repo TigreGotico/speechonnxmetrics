@@ -4,7 +4,7 @@ covers: what sigmos predicts, its range, when to use it and its call
 source: speechonnxmetrics/mos/sigmos.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/sigmos.md"
-see: nisqa.md
+see: utmost.md
 -->
 
 SIGMOS predicts seven quality dimensions of ITU-T P.804 without a reference. This page
@@ -57,4 +57,4 @@ Ristea, Saabas, Cutler et al., *ICASSP 2024 Speech Signal Improvement Challenge*
 P.804. [Models and licences](../models.md) gives the model details.
 
 ---
-[← DNSMOS](dnsmos.md) · [Home](../index.md) · [NISQA →](nisqa.md)
+[← DNSMOS](dnsmos.md) · [Home](../index.md) · [UTMOST →](utmost.md)

@@ -54,4 +54,4 @@ Mittag, Naderi, Chehadi, Möller, *NISQA*, Interspeech 2021. [Models and
 licences](../models.md) gives the licence terms.
 
 ---
-[← SIGMOS](sigmos.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← UTMOST](utmost.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
