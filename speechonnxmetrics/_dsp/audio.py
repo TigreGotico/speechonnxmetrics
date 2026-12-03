@@ -1,10 +1,7 @@
 """Audio loading/coercion: path, numpy array, or bytes -> float32 mono in [-1, 1].
 
-Prefers ``soundfile`` when installed (optional ``audio`` extra) for broad codec
-support, and falls back to the stdlib ``wave`` module for plain PCM WAV so the base
-install stays dependency-light. Resampling, when a target rate is given, routes
-through the single shared :func:`speechonnxmetrics._dsp.resample.kaiser_resample` —
-never a second resampler.
+Uses ``soundfile`` when installed (``audio`` extra), else the stdlib ``wave`` module
+for PCM WAV. Resampling goes through the shared ``kaiser_resample``.
 """
 from __future__ import annotations
 
@@ -25,11 +22,9 @@ def _normalize_dtype(x: np.ndarray) -> np.ndarray:
     if x.dtype == np.float32:
         return x
     if x.dtype == np.int16:
-        return (x.astype(np.float32) / 32768.0)
+        return x.astype(np.float32) / 32768.0
     if x.dtype == np.int32:
-        return (x.astype(np.float32) / 2147483648.0)
-    if x.dtype == np.float64:
-        return x.astype(np.float32)
+        return x.astype(np.float32) / 2147483648.0
     if np.issubdtype(x.dtype, np.floating):
         return x.astype(np.float32)
     raise AudioLoadError(f"unsupported audio dtype: {x.dtype}")
@@ -66,7 +61,7 @@ def _read_wave_bytes(data: bytes) -> tuple[np.ndarray, int]:
     return samples, sr
 
 
-def _read_soundfile(source: str | io.BytesIO) -> tuple[np.ndarray, int]:
+def _read_soundfile(source: io.BytesIO) -> tuple[np.ndarray, int]:
     import soundfile as sf
 
     try:
@@ -98,26 +93,15 @@ def _load_bytes(data: bytes, sample_rate: int | None) -> tuple[np.ndarray, int]:
     return np.frombuffer(data, dtype="<i2"), sample_rate
 
 
-def _load_path(path: str | Path) -> tuple[np.ndarray, int]:
-    p = Path(path)
-    if not p.is_file():
-        raise AudioLoadError(f"audio file not found: {p}")
-    try:
-        return _read_soundfile(str(p))
-    except ImportError:
-        return _read_wave_bytes(p.read_bytes())
-
-
 def load_audio(
     source: str | Path | bytes | np.ndarray, sample_rate: int | None = None,
     target_sr: int | None = None,
 ) -> tuple[np.ndarray, int]:
     """Load/coerce ``source`` into float32 mono ``[-1, 1]``; returns ``(audio, sample_rate)``.
 
-    ``source`` may be a filesystem path, file bytes (WAV, FLAC, OGG), raw int16 PCM
-    bytes, or a decoded numpy array. Raw PCM bytes and arrays need ``sample_rate``;
-    file bytes take the rate from their header. Resamples
-    to ``target_sr`` when given, via the shared kaiser-windowed sinc resampler.
+    ``source`` may be a path, file bytes (WAV, FLAC, OGG), raw int16 PCM bytes, or a
+    numpy array. Raw PCM bytes and arrays need ``sample_rate``; file bytes take it
+    from their header. Resamples to ``target_sr`` when given.
     """
     if isinstance(source, np.ndarray):
         if sample_rate is None:
@@ -126,7 +110,10 @@ def load_audio(
     elif isinstance(source, (bytes, bytearray)):
         x, sr = _load_bytes(bytes(source), sample_rate)
     elif isinstance(source, (str, Path)):
-        x, sr = _load_path(source)
+        path = Path(source)
+        if not path.is_file():
+            raise AudioLoadError(f"audio file not found: {path}")
+        x, sr = _decode_file_bytes(path.read_bytes())
     else:
         raise AudioLoadError(f"unsupported audio source type: {type(source)}")
 
