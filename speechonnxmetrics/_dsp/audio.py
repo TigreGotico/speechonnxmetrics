@@ -61,7 +61,7 @@ def _read_wave_bytes(data: bytes) -> tuple[np.ndarray, int]:
     return samples, sr
 
 
-def _read_soundfile(source: io.BytesIO) -> tuple[np.ndarray, int]:
+def _read_soundfile(source: str | io.BytesIO) -> tuple[np.ndarray, int]:
     import soundfile as sf
 
     try:
@@ -93,6 +93,16 @@ def _load_bytes(data: bytes, sample_rate: int | None) -> tuple[np.ndarray, int]:
     return np.frombuffer(data, dtype="<i2"), sample_rate
 
 
+def _load_path(path: str | Path) -> tuple[np.ndarray, int]:
+    p = Path(path)
+    if not p.is_file():
+        raise AudioLoadError(f"audio file not found: {p}")
+    try:
+        return _read_soundfile(str(p))
+    except ImportError:
+        return _read_wave_bytes(p.read_bytes())
+
+
 def load_audio(
     source: str | Path | bytes | np.ndarray, sample_rate: int | None = None,
     target_sr: int | None = None,
@@ -110,10 +120,7 @@ def load_audio(
     elif isinstance(source, (bytes, bytearray)):
         x, sr = _load_bytes(bytes(source), sample_rate)
     elif isinstance(source, (str, Path)):
-        path = Path(source)
-        if not path.is_file():
-            raise AudioLoadError(f"audio file not found: {path}")
-        x, sr = _decode_file_bytes(path.read_bytes())
+        x, sr = _load_path(source)
     else:
         raise AudioLoadError(f"unsupported audio source type: {type(source)}")
 
