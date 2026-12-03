@@ -1,7 +1,7 @@
 """Audio loading/coercion: path, numpy array, or bytes -> float32 mono in [-1, 1].
 
 Uses ``soundfile`` when installed (``audio`` extra), else the stdlib ``wave`` module
-for PCM WAV. Resampling goes through the shared ``kaiser_resample``.
+for PCM WAV. Resampling goes through the shared ``kaiser_resample``; never add a second resampler.
 """
 from __future__ import annotations
 
