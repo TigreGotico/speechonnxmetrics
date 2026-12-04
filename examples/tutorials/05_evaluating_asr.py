@@ -12,7 +12,7 @@ systems. Everything here is pure numpy — no downloads.
     python examples/tutorials/05_evaluating_asr.py
 """
 from speechonnxmetrics import asr
-from speechonnxmetrics.asr import BASIC, STRICT
+from speechonnxmetrics.asr import BASIC, STRICT_EN
 
 reference = "I don't know, um, the answer."
 hypothesis = "i do not know the answer"
@@ -30,14 +30,14 @@ print(f"  CER = {asr.cer(reference, hypothesis):.3f}")
 print("\nBASIC (lowercase + whitespace):")
 print(f"  WER = {asr.wer(reference, hypothesis, normalizer=BASIC):.3f}")
 
-# 3) STRICT: also expands contractions, strips punctuation, diacritics and filler words
+# 3) STRICT_EN: also expands contractions, strips punctuation, diacritics and filler words
 #    ('um'). This is the fairest comparison of the actual words recognized.
-print("\nSTRICT (contractions/punctuation/diacritics/fillers):")
-print(f"  WER = {asr.wer(reference, hypothesis, normalizer=STRICT):.3f}")
+print("\nSTRICT_EN (contractions/punctuation/diacritics/fillers):")
+print(f"  WER = {asr.wer(reference, hypothesis, normalizer=STRICT_EN):.3f}")
 
 # 4) The full breakdown: compute() returns every rate plus the raw edit counts in one pass.
-print("\nFull breakdown via compute() with STRICT:")
-print(" ", asr.compute(reference, hypothesis, normalizer=STRICT))
+print("\nFull breakdown via compute() with STRICT_EN:")
+print(" ", asr.compute(reference, hypothesis, normalizer=STRICT_EN))
 
 print()
 print("Takeaways:")

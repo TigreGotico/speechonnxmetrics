@@ -23,14 +23,18 @@ _EPS = 1e-12
 
 
 def _db_ratio(signal_energy: float, error_energy: float) -> float:
+    # No signal energy is the worst case, also when the error is zero too (0/0).
+    if signal_energy == 0.0:
+        return -_CAP_DB
     if error_energy < _EPS * max(signal_energy, _EPS):
         return _CAP_DB
-    return float(min(10.0 * np.log10(signal_energy / error_energy), _CAP_DB))
+    return float(np.clip(10.0 * np.log10(signal_energy / error_energy), -_CAP_DB, _CAP_DB))
 
 
 def si_sdr(deg: AudioLike, sr: int, *, ref: AudioLike, ref_sr: int | None = None) -> float:
     """Scale-invariant SDR in dB (higher is better); +inf for a perfect estimate is
-    capped at 100 dB (see module docstring)."""
+    capped at 100 dB (see module docstring). An estimate with no component along the
+    reference (all-zero, or orthogonal to it) gives the floor, -100 dB."""
     deg_a, ref_a, _ = load_pair(deg, sr, ref, ref_sr)
     check_finite_nonzero(ref_a, deg_a)
     alpha = np.dot(deg_a, ref_a) / np.dot(ref_a, ref_a)
