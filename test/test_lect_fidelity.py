@@ -65,16 +65,13 @@ CLASSES = {c.name for c in SITE_CLASSES}
 
 @pytest.fixture(autouse=True)
 def _isolate_tugaphone_lexicon():
-    """tugaphone registers its lexicon with orthography2ipa for the whole process; drop
-    it after each test so the next one sees the bare specs."""
+    """Drop the cached engines after each test."""
     yield
-    import orthography2ipa
     from tugaphone.lattice_core import clear_caches
 
     from speechonnxmetrics.lect_fidelity import providers
 
     clear_caches()
-    orthography2ipa.clear_lexicons()
     providers._tugaphone_engine.cache_clear()
 
 
