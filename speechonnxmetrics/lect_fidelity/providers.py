@@ -138,13 +138,7 @@ class Orthography2ipaProvider(_LatticeProvider):
 
 class TugaphoneProvider(_LatticeProvider):
     """``tugaphone``: the ``orthography2ipa`` lattice with number verbalisation,
-    homograph marking and the ``tugalex`` lexicon, for 41 Portuguese-family lects.
-
-    ``tugaphone`` registers the lexicon with ``orthography2ipa`` for the whole process,
-    so once this provider has run, :class:`Orthography2ipaProvider` in the same
-    process reads the lexicon too. Use one provider per process, or clear the
-    registration (``tugaphone.lattice_core.clear_caches()`` and
-    ``orthography2ipa.clear_lexicons()``) between them."""
+    homograph marking and the ``tugalex`` lexicon, for 41 Portuguese-family lects."""
 
     name = "tugaphone"
 
