@@ -28,6 +28,14 @@ from speechonnxmetrics.lect_fidelity.backends import (
     Wav2Vec2EspeakBackend,
 )
 from speechonnxmetrics.lect_fidelity.calibration import Calibration, fit, shipped
+from speechonnxmetrics.lect_fidelity.ctc import (
+    ForwardSum,
+    SiteEvidence,
+    TooFewFrames,
+    forward_sum,
+    min_frames,
+    site_evidence,
+)
 from speechonnxmetrics.lect_fidelity.providers import (
     DEFAULT_PROVIDER,
     PROVIDERS,
@@ -144,6 +152,7 @@ __all__ = [
     "AllosaurusBackend",
     "Calibration",
     "Expectation",
+    "ForwardSum",
     "LectFidelity",
     "LectFidelityResult",
     "Orthography2ipaProvider",
@@ -151,14 +160,19 @@ __all__ = [
     "PhoneProvider",
     "PooledResult",
     "Site",
+    "SiteEvidence",
     "SiteReading",
+    "TooFewFrames",
     "TugaphoneProvider",
     "Wav2Vec2EspeakBackend",
     "WordPhones",
     "discriminative_sites",
     "expect",
     "fit",
+    "forward_sum",
     "lect_fidelity",
+    "min_frames",
     "pool",
     "score_phones",
+    "site_evidence",
 ]

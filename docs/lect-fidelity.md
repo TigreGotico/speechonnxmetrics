@@ -143,6 +143,48 @@ for a verdict on that speaker.
 European voice of espeak-ng. Thus it tends to write European phones for Brazilian
 speech. It is not the default.
 
+## Forward sum over alternative readings
+
+`forward_sum` gives the CTC forward sum of the log-probabilities of an acoustic model
+over a transcript where some words have more than one reading. Each reading is a
+sequence of symbol ids of the model. The words in sequence, with one branch for each
+reading, make one CTC graph. One forward pass and one backward pass give:
+
+- `total`: the log-probability of the emissions, summed over all the readings;
+- `masses[i][r]`: the log of the summed probability of the paths through reading `r`
+  of word `i`.
+
+All the readings of a word get their mass on the same frames, so the masses compare
+the readings directly. `site_evidence` takes the reading of each word in each lect. A
+*site* is a word whose readings are not all equal. The evidence of a lect at a site is
+the mass of its reading minus the log of the mean probability of the distinct
+readings there. Lects with the same reading get the same evidence.
+
+```python
+import numpy as np
+from speechonnxmetrics.lect_fidelity import forward_sum, site_evidence
+
+# 4 frames; symbol 0 is the blank, and all three symbols are equally probable
+log_probs = np.log(np.full((4, 3), 1 / 3))
+result = forward_sum(log_probs, [[(1,)], [(1,), (2,)]])
+print(round(result.total, 4))  # -1.3987
+print([round(float(m), 4) for m in result.masses[1]])  # [-2.785, -1.6864]
+
+readings = {"north": [(1,), (1,)], "south": [(1,), (2,)], "east": [(1,), (2,)]}
+[site] = site_evidence(log_probs, readings)
+print({lect: round(e, 4) for lect, e in site.evidence.items()})  # {'north': -0.6931, 'south': 0.4055, 'east': 0.4055}
+```
+
+Of the 81 labellings of the 4 frames, 5 read `1 1` and 15 read `1 2`, because two
+equal symbols in sequence need a blank between them. Thus the evidence is
+log(5/10) for `north` and log(15/10) for `south` and `east`.
+
+A transcript whose shortest choice of readings needs more frames than the clip has
+raises `TooFewFrames`, with the frames needed and the frames of the clip. `min_frames`
+gives that count: one frame for each symbol, and one more for each pair of equal
+symbols in sequence. `test/test_lect_ctc.py` compares the forward sum with a sum over
+every frame labelling on small cases.
+
 ## Add a language pair
 
 1. Document the site classes of the pair, as `SITE_CLASSES` in
