@@ -12,6 +12,7 @@ either lect has; restricting to one lect would decide the measurement before it 
 from __future__ import annotations
 
 import abc
+from collections.abc import Callable
 
 import numpy as np
 
@@ -194,4 +195,78 @@ class Wav2Vec2EspeakBackend(PhoneBackend):
         return {"input_values": x[np.newaxis].astype(np.float32)}
 
 
-BACKENDS = {"allosaurus": AllosaurusBackend, "wav2vec2_espeak": Wav2Vec2EspeakBackend}
+#: Output units 1..50 of the phone head of the Arabic aligner; unit 0 is the CTC blank.
+ARABIC_ALIGNER_INVENTORY: tuple[str, ...] = (
+    "a", "aː", "b", "d", "dˤ", "eː", "f", "h", "i", "iː", "j", "k", "l", "m", "n", "oː",
+    "p", "q", "r", "s", "sˤ", "t", "tˤ", "u", "uː", "v", "w", "x", "z", "ð", "ðˤ", "ħ",
+    "ɑ", "ɑː", "ɡ", "ɣ", "ɪ", "ɪː", "ɫ", "ʁ", "ʃ", "ʊ", "ʊː", "ʒ", "ʔ", "ʕ", "ˈ", "θ",
+    "χ", "ə",
+)
+#: Symbols that arbtok writes and the phone head does not have, with the nearest symbol
+#: of the head. The map applies only where no symbol of the head matches, so ``eː``
+#: stays ``eː`` and a short ``e`` becomes ``ɪ``.
+ARABIC_ALIGNER_SYMBOL_MAP = {"ɛː": "eː", "ɛ": "a", "e": "ɪ"}
+
+
+class ArabicAlignerBackend(PhoneBackend):
+    """The phone head of the Arabic forced aligner ``TigreGotico/arabic-phone-aligner``:
+    raw 16 kHz audio in, log-probabilities of 50 phones and the blank out, one frame for
+    each 20 ms."""
+
+    name = "arabic_aligner"
+    symbols = (None,) + ARABIC_ALIGNER_INVENTORY
+    table = {s: s for s in ARABIC_ALIGNER_INVENTORY}
+
+    def __init__(self, model: str | None = None, **kwargs: object) -> None:
+        entry = ModelEntry(
+            alias="arabic_aligner",
+            hf_repo="TigreGotico/arabic-phone-aligner",
+            hf_file=model or "onnx/model.onnx",
+            revision="6d866ff011dbbef65a2387639040fb25bb0b6b2d",
+            license="CC-BY-NC-4.0",
+            sample_rate=16000,
+            description="Phone head of the Arabic forced aligner, CTC over 50 phones",
+        )
+        super().__init__(entry, **kwargs)  # type: ignore[arg-type]
+        # every symbol of the head, longest first, then the mapped symbols
+        units = sorted(ARABIC_ALIGNER_INVENTORY, key=len, reverse=True)
+        mapped = sorted(ARABIC_ALIGNER_SYMBOL_MAP, key=len, reverse=True)
+        self._match = [(u, self.symbols.index(u)) for u in units]
+        self._match += [(m, self.symbols.index(ARABIC_ALIGNER_SYMBOL_MAP[m])) for m in mapped]
+
+    def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
+        x = np.asarray(audio, dtype=np.float32).reshape(-1)
+        if x.size < 400:
+            x = np.pad(x, (0, 400 - x.size))
+        return {"input_values": x[np.newaxis]}
+
+    def logits(self, audio: AudioLike, sr: int | None = None) -> np.ndarray:
+        x, out_sr = self._load(audio, sr)
+        return self.session.run(["phone_logits"], self._frontend(x, out_sr))[0][0]
+
+    def log_probs(self, audio: AudioLike, sr: int | None = None) -> np.ndarray:
+        """Log-probabilities ``(frames, 51)`` of ``audio``; unit 0 is the blank."""
+        z = self.logits(audio, sr).astype(np.float64)
+        z -= z.max(axis=1, keepdims=True)
+        return z - np.log(np.exp(z).sum(axis=1, keepdims=True))
+
+    def tokenise(self, ipa: str) -> tuple[int, ...]:
+        """The unit ids of an IPA string, by longest match over the head's symbols, then
+        over :data:`ARABIC_ALIGNER_SYMBOL_MAP`. Raises ``ValueError`` on any other symbol."""
+        out, i = [], 0
+        while i < len(ipa):
+            for symbol, unit in self._match:
+                if ipa.startswith(symbol, i):
+                    out.append(unit)
+                    i += len(symbol)
+                    break
+            else:
+                raise ValueError(f"{ipa[i]!r} at position {i} of {ipa!r} is not a symbol of the {self.name} backend")
+        return tuple(out)
+
+
+BACKENDS: dict[str, Callable[..., PhoneBackend]] = {
+    "allosaurus": AllosaurusBackend,
+    "wav2vec2_espeak": Wav2Vec2EspeakBackend,
+    "arabic_aligner": ArabicAlignerBackend,
+}

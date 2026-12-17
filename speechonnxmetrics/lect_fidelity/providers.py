@@ -20,6 +20,9 @@ than IPA names it in :attr:`PhoneProvider.notation`, and scriptconv converts it.
 from __future__ import annotations
 
 import abc
+import re
+import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -29,6 +32,7 @@ from speechonnxmetrics.lect_fidelity.phones import canonical, segment
 _EXTRA = {
     "orthography2ipa": "speechonnxmetrics[lect]",
     "tugaphone": "speechonnxmetrics[lect-tugaphone]",
+    "arbtok": "speechonnxmetrics[lect-arabic]",
 }
 
 
@@ -146,6 +150,101 @@ class TugaphoneProvider(_LatticeProvider):
         return _tugaphone_engine(lect)
 
 
+#: Short vowel marks, the dagger alif and the tatweel; the text gets its marks from arbtok.
+_MARKS = re.compile("[\u064B-\u065F\u0670\u0640]")
+_LATIN_OR_DIGIT = re.compile("[A-Za-z0-9\u0660-\u0669\u06F0-\u06F9]")
+_ARABIC_LETTER = re.compile("[\u0621-\u063A\u0641-\u064A\u0671-\u06D3\u0763]")
+#: The Arabic presentation forms A and B, without the ornate parentheses U+FD3E and
+#: U+FD3F, which are punctuation, and without the byte order mark U+FEFF.
+_PRESENTATION_FORM = re.compile("[\uFB50-\uFD3D\uFD40-\uFDFF\uFE70-\uFEFC]")
+#: Persian kaf and yeh, written for the Arabic letters.
+_PERSIAN = str.maketrans({"\u06A9": "\u0643", "\u06CC": "\u064A"})
+
+
+def _presentation_form(c: str) -> str:
+    # NFKC writes an isolated mark form as a space and the mark: the space must not split a word
+    form = unicodedata.normalize("NFKC", c)
+    return form.lstrip(" ") if "\uFE70" <= c <= "\uFE7F" else form
+
+
+def _arabic_words(text: str) -> list[str]:
+    """The words of ``text``: runs of letters and marks, with the marks of
+    :data:`_MARKS` removed. The text is composed (NFC), invisible format characters
+    are deleted (the zero width space separates words), presentation forms become
+    letters, and Persian kaf and yeh become the Arabic letters. Raises ``ValueError``
+    for a letter or mark that is not Arabic, and for a presentation form with no
+    letters."""
+    text = unicodedata.normalize("NFC", text)
+    text = "".join(c for c in text.replace("\u200B", " ") if unicodedata.category(c) != "Cf")
+    text = "".join(_presentation_form(c) if _PRESENTATION_FORM.match(c) else c for c in text).translate(_PERSIAN)
+    if _LATIN_OR_DIGIT.search(text):
+        raise ValueError(f"arbtok reads Arabic script only; write numbers as words: {text!r}")
+    runs = "".join(c if unicodedata.category(c)[0] in "LM" else " " for c in text)
+    words = []
+    for word in _MARKS.sub("", runs).split():
+        unknown = _ARABIC_LETTER.sub("", word)
+        if unknown:
+            raise ValueError(f"arbtok reads Arabic letters only: {unknown[0]!r} in {text!r}")
+        words.append(word)
+    if left := _PRESENTATION_FORM.search(text):
+        raise ValueError(f"arbtok reads Arabic letters only: {left.group()!r} in {text!r}")
+    return words
+
+
+class ArbtokProvider(_LatticeProvider):
+    """``arbtok``: Standard Arabic and the regional lects of Arabic.
+
+    The text gets its vowel marks once, as Standard Arabic, and then each lect reads
+    that one marked sentence. Thus all lects read the same words, and they differ only
+    where their rules differ. The text must be in Arabic script, with numbers written as
+    words. A word is a run of letters and marks, so punctuation separates words; marks
+    already in the text are removed first, and presentation forms become letters."""
+
+    name = "arbtok"
+
+    def engine(self, lect: str):
+        return _o2i_engine(_require("arbtok").spec_for_lang(lect))
+
+    def marked(self, text: str) -> tuple[str, ...]:
+        """The words of ``text`` with the vowel marks of Standard Arabic."""
+        words = _arabic_words(text)
+        return _vocalize(" ".join(words)) if words else ()
+
+    def readings(self, text: str, lects: Sequence[str]) -> tuple[tuple[str, ...], dict[str, list[str]]]:
+        """The marked words of ``text`` and the IPA reading of each word in each lect.
+        Each lect reads the marked sentence; when its reading has a different word
+        count, it reads each marked word alone."""
+        words = self.marked(text)
+        if not words:
+            return words, {lect: [] for lect in lects}
+        out = {}
+        for lect in lects:
+            plugin = _arbtok_plugin(lect)
+            reading = plugin.transcribe(" ".join(words)).split()
+            if len(reading) != len(words):
+                reading = ["".join(plugin.transcribe(w).split()) for w in words]
+            out[lect] = reading
+        return words, out
+
+    def candidates(self, text: str, lect: str) -> list[WordPhones]:
+        words, readings = self.readings(text, [lect])
+        variants = self._variants(lect)
+        return [WordPhones(w, (self._segments(r),), variants) for w, r in zip(words, readings[lect])]
+
+
+@lru_cache(maxsize=256)
+def _vocalize(text: str) -> tuple[str, ...]:
+    return tuple(_require("arbtok").vocalize(text, lect="ar").text.split())
+
+
+@lru_cache(maxsize=None)
+def _arbtok_plugin(lect: str):
+    _require("arbtok")
+    from arbtok.plugin import ArbtokG2PPlugin
+
+    return ArbtokG2PPlugin(lang=lect, diacritize=False)
+
+
 @lru_cache(maxsize=None)
 def _o2i_engine(lect: str):
     return _require("orthography2ipa").G2P(lect)
@@ -163,6 +262,7 @@ def _tugaphone_engine(lect: str):
 PROVIDERS: dict[str, type[PhoneProvider]] = {
     "orthography2ipa": Orthography2ipaProvider,
     "tugaphone": TugaphoneProvider,
+    "arbtok": ArbtokProvider,
 }
 DEFAULT_PROVIDER = "orthography2ipa"
 

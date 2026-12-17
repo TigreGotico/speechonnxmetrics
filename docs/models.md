@@ -27,11 +27,12 @@ Licences differ per model, so check this before selecting metrics.
 |---|---|---|
 | **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
-| **CC BY-NC 4.0, NonCommercial** | `utmost` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. |
+| **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
 | **Apache-2.0** | `lect_fidelity` with `wav2vec2_espeak` | Commercial use permitted. |
 | **GPL-3.0** | `lect_fidelity` with `allosaurus`, the default backend | Commercial use permitted. Distribution of the weights, or of a work that includes them, carries the GPL obligations. |
 
-The package itself is Apache-2.0. Only NISQA and UTMOST carry NonCommercial terms. The
+The package itself is Apache-2.0. Only NISQA, UTMOST and the Arabic phone aligner carry
+NonCommercial terms. The
 collection "speechonnxmetrics models" of the `TigreGotico` Hugging Face org groups the
 models. This package makes no choice for you. It exposes the
 metric and states the terms, and selecting it is the downstream user's call.
@@ -48,8 +49,7 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `utmost` | `TigreGotico/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
 | `nisqa` | `TigreGotico/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each 1-5 |
 
-NISQA and UTMOST live in their own HF repos because their weights are the only
-NonCommercial artifacts in the set. UTMOST predicts several outputs upstream (emotion
+NISQA and UTMOST live in their own HF repos because their weights are NonCommercial. UTMOST predicts several outputs upstream (emotion
 similarity, valence, arousal, dominance, emotion category). The exported graph keeps only
 the quality MOS, which does not depend on a requested emotion. The graph centre-crops to
 8 s, as upstream does. Its output order is `mos`, `noi`, `dis`, `col`, `loud`, taken from
@@ -91,13 +91,16 @@ than padded.
 
 ## Phone recognisers for lect fidelity
 
-`speechonnxmetrics.lect_fidelity` reads realised phones with one of two CTC phone
-recognisers. Both are exported here, because neither has an ONNX release upstream.
+`speechonnxmetrics.lect_fidelity` reads realised phones with one of three CTC phone
+recognisers. `allosaurus` and `wav2vec2_espeak` are exported here, because neither has an
+ONNX release upstream. `arabic_aligner` is the phone head of an aligner for Arabic, and
+`LectIdentifier` uses it.
 
 | backend | HF repo | file | pinned revision | licence | upstream source | rate | output |
 |---|---|---|---|---|---|---|---|
 | `allosaurus` | `TigreGotico/allosaurus-onnx` | `allosaurus_uni2005.onnx` | `1234e2ef6ee47275cd865e5836a974ecb98bcf6f` | **GPL-3.0**, code and weights | [`xinjli/allosaurus`](https://github.com/xinjli/allosaurus) release `uni2005` | 8 kHz | 229 universal phones plus blank |
 | `wav2vec2_espeak` | `TigreGotico/wav2vec2-xlsr-53-espeak-cv-ft-onnx` | `wav2vec2_xlsr53_espeak_cv_ft.onnx` | `b07c09a08486c38f4c736cb1735e030f40e37bb7` | Apache-2.0 | [`facebook/wav2vec2-xlsr-53-espeak-cv-ft`](https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft) at `2c733782da5604684829819a5eb744c193fe9398` | 16 kHz | 392 espeak-ng symbols including the blank |
+| `arabic_aligner` | `TigreGotico/arabic-phone-aligner` | `onnx/model.onnx` | `6d866ff011dbbef65a2387639040fb25bb0b6b2d` | **CC BY-NC 4.0 (NonCommercial)** | phone head of an aligner for Arabic, published in ONNX | 16 kHz | 50 phones of Arabic plus blank |
 
 `allosaurus` is the default backend. Its weights are GPL-3.0: using them is permitted,
 and distributing them, or a work that includes them, carries the GPL's obligations.
@@ -123,7 +126,9 @@ ASCII mnemonics go through scriptconv's Kirshenbaum table; units that spell an a
 without its tie bar, or use a non-IPA code point, are respelled by rows also proposed to
 scriptconv; units with no exact IPA counterpart, such as tone numbers and r-coloured
 vowels, are mapped by named metric decisions or dropped. A golden map in the tests
-covers every unit of both inventories.
+covers every unit of the `allosaurus` and `wav2vec2_espeak` inventories. The
+`arabic_aligner` symbols are IPA, and the backend maps the three symbols of `arbtok`
+that the model does not have ([lect groups of Arabic](lect-fidelity.md#lect-groups-of-arabic)).
 
 ## Models deliberately absent
 
