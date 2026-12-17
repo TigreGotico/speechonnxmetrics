@@ -222,7 +222,7 @@ class ArabicAlignerBackend(PhoneBackend):
             alias="arabic_aligner",
             hf_repo="TigreGotico/arabic-phone-aligner",
             hf_file=model or "onnx/model.onnx",
-            revision="REVISION",
+            revision="6d866ff011dbbef65a2387639040fb25bb0b6b2d",
             license="CC-BY-NC-4.0",
             sample_rate=16000,
             description="Phone head of the Arabic forced aligner, CTC over 50 phones",

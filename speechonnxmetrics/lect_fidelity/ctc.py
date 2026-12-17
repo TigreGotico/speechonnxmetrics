@@ -62,8 +62,8 @@ def min_frames(words: Sequence[Sequence[Sequence[int]]]) -> int:
     """The fewest frames that the shortest choice of readings needs: one for each
     symbol, and one more for each pair of equal symbols in sequence, also across a word
     boundary."""
-    if not words or not all(words):
-        raise ValueError("the transcript has no word, or a word has no reading")
+    if not words or not all(words) or not all(r for readings in words for r in readings):
+        raise ValueError("the transcript has no word, or a word has no reading or an empty reading")
 
     def cost(r: Reading) -> int:
         return len(r) + sum(a == b for a, b in pairwise(r))

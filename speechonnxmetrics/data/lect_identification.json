@@ -195,7 +195,7 @@
     "model": {
      "hf_repo": "TigreGotico/arabic-phone-aligner",
      "emissions": "log-probabilities of the phone head, from the weights that onnx/model.onnx exports, stored as float16",
-     "revision": "REVISION"
+     "revision": "6d866ff011dbbef65a2387639040fb25bb0b6b2d"
     },
     "readings": {
      "method": "the transcript without marks gets the vowel marks of Standard Arabic once (arbtok.vocalize, lect ar); each lect reads that marked sentence (ArbtokG2PPlugin, diacritize=False)",
@@ -303,7 +303,7 @@
      ]
     },
     "measured_with": {
-     "speechonnxmetrics": "0.1.2a4",
+     "speechonnxmetrics": "0.2.0a1",
      "numpy": "2.6.0rc1",
      "scipy": "1.18.1"
     }

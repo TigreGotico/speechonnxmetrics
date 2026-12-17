@@ -140,8 +140,9 @@ def test_min_frames_counts_equal_symbols_across_a_word_boundary():
     assert min_frames([[(1,), (2,)], [(1,)]]) == 2
     # 1 2 | 2 3 needs one blank, 1 2 | 3 none
     assert min_frames([[(1, 2)], [(2, 3), (3,)]]) == 3
-    with pytest.raises(ValueError, match="no word"):
-        min_frames([])
+    for words in ([], [[()]], [[()], [(1,)]], [[(1,)], []]):
+        with pytest.raises(ValueError, match="no word"):
+            min_frames(words)
 
 
 @pytest.mark.parametrize("blank", [1, 3])

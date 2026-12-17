@@ -175,18 +175,28 @@ def test_arbtok_marks_the_sentence_once_and_each_lect_reads_it():
         ArbtokProvider().readings("قال 3", ["ar"])
 
 
-@pytest.mark.models
-def test_the_vocabulary_of_the_pinned_model_is_the_backend_inventory():
+@pytest.fixture(scope="module")
+def pinned_vocab() -> Path:
+    """``phone/vocab.json`` of the pinned revision. The test skips while the model
+    repository is private and the machine has no token for it."""
     from huggingface_hub import hf_hub_download
+    from huggingface_hub.utils import RepositoryNotFoundError
 
     model = BACKEND.model
-    path = hf_hub_download(model.hf_repo, "phone/vocab.json", revision=model.revision)
-    vocab = json.loads(Path(path).read_text(encoding="utf-8"))
+    try:
+        return Path(hf_hub_download(model.hf_repo, "phone/vocab.json", revision=model.revision))
+    except RepositoryNotFoundError:
+        pytest.skip(f"{model.hf_repo} is private and this machine has no token for it")
+
+
+@pytest.mark.models
+def test_the_vocabulary_of_the_pinned_model_is_the_backend_inventory(pinned_vocab):
+    vocab = json.loads(pinned_vocab.read_text(encoding="utf-8"))
     assert sorted(vocab, key=vocab.get) == ["<blank>", *BACKEND.symbols[1:]]
 
 
 @pytest.mark.models
-def test_the_pinned_model_gives_log_probabilities():
+def test_the_pinned_model_gives_log_probabilities(pinned_vocab):
     lp = BACKEND.log_probs(np.random.default_rng(0).normal(0, 0.1, 16000).astype(np.float32), 16000)
     assert lp.shape == (49, 51)
     np.testing.assert_allclose(np.exp(lp).sum(axis=1), 1.0, atol=1e-6)
