@@ -60,6 +60,16 @@ class IdentificationTable:
     thresholds: dict[str, float] = field(default_factory=dict)
     provenance: dict = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        missing = [g for g in self.deciding if g not in self.thresholds]
+        if missing:
+            raise ValueError(f"the table has no threshold for {', '.join(missing)}, which all its pairs separate")
+
+    @property
+    def deciding(self) -> tuple[str, ...]:
+        """The groups that all their pairs separate: only these get a clip verdict."""
+        return tuple(g for g in self.groups if all(self.separable(g, h) for h in self.groups if h != g))
+
     def separable(self, a: str, b: str) -> bool:
         """Whether the lower bound of the held-out AUC of ``a`` and ``b`` is above the
         limit. A pair with no measurement is not separable."""
@@ -111,8 +121,9 @@ class Identification:
     ``scores`` holds a score for each group and ``log_odds[a, b]`` the score of ``a``
     minus that of ``b``. ``pairs[a, b]`` names the group that the log-odds favour, or
     ``"not separable"``. ``sites`` come first where the weighted evidence of the groups
-    differs most. ``verdict`` is a group, ``"not <group>"`` or ``None``; ``reason``
-    says why it is ``None``.
+    differs most, whatever the sign of the weight. ``verdict`` is a group,
+    ``"not <group>"``, ``"none of <group>, <group>"`` or ``None``; ``reason`` says why it
+    is ``None``.
     """
 
     scores: dict[str, float]
@@ -145,9 +156,7 @@ class LectIdentifier:
         self.groups = tuple(self.table.groups)
         if len(self.groups) < 2:
             raise ValueError("an identification table needs two or more groups")
-        self.deciding = tuple(
-            g for g in self.groups if all(self.table.separable(g, h) for h in self.groups if h != g)
-        )
+        self.deciding = self.table.deciding
 
     def score(self, audio: AudioLike, text: str, sr: int | None = None) -> Identification:
         """Score one clip of ``text``."""
@@ -176,7 +185,7 @@ class LectIdentifier:
         }
 
         def spread(site: IdentifiedSite) -> float:
-            return w[site.site_class] * (max(site.evidence.values()) - min(site.evidence.values()))
+            return abs(w[site.site_class]) * (max(site.evidence.values()) - min(site.evidence.values()))
 
         verdict, reason = self._verdict(scores)
         return Identification(scores, log_odds, pairs, tuple(sorted(sites, key=spread, reverse=True)), verdict, reason)
@@ -187,6 +196,8 @@ class LectIdentifier:
         """The sites of a clip in word order, with the evidence of each group. Raises
         :class:`Refusal` for a clip with no site, and for a clip too short for the full
         reading of a lect, whose evidence would be minus infinity."""
+        if not words:
+            raise Refusal("no word: the text has no word in the script of the provider")
         ids = {lect: [self.backend.tokenise(w) for w in readings[lect]] for lect in self.table.lects}
         if all(r == ids[self.table.lects[0]] for r in ids.values()):
             raise Refusal("no site: all the lects read every word the same")
@@ -229,4 +240,6 @@ class LectIdentifier:
             return None, f"more than one group is above its threshold: {', '.join(above)}"
         if above:
             return above[0], None
-        return "not " + " and not ".join(self.deciding), None
+        if len(self.deciding) == 1:
+            return f"not {self.deciding[0]}", None
+        return f"none of {', '.join(self.deciding)}", None

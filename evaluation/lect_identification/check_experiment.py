@@ -15,6 +15,9 @@ The check uses the clips that the laboratory scored. It builds a table from the
 laboratory weights, with the standardisation folded in, scores the clips with
 ``LectIdentifier`` and that table, and prints the differences. The shipped table is a
 refit on more clips and is not part of this check.
+
+The input files are not published: they hold the transcripts of the corpus and the
+outputs of the laboratory code, so the check runs only where those files exist.
 """
 import dataclasses
 import json

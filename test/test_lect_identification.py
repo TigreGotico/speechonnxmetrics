@@ -8,10 +8,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from speechonnxmetrics.lect_fidelity.arabic import site_class
+from speechonnxmetrics.lect_fidelity import identification
+from speechonnxmetrics.lect_fidelity.arabic import SITE_CLASSES, site_class
 from speechonnxmetrics.lect_fidelity.backends import ArabicAlignerBackend
+from speechonnxmetrics.lect_fidelity.ctc import SiteEvidence
 from speechonnxmetrics.lect_fidelity.identification import (
     NOT_SEPARABLE,
+    IdentificationTable,
     LectIdentifier,
     shipped_table,
 )
@@ -156,6 +159,82 @@ def test_a_clip_too_short_for_a_lect_reading_gives_none_with_the_reason():
     assert scored.scores and all(np.isfinite(list(scored.scores.values())))
 
 
+# A table worked out by hand. Group A has two lects, so its evidence is their mean.
+#   site w0, class qaf (weight 2):              a1 1.0, a2 0.0 -> A 0.5;  B -0.5;  C 0.25
+#   site w1, class other_consonant (weight -3): a1 a2 0.25     -> A 0.25; B 0.0;   C -0.5
+#   A = 2 * 0.5 - 3 * 0.25 + 0.5 = 0.75;  B = 2 * -0.5 - 3 * 0 - 0.25 = -1.25;  C = 2 * 0.25 - 3 * -0.5 + 0 = 2.0
+#   C minus the best other score: 2.0 - 0.75 = 1.25; A: 0.75 - 2.0 = -1.25; B: -1.25 - 2.0 = -3.25
+#   spread of a site, |weight| * (max - min): w0 2 * 1.0 = 2.0; w1 3 * 0.75 = 2.25
+HAND_EVIDENCE = [
+    {"a1": 1.0, "a2": 0.0, "b1": -0.5, "c1": 0.25},
+    {"a1": 0.25, "a2": 0.25, "b1": 0.0, "c1": -0.5},
+]
+HAND_READINGS = {"a1": ["qaːl", "bajt"], "a2": ["ʔaːl", "bajt"], "b1": ["ɡaːl", "beːt"], "c1": ["kaːl", "biːt"]}
+
+
+def _hand_table(thresholds: dict[str, float]) -> IdentificationTable:
+    weights = dict.fromkeys(SITE_CLASSES, 0.0) | {"qaf": 2.0, "other_consonant": -3.0}
+    return IdentificationTable(
+        provider="arbtok",
+        backend="arabic_aligner",
+        lects=("a1", "a2", "b1", "c1"),
+        groups={"A": ("a1", "a2"), "B": ("b1",), "C": ("c1",)},
+        weights=weights,
+        biases={"A": 0.5, "B": -0.25, "C": 0.0},
+        pair_auc={pair: (0.9, 0.8, 0.95) for pair in [("A", "B"), ("A", "C"), ("B", "C")]},
+        min_auc_lower_bound=0.6,
+        thresholds=thresholds,
+    )
+
+
+@pytest.fixture
+def hand_evidence(monkeypatch):
+    def site_evidence(log_probs, ids):
+        out = []
+        for word, evidence in enumerate(HAND_EVIDENCE):
+            readings = sorted({tuple(r[word]) for r in ids.values()})
+            reading_of = {lect: readings.index(tuple(r[word])) for lect, r in ids.items()}
+            out.append(SiteEvidence(word, readings, reading_of, {}, evidence))
+        return out
+
+    monkeypatch.setattr(identification, "site_evidence", site_evidence)
+    monkeypatch.setattr(identification, "site_class", lambda word, names: {"w0": "qaf", "w1": "other_consonant"}[word])
+
+
+@pytest.mark.parametrize(
+    "thresholds,verdict,reason",
+    [
+        # C is exactly at its threshold: not above it
+        ({"A": 1.0, "B": 1.0, "C": 1.25}, "none of A, B, C", None),
+        ({"A": -2.0, "B": 1.0, "C": 2.0}, "A", None),
+        ({"A": -2.0, "B": 1.0, "C": 1.0}, None, "more than one group is above its threshold: A, C"),
+    ],
+)
+def test_scores_and_verdict_of_a_table_worked_out_by_hand(hand_evidence, thresholds, verdict, reason):
+    result = LectIdentifier(table=_hand_table(thresholds)).score_readings(
+        np.zeros((40, 51)), ["w0", "w1"], HAND_READINGS
+    )
+    assert result.scores == {"A": 0.75, "B": -1.25, "C": 2.0}
+    assert result.log_odds == {("A", "B"): 2.0, ("A", "C"): -1.25, ("B", "C"): -3.25}
+    assert result.pairs == {("A", "B"): "A", ("A", "C"): "C", ("B", "C"): "C"}
+    assert [s.word for s in result.sites] == ["w1", "w0"]
+    assert result.sites[1].evidence == {"A": 0.5, "B": -0.5, "C": 0.25}
+    assert (result.verdict, result.reason) == (verdict, reason)
+
+
+def test_a_group_that_all_pairs_separate_needs_a_threshold():
+    with pytest.raises(ValueError, match="no threshold for C, which all its pairs separate"):
+        _hand_table({"A": 1.0, "B": 1.0})
+
+
+def test_a_text_with_no_word_gives_its_own_reason():
+    result = LectIdentifier(table=TABLE).score_readings(
+        np.zeros((10, 51)), (), {lect: [] for lect in TABLE.lects}
+    )
+    assert (result.verdict, result.scores) == (None, {})
+    assert result.reason == "no word: the text has no word in the script of the provider"
+
+
 def test_an_unknown_symbol_raises():
     readings = _readings(["ɡaˈmiːl", "ɡiddan"], ["ʒaˈmiːç", "ʒiddan"])
     with pytest.raises(ValueError, match="'ç'"):
@@ -173,6 +252,21 @@ def test_arbtok_marks_the_sentence_once_and_each_lect_reads_it():
     assert readings["aeb-TN"][2] == "kaˈlɛːm"
     with pytest.raises(ValueError, match="numbers as words"):
         ArbtokProvider().readings("قال 3", ["ar"])
+
+
+def test_arbtok_splits_words_at_punctuation_and_reads_presentation_forms():
+    pytest.importorskip("arbtok")
+    from speechonnxmetrics.lect_fidelity.providers import ArbtokProvider
+
+    provider = ArbtokProvider()
+    spaced = provider.marked("قال الرجل")
+    assert spaced == ("قَال", "الرَّجُل")
+    for text in ["قال،الرجل", "قال-الرجل", "«قال» الرجل.", "ﻗﺎﻝ ﺍﻟﺮﺟﻞ"]:
+        assert provider.marked(text) == spaced, text
+    assert provider.readings("؟!", ["ar"]) == ((), {"ar": []})
+    for text, unknown in [("قال ж", "'ж'"), ("قال ﷽", "'﷽'"), ("قال \u066f", "'\u066f'")]:
+        with pytest.raises(ValueError, match=unknown):
+            provider.marked(text)
 
 
 @pytest.fixture(scope="module")

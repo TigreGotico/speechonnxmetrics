@@ -59,7 +59,7 @@ lect = ["orthography2ipa[portuguese]>=7.124.14a2", "scriptconv>=0.0.3"]
 # the tugaphone expected-phone provider for lect_fidelity
 lect-tugaphone = ["speechonnxmetrics[lect]", "tugaphone>=3.7.0a1"]
 # the arbtok expected-phone provider and lect identification for Arabic
-lect-arabic = ["arbtok>=0.0.3a64"]
+lect-arabic = ["arbtok>=0.0.3a64", "scriptconv>=0.0.3"]
 
 [tool.setuptools.dynamic]
 version = {attr = "speechonnxmetrics.version.__version__"}

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import abc
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -153,6 +154,27 @@ class TugaphoneProvider(_LatticeProvider):
 _MARKS = re.compile("[\u064B-\u065F\u0670\u0640]")
 _LATIN_OR_DIGIT = re.compile("[A-Za-z0-9\u0660-\u0669\u06F0-\u06F9]")
 _ARABIC_LETTER = re.compile("[\u0621-\u063A\u0641-\u064A\u0671-\u06D3\u0763]")
+#: The Arabic presentation forms A and B, without the byte order mark U+FEFF.
+_PRESENTATION_FORM = re.compile("[\uFB50-\uFDFF\uFE70-\uFEFC]")
+
+
+def _arabic_words(text: str) -> list[str]:
+    """The words of ``text``: runs of letters and marks, with the presentation forms
+    normalised and the marks of :data:`_MARKS` removed. Raises ``ValueError`` for a
+    letter or mark that is not Arabic, and for a presentation form with no letters."""
+    text = _PRESENTATION_FORM.sub(lambda m: unicodedata.normalize("NFKC", m.group()), text)
+    if _LATIN_OR_DIGIT.search(text):
+        raise ValueError(f"arbtok reads Arabic script only; write numbers as words: {text!r}")
+    runs = "".join(c if unicodedata.category(c)[0] in "LM" else " " for c in text)
+    words = []
+    for word in _MARKS.sub("", runs).split():
+        unknown = _ARABIC_LETTER.sub("", word)
+        if unknown:
+            raise ValueError(f"arbtok reads Arabic letters only: {unknown[0]!r} in {text!r}")
+        words.append(word)
+    if left := _PRESENTATION_FORM.search(text):
+        raise ValueError(f"arbtok reads Arabic letters only: {left.group()!r} in {text!r}")
+    return words
 
 
 class ArbtokProvider(_LatticeProvider):
@@ -161,7 +183,8 @@ class ArbtokProvider(_LatticeProvider):
     The text gets its vowel marks once, as Standard Arabic, and then each lect reads
     that one marked sentence. Thus all lects read the same words, and they differ only
     where their rules differ. The text must be in Arabic script, with numbers written as
-    words; marks already in it are removed first."""
+    words. A word is a run of letters and marks, so punctuation separates words; marks
+    already in the text are removed first, and presentation forms become letters."""
 
     name = "arbtok"
 
@@ -170,16 +193,16 @@ class ArbtokProvider(_LatticeProvider):
 
     def marked(self, text: str) -> tuple[str, ...]:
         """The words of ``text`` with the vowel marks of Standard Arabic."""
-        if _LATIN_OR_DIGIT.search(text):
-            raise ValueError(f"arbtok reads Arabic script only; write numbers as words: {text!r}")
-        words = ("".join(_ARABIC_LETTER.findall(w)) for w in _MARKS.sub("", text).split())
-        return _vocalize(" ".join(w for w in words if w))
+        words = _arabic_words(text)
+        return _vocalize(" ".join(words)) if words else ()
 
     def readings(self, text: str, lects: Sequence[str]) -> tuple[tuple[str, ...], dict[str, list[str]]]:
         """The marked words of ``text`` and the IPA reading of each word in each lect.
         Each lect reads the marked sentence; when its reading has a different word
         count, it reads each marked word alone."""
         words = self.marked(text)
+        if not words:
+            return words, {lect: [] for lect in lects}
         out = {}
         for lect in lects:
             plugin = _arbtok_plugin(lect)
