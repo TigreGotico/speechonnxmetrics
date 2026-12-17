@@ -26,35 +26,63 @@ Reading = tuple[int, ...]
 
 
 class TooFewFrames(ValueError):
-    """The transcript needs more frames than the clip has."""
+    """The transcript needs more frames than the clip has. The two counts are the
+    arguments, so the exception survives a pickle round trip between processes."""
 
     def __init__(self, needed: int, frames: int) -> None:
-        super().__init__(f"the transcript needs at least {needed} frames, the clip has {frames}")
-        self.needed = needed
-        self.frames = frames
+        super().__init__(needed, frames)
+
+    @property
+    def needed(self) -> int:
+        return self.args[0]
+
+    @property
+    def frames(self) -> int:
+        return self.args[1]
+
+    def __str__(self) -> str:
+        return f"the transcript needs at least {self.needed} frames, the clip has {self.frames}"
 
 
 @dataclass(frozen=True)
 class ForwardSum:
-    """``total`` is the log-probability of the emissions summed over all readings.
+    """``total`` is the log of the summed probability over all pairs of a choice of
+    readings and a frame labelling that spells it. Two choices that spell the same
+    symbols count twice, so ``total`` can be above 0.
+
     ``masses[i][r]`` is the log mass of reading ``r`` of word ``i``; the masses of the
-    readings of one word sum to ``total`` in probability."""
+    readings of one word sum to ``total`` in probability. A reading that does not fit in
+    the frames has a mass of minus infinity when another reading of the word fits."""
 
     total: float
     masses: tuple[np.ndarray, ...]
 
 
-def min_frames(words: Sequence[Sequence[Reading]]) -> int:
+def min_frames(words: Sequence[Sequence[Sequence[int]]]) -> int:
     """The fewest frames that the shortest choice of readings needs: one for each
-    symbol, and one more for each pair of equal symbols in sequence."""
+    symbol, and one more for each pair of equal symbols in sequence, also across a word
+    boundary."""
+    if not words or not all(words):
+        raise ValueError("the transcript has no word, or a word has no reading")
 
     def cost(r: Reading) -> int:
         return len(r) + sum(a == b for a, b in pairwise(r))
 
-    best = {r: cost(r) for r in words[0]}
+    best = {r: cost(r) for r in map(tuple, words[0])}
     for readings in words[1:]:
-        best = {r: cost(r) + min(n + (p[-1] == r[0]) for p, n in best.items()) for r in readings}
+        best = {r: cost(r) + min(n + (p[-1] == r[0]) for p, n in best.items()) for r in map(tuple, readings)}
     return min(best.values())
+
+
+def _check_log_probs(log_probs: np.ndarray, blank: int) -> np.ndarray:
+    log_probs = np.asarray(log_probs, dtype=np.float64)
+    if log_probs.ndim != 2:
+        raise ValueError(f"log_probs must be (frames, symbols), got shape {log_probs.shape}")
+    if np.isnan(log_probs).any():
+        raise ValueError("log_probs holds NaN")
+    if not 0 <= blank < log_probs.shape[1]:
+        raise ValueError(f"blank {blank} is outside the {log_probs.shape[1]} symbols")
+    return log_probs
 
 
 def _check(words: Sequence[Sequence[Sequence[int]]], n_symbols: int, blank: int) -> list[list[Reading]]:
@@ -147,12 +175,15 @@ def forward_sum(log_probs: np.ndarray, words: Sequence[Sequence[Sequence[int]]],
 
     ``log_probs`` holds the log-probabilities of the acoustic model, ``(frames,
     symbols)``. ``words[i]`` is the list of the distinct readings of word ``i``, each a
-    sequence of symbol ids; a word with one reading has no alternative. Raises
-    :class:`TooFewFrames` when no choice of readings fits in the frames.
+    sequence of symbol ids; a word with one reading has no alternative. A reading that
+    does not fit in the frames gets a mass of minus infinity when another reading of the
+    same word fits.
+
+    Raises :class:`TooFewFrames` when no choice of readings fits in the frames, and
+    ``ValueError`` when the emissions give every choice zero probability, or for a
+    malformed input: a blank outside the symbols, NaN, or a bad reading.
     """
-    log_probs = np.asarray(log_probs, dtype=np.float64)
-    if log_probs.ndim != 2:
-        raise ValueError(f"log_probs must be (frames, symbols), got shape {log_probs.shape}")
+    log_probs = _check_log_probs(log_probs, blank)
     frames = log_probs.shape[0]
     checked = _check(words, log_probs.shape[1], blank)
     needed = min_frames(checked)
@@ -203,7 +234,9 @@ class SiteEvidence:
     ``readings`` are the distinct readings, ``reading_of`` gives the index of the
     reading of each lect, and ``masses`` the log mass of each reading. ``evidence``
     gives each lect the mass of its reading minus the log of the mean probability of
-    the distinct readings, so lects with the same reading get the same evidence."""
+    the distinct readings, so lects with the same reading get the same evidence. A
+    reading that does not fit in the frames, while another one fits, has a mass and an
+    evidence of minus infinity."""
 
     word: int
     readings: tuple[Reading, ...]
@@ -223,7 +256,10 @@ def site_evidence(
     one site assumes no lect at the others. A clip with no site gives an empty list and
     runs no forward sum. Raises :class:`TooFewFrames` as :func:`forward_sum` does.
     """
+    log_probs = _check_log_probs(log_probs, blank)
     lects = list(readings)
+    if not lects:
+        raise ValueError("site_evidence needs the readings of one lect or more")
     counts = {len(readings[lect]) for lect in lects}
     if len(counts) != 1:
         raise ValueError(f"the lects have different word counts: {sorted(counts)}")

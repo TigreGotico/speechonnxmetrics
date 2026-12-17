@@ -150,9 +150,13 @@ over a transcript where some words have more than one reading. Each reading is a
 sequence of symbol ids of the model. The words in sequence, with one branch for each
 reading, make one CTC graph. One forward pass and one backward pass give:
 
-- `total`: the log-probability of the emissions, summed over all the readings;
+- `total`: the log of the summed probability over all pairs of a choice of readings
+  and a frame labelling that spells it. Two choices that spell the same symbols count
+  twice, so `total` can be above 0;
 - `masses[i][r]`: the log of the summed probability of the paths through reading `r`
-  of word `i`.
+  of word `i`. A reading that does not fit in the frames has a mass of minus infinity
+  when another reading of the word fits. Its lects then get an evidence of minus
+  infinity at that site.
 
 All the readings of a word get their mass on the same frames, so the masses compare
 the readings directly. `site_evidence` takes the reading of each word in each lect. A
@@ -182,7 +186,9 @@ log(5/10) for `north` and log(15/10) for `south` and `east`.
 A transcript whose shortest choice of readings needs more frames than the clip has
 raises `TooFewFrames`, with the frames needed and the frames of the clip. `min_frames`
 gives that count: one frame for each symbol, and one more for each pair of equal
-symbols in sequence. `test/test_lect_ctc.py` compares the forward sum with a sum over
+symbols in sequence, also across a word boundary. A blank outside the symbols, NaN in
+the log-probabilities, or emissions that give every choice zero probability raise
+`ValueError`. `test/test_lect_ctc.py` compares the forward sum with a sum over
 every frame labelling on small cases.
 
 ## Lect groups of Arabic
