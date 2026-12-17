@@ -274,6 +274,20 @@ class TestAudio:
         assert x.ndim == 1
         assert np.allclose(x, (left + right) / 2, atol=1e-5)
 
+    def test_channels_first_raises(self):
+        with pytest.raises(ValueError, match="channels-first, expected"):
+            load_audio(np.zeros((2, 16000), np.float32), sample_rate=SR)
+        mono, _ = load_audio(np.zeros((16000, 1), np.float32), sample_rate=SR)
+        stereo, _ = load_audio(np.zeros((16000, 2), np.float32), sample_rate=SR)
+        assert mono.shape == stereo.shape == (16000,)
+
+    def test_channels_first_boundary_shapes(self):
+        for shape in ((2, 8), (8, 8), (9, 16000)):
+            assert load_audio(np.zeros(shape, np.float32), sample_rate=SR)[0].ndim == 1
+        for shape in ((3, 16000), (8, 9)):
+            with pytest.raises(ValueError, match="channels-first"):
+                load_audio(np.zeros(shape, np.float32), sample_rate=SR)
+
     def test_real_wav_file_roundtrip(self, tmp_path):
         samples = (_sine(440, 0.2) * 32767).astype(np.int16)
         wav = _MemoryWav(samples, SR)
@@ -297,6 +311,34 @@ class TestAudio:
         x, sr = load_audio(wav.bytes, target_sr=8000)
         assert sr == 8000
         assert x.shape[0] == pytest.approx(samples.shape[0] * 8000 / SR, abs=1)
+
+    def test_raw_pcm_bytes_with_rate(self):
+        pcm = np.array([0, 16384, -16384], dtype="<i2").tobytes()
+        x, sr = load_audio(pcm, sample_rate=16000)
+        assert sr == 16000
+        np.testing.assert_array_equal(x, np.array([0.0, 0.5, -0.5], dtype=np.float32))
+
+    def test_raw_pcm_bytes_without_rate_raise(self):
+        pcm = np.array([0, 16384, -16384], dtype="<i2").tobytes()
+        with pytest.raises(ValueError, match="RIFF/WAVE.*sample_rate="):
+            load_audio(pcm)
+
+    def test_wav_bytes_keep_header_rate(self):
+        samples = np.array([0, 16384, -16384], dtype=np.int16)
+        x, sr = load_audio(_MemoryWav(samples, 8000).bytes, sample_rate=16000)
+        assert sr == 8000
+        np.testing.assert_array_equal(x, np.array([0.0, 0.5, -0.5], dtype=np.float32))
+
+    def test_flac_bytes_decode_with_and_without_rate(self):
+        import soundfile as sf
+        samples = np.array([0, 16384, -16384, 8192], dtype=np.int16)
+        buf = io.BytesIO()
+        sf.write(buf, samples, 22050, format="FLAC", subtype="PCM_16")
+        expected = np.array([0.0, 0.5, -0.5, 0.25], dtype=np.float32)
+        for rate in (None, 16000):
+            x, sr = load_audio(buf.getvalue(), sample_rate=rate)
+            assert sr == 22050
+            np.testing.assert_array_equal(x, expected)
 
     def test_missing_file_raises(self):
         with pytest.raises(AudioLoadError):

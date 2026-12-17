@@ -9,6 +9,7 @@ from speechonnxmetrics.asr import (
     BASIC,
     LEGACY,
     STRICT,
+    STRICT_EN,
     AsrMetrics,
     EmptyReferenceError,
     Normalizer,
@@ -237,7 +238,7 @@ def test_basic_preset():
 
 
 def test_strict_preset_full_pipeline():
-    assert STRICT("Um, café naïve — I can't believe it!") == "cafe naive i cannot believe it"
+    assert STRICT_EN("Um, café naïve — I can't believe it!") == "cafe naive i cannot believe it"
 
 
 def test_normalizer_default_is_none_no_silent_normalization():
@@ -304,3 +305,13 @@ def test_legacy_preset_discards_arabic_script_to_spaces():
 def test_legacy_preset_does_not_expand_contractions_unlike_strict():
     assert LEGACY("Don't stop") == "don't stop"
     assert STRICT("Don't stop") == "do not stop"
+
+
+def test_strict_keeps_um_and_er():
+    assert STRICT("Um carro") == "um carro"
+    assert STRICT("Er geht um die Ecke") == "er geht um die ecke"
+    assert wer("um", "dois", normalizer=STRICT) == 1.0
+
+
+def test_strict_en_drops_fillers():
+    assert STRICT_EN("Um, the cat") == "the cat"

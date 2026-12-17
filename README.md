@@ -1,195 +1,60 @@
 # speechonnxmetrics
+<!-- agent-hint
+covers: what the library does, how to install it, one quickstart, links into docs/
+source: speechonnxmetrics/api.py, speechonnxmetrics/registry.py, pyproject.toml
+generated: no
+verify: python -m pytest -q test/test_docs.py -k "README.md and not guides"
+see: docs/index.md
+-->
 
-Unified **speech evaluation metrics** — no-reference MOS, intrusive (reference-based)
-signal metrics, ASR-based text metrics, and speaker similarity — behind one small API,
-running on **numpy and onnxruntime only**.
-
-## Why numpy + onnxruntime only
-
-The entire runtime depends on just **numpy, onnxruntime and huggingface_hub**. There is
-**no torch in the runtime path**. Neural MOS predictors (UTMOS, DNSMOS, NISQA, SIGMOS)
-run as exported ONNX graphs, so the package installs small, imports fast, and runs the
-same on CPU everywhere. The `export` extra pulls in torch/onnx, but only for offline
-model conversion by maintainers — never at inference time.
-
-Model weights download from public HuggingFace repos on first use and cache locally;
-`import speechonnxmetrics` touches neither the network nor onnxruntime.
+speechonnxmetrics scores speech with 22 metrics behind one API: no-reference MOS
+predictors, reference-based signal metrics, ASR text metrics and speaker similarity.
+The runtime needs only numpy, onnxruntime and huggingface_hub. It does not use torch.
+The MOS predictors run as ONNX graphs, and their weights download on the first call.
 
 ## Install
 
-Not yet on PyPI. Install from git:
-
 ```bash
-pip install git+https://github.com/TigreGotico/speechonnxmetrics
+uv pip install --prerelease=allow speechonnxmetrics
 ```
 
-Once published, `pip install speechonnxmetrics` will work too.
-
-Extras (all optional):
-
-| extra | pulls in | needed for |
-|---|---|---|
-| `audio` | `soundfile` | non-WAV input (mp3/flac/ogg…). Base install decodes WAV via the stdlib. |
-| `speaker` | `speakeronnx` | speaker-embedding extraction for `speaker_similarity` |
-| `asr` | `onnx-asr` | running an ASR model to get hypotheses (WER/CER scoring itself needs nothing) |
-| `vad` | `vadonnx` | voice-activity gating |
-| `export` | `torch`, `onnx` | maintainer-only offline model conversion |
-| `test` | `pytest`, `pytest-cov`, `scipy` | running the test suite (scipy is a test-only oracle) |
-
-```bash
-pip install "speechonnxmetrics[audio,speaker]"
-```
+The optional extras (`audio`, `speaker`, `asr`, `vad`, `lect`) are in
+[docs/install.md](docs/install.md).
 
 ## Quickstart
 
+The reference-based metrics run in numpy and download no model:
+
 ```python
+from urllib.request import urlretrieve
 import speechonnxmetrics as s
 
-# No-reference neural MOS (downloads UTMOS weights on first call, then caches):
-print(s.score("test/fixtures/audio/source.wav", ["utmos"]))
-# -> {'utmos': 4.4115...}
-
-# Intrusive metrics need a clean reference (pure numpy, no download):
-print(s.score("test/fixtures/audio/facodec_aria.wav",
-              ["stoi", "mcd", "si_sdr"],
-              ref="test/fixtures/audio/source.wav"))
-# -> {'stoi': 0.662..., 'mcd': 10.459..., 'si_sdr': -26.937...}
+clips = "https://raw.githubusercontent.com/TigreGotico/speechonnxmetrics/4210419/test/fixtures/audio/"
+ref, _ = urlretrieve(clips + "source.wav")
+deg, _ = urlretrieve(clips + "facodec_aria.wav")
+print(s.score(deg, ["stoi", "mcd", "si_sdr"], ref=ref))  # {'stoi': 0.6620030195244008, 'mcd': 10.45972843367896, 'si_sdr': -26.937894650414812}
 ```
 
-Dict-valued metrics flatten into the result: `dnsmos` becomes `dnsmos.sig`,
-`dnsmos.bak`, `dnsmos.ovrl`; `nisqa` becomes `nisqa.mos`, `nisqa.noi`, … More in
-[`examples/`](examples/) — every script there runs against the bundled fixture audio.
+A no-reference MOS predictor needs no reference. UTMOS downloads its weights on the
+first call:
 
-## Metrics
-
-21 metrics live in one registry. `score()`/`score_batch()` dispatch the **audio**
-metrics; the **text** metrics compare strings and are called directly from
-`speechonnxmetrics.asr`. Enumerate everything at runtime with `s.list_metrics()` or
-`speechonnxmetrics list`.
-
-### No-reference MOS (audio, needs model download)
-
-| metric | range | ↑better | output | meaning |
-|---|---|---|---|---|
-| `utmos` | 1–5 | yes | float | UTMOS22 naturalness MOS |
-| `dnsmos` | 1–5 | yes | `sig`, `bak`, `ovrl` | DNSMOS P.835 speech / background / overall quality |
-| `dnsmos_p808` | 1–5 | yes | float | DNSMOS P.808 crowdsourced-listening MOS |
-| `sigmos` | 1–5 | yes | 7 dims | SIGMOS P.804 quality (`col`,`disc`,`loud`,`noise`,`reverb`,`sig`,`ovrl`) |
-| `nisqa` | 1–5 | yes | `mos`,`noi`,`dis`,`col`,`loud` | NISQA-v2 quality — **NonCommercial weights** |
-
-### Intrusive / reference-based (audio, pure numpy, needs `ref=`)
-
-| metric | range | ↑better | meaning |
-|---|---|---|---|
-| `stoi` | 0–1 | yes | short-time objective intelligibility |
-| `estoi` | 0–1 | yes | extended STOI |
-| `si_sdr` | dB | yes | scale-invariant signal-to-distortion ratio |
-| `sdr` | dB | yes | signal-to-distortion ratio |
-| `snr` | dB | yes | signal-to-noise ratio |
-| `mcd` | dB | no | mel-cepstral distortion |
-| `log_f0_rmse` | — | no | log-F0 RMSE (pitch error) |
-| `vuv_error` | 0–1 | no | voiced/unvoiced decision error rate |
-| `lsd` | dB | no | log-spectral distance |
-| `msd` | dB | no | mel-spectral distortion |
-| `mel_l1` | — | no | L1 distance on log-mel spectrograms |
-
-### ASR-based text metrics (text, pure numpy, string in/out)
-
-| metric | range | ↑better | meaning |
-|---|---|---|---|
-| `wer` | ≥0 | no | word error rate |
-| `cer` | 0–1 | no | character error rate |
-| `mer` | 0–1 | no | match error rate |
-| `wil` | 0–1 | no | word information lost |
-| `wip` | 0–1 | yes | word information preserved |
-
-### Speaker similarity & verification
-
-Not in the `score()` registry — call them from `speechonnxmetrics.speaker`:
-`speaker_similarity` (cosine between speaker embeddings, needs the `speaker` extra),
-plus pure-numpy `eer`, `min_dcf` and `equal_error_threshold` over score/label arrays.
-
-Sample-rate handling is automatic: the base resamples input to each model's native rate
-(UTMOS/DNSMOS 16 kHz, SIGMOS 48 kHz, STOI analysis at 10 kHz), and NISQA is
-rate-adaptive and never resamples. See [`docs/metrics.md`](docs/metrics.md) for the
-per-metric detail and paper citations, and [`docs/models.md`](docs/models.md) for the
-ONNX models and their licences.
-
-## CLI
-
-```
-$ speechonnxmetrics --help
-usage: speechonnxmetrics [-h] [--version] {score,list} ...
-
-positional arguments:
-  {score,list}
-    score       score one or more audio files
-    list        list available metrics
+```python
+s.score(ref, ["utmos"])
 ```
 
-```
-$ speechonnxmetrics score --help
-usage: speechonnxmetrics score [-h] [--ref REF] --metrics METRICS [--sr SR]
-                               [--json]
-                               audio [audio ...]
+## Documentation
 
-positional arguments:
-  audio              degraded audio file(s) to score
+| Page | What you get there |
+| :--- | :--- |
+| [Docs index](docs/index.md) | The reading order and a one-line summary of each page |
+| [Install](docs/install.md) | The extras and what each one adds |
+| [Concepts](docs/concepts.md) | Reference against no-reference metrics, MOS, sample rates |
+| [Choosing metrics](docs/choosing.md) | Which metrics to report for each task |
+| [Usage](docs/usage.md) | `score`, `score_batch`, custom metrics, the model cache, GPU |
+| [CLI](docs/cli.md) | The `speechonnxmetrics` command |
+| [Metrics reference](docs/metrics.md) | Range, direction and source of each metric |
+| [Lect fidelity](docs/lect-fidelity.md) | European against Brazilian Portuguese, measured on real speech |
+| [Models and licences](docs/models.md) | Each ONNX model, its pinned revision and its licence |
 
-options:
-  --ref REF          reference audio file (required for intrusive metrics)
-  --metrics METRICS  comma-separated metric names
-  --sr SR            sample rate hint for raw input
-  --json             emit JSON instead of a table
-```
-
-Real invocations:
-
-```
-$ speechonnxmetrics score test/fixtures/audio/facodec_aria.wav \
-      --ref test/fixtures/audio/source.wav --metrics stoi,mcd,si_sdr
-audio                                 mcd                 si_sdr               stoi
-test/fixtures/audio/facodec_aria.wav  10.459728433678961  -26.937894650414812  0.6620030195244008
-
-$ speechonnxmetrics list
-name         kind   intrusive  requires_download
-cer          text   True       False
-dnsmos       audio  False      True
-...
-```
-
-Full reference in [`docs/cli.md`](docs/cli.md).
-
-## Licence
-
-The package itself is **Apache-2.0**. Model weights carry their own licences:
-
-| licence | metrics | commercial use |
-|---|---|---|
-| MIT | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos` | permitted |
-| **CC BY-NC-SA 4.0 (NonCommercial)** | **`nisqa`** | **forbidden** |
-
-**`nisqa` is the one caveat: its weights are NonCommercial.** Every other metric is
-safe for commercial use. The package makes no choice for you — it exposes the metric
-and states the terms; selecting it is your call. Full per-model breakdown in
-[`docs/models.md`](docs/models.md).
-
-Models are grouped in the HuggingFace collection **speechonnxmetrics models** under the
-`TigreGotico` org.
-
-## Not provided (on purpose)
-
-- **PESQ** — ITU-T P.862 licensing is incompatible with an open, pip-installable
-  package, and neural MOS predictors supersede it. Use a dedicated PESQ package under
-  your own licence review if you need it.
-- **UTMOSv2** — its published score is an ensemble over five folds × five random 3 s
-  crops, so any single-fold single-crop export would be a *different* estimator, not an
-  approximation of the published numbers.
-
-## Docs
-
-- [`docs/index.md`](docs/index.md) — orientation
-- [`docs/metrics.md`](docs/metrics.md) — every metric family in detail
-- [`docs/usage.md`](docs/usage.md) — `score` vs `score_batch`, custom metrics, caching
-- [`docs/cli.md`](docs/cli.md) — CLI reference
-- [`docs/models.md`](docs/models.md) — ONNX models, HF repos and licences
+The package is Apache-2.0. The `nisqa` weights are CC BY-NC-SA 4.0 and the `utmost` weights are CC BY-NC 4.0.
+Both forbid commercial use. The other model licences are in [docs/models.md](docs/models.md).

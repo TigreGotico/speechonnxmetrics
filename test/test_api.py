@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import os
+import sys
+import wave
 
 import numpy as np
 import pytest
 
 import speechonnxmetrics.registry as registry
-from speechonnxmetrics import score, score_batch
+from speechonnxmetrics import SilentAudioError, score, score_batch
 from speechonnxmetrics.base import ModelEntry, OnnxMetric
 
 FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "audio")
@@ -103,6 +105,60 @@ def test_score_batch_none_audio_isolated_not_batch_aborting(register_fake):
     assert results[1]["fake_counting"] == pytest.approx(0.42)
 
 
+def _write_pcm16(path, samples: np.ndarray, sr: int = 16000) -> str:
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(samples.astype(np.int16).tobytes())
+    return str(path)
+
+
+@pytest.fixture(params=["soundfile", "stdlib-wave"])
+def decoder(request, monkeypatch):
+    """Run a test once through soundfile and once through the stdlib WAV fallback."""
+    if request.param == "soundfile":
+        import soundfile  # noqa: F401 - the audio extra is part of the test install
+    else:
+        monkeypatch.setitem(sys.modules, "soundfile", None)
+    return request.param
+
+
+def test_score_batch_reports_an_undecodable_file_and_finishes_the_batch(register_fake, decoder, tmp_path):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    corrupt = tmp_path / "corrupt.wav"
+    corrupt.write_bytes(b"root:x:0:0:root:/root:/bin/bash\n" * 64)
+    results = score_batch([SOURCE_WAV, str(corrupt), SOURCE_WAV], ["fake_counting"])
+    assert [row["fake_counting"] for row in results] == [pytest.approx(0.42), None, pytest.approx(0.42)]
+    assert "cannot decode audio" in results[1]["_errors"]["fake_counting"]
+    assert "_errors" not in results[0] and "_errors" not in results[2]
+
+
+def test_score_batch_reports_a_silent_clip_as_invalid(register_fake, tmp_path):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    silent = _write_pcm16(tmp_path / "silent.wav", np.zeros(2 * 16000))
+    results = score_batch([SOURCE_WAV, silent], ["fake_counting"])
+    assert results[0]["fake_counting"] == pytest.approx(0.42)
+    assert results[1]["fake_counting"] is None
+    assert "digital silence" in results[1]["_errors"]["fake_counting"]
+
+
+def test_a_clip_at_one_16_bit_step_is_scored(register_fake, tmp_path):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    quiet = np.zeros(2 * 16000)
+    quiet[::2] = 1  # one step of 16-bit PCM, the quietest sound such a file holds
+    row = score(_write_pcm16(tmp_path / "quiet.wav", quiet), ["fake_counting"])
+    assert row == {"fake_counting": pytest.approx(0.42)}
+
+
+def test_a_silent_clip_raises_a_named_error_on_direct_call():
+    with pytest.raises(SilentAudioError):
+        _CountingMetric()(np.zeros(16000, dtype=np.float32), 16000)
+
+
 def test_intrusive_metric_without_ref_raises_named_error():
     with pytest.raises(ValueError, match="stoi.*requires refs"):
         score_batch([SOURCE_WAV], ["stoi"])
@@ -136,3 +192,64 @@ def test_mismatched_audios_and_refs_length_raises():
 def test_score_batch_with_real_intrusive_metric():
     results = score_batch([SOURCE_WAV], ["stoi"], refs=[SOURCE_WAV])
     assert results[0]["stoi"] == pytest.approx(1.0, abs=1e-6)
+
+
+# ---------------------------------------------------------------------- #
+# providers= threading and per-providers session caching
+# ---------------------------------------------------------------------- #
+import speechonnxmetrics.api as api  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _clear_providers_cache():
+    yield
+    api._providers_cache.clear()
+
+
+def test_score_batch_providers_binds_onnx_metric_to_a_clone(register_fake):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    score_batch([SOURCE_WAV], ["fake_counting"], providers=["CPUExecutionProvider"])
+    assert metric.creations == 0  # the original singleton was never touched
+    cached = api._providers_cache[("fake_counting", ("CPUExecutionProvider",))]
+    assert cached is not metric
+    assert cached.creations == 1
+
+
+def test_score_batch_providers_none_uses_original_instance(register_fake):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    score_batch([SOURCE_WAV], ["fake_counting"])
+    assert metric.creations == 1
+    assert api._providers_cache == {}
+
+
+def test_score_batch_providers_cache_reused_across_calls(register_fake):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    score_batch([SOURCE_WAV], ["fake_counting"], providers=["CPUExecutionProvider"])
+    score_batch([SOURCE_WAV], ["fake_counting"], providers=["CPUExecutionProvider"])
+    cached = api._providers_cache[("fake_counting", ("CPUExecutionProvider",))]
+    assert cached.creations == 1  # reused, not rebuilt on the second call
+
+
+def test_score_batch_different_providers_get_different_cache_entries(register_fake):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    score_batch([SOURCE_WAV], ["fake_counting"], providers=["CPUExecutionProvider"])
+    score_batch([SOURCE_WAV], ["fake_counting"], providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
+    assert len(api._providers_cache) == 2
+
+
+def test_score_providers_arg_threads_through_to_score_batch(register_fake):
+    metric = _CountingMetric()
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    score(SOURCE_WAV, ["fake_counting"], providers=["CPUExecutionProvider"])
+    assert ("fake_counting", ("CPUExecutionProvider",)) in api._providers_cache
+    assert metric.creations == 0
+
+
+def test_score_batch_providers_ignored_for_non_onnx_metric():
+    results = score_batch([SOURCE_WAV], ["stoi"], refs=[SOURCE_WAV], providers=["CUDAExecutionProvider"])
+    assert results[0]["stoi"] == pytest.approx(1.0, abs=1e-6)
+    assert api._providers_cache == {}
