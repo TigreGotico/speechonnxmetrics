@@ -15,6 +15,10 @@ Three parts:
 
 A text with no discriminative site, or a clip with too little realised speech or far
 more than its text accounts for, returns ``None``. Requires the optional ``lect`` extra (``pip install speechonnxmetrics[lect]``).
+
+:class:`LectIdentifier` scores a clip against two or more groups of lects with the CTC
+forward sum of :mod:`~speechonnxmetrics.lect_fidelity.ctc`: Arabic, with the ``arbtok``
+provider and the ``arabic_aligner`` backend (the ``lect-arabic`` extra).
 """
 from __future__ import annotations
 
@@ -24,6 +28,7 @@ from speechonnxmetrics.base import AudioLike
 from speechonnxmetrics.lect_fidelity.backends import (
     BACKENDS,
     AllosaurusBackend,
+    ArabicAlignerBackend,
     PhoneBackend,
     Wav2Vec2EspeakBackend,
 )
@@ -36,9 +41,18 @@ from speechonnxmetrics.lect_fidelity.ctc import (
     min_frames,
     site_evidence,
 )
+from speechonnxmetrics.lect_fidelity.identification import (
+    Identification,
+    IdentificationTable,
+    IdentifiedSite,
+    LectIdentifier,
+    Refusal,
+    shipped_table,
+)
 from speechonnxmetrics.lect_fidelity.providers import (
     DEFAULT_PROVIDER,
     PROVIDERS,
+    ArbtokProvider,
     Orthography2ipaProvider,
     PhoneProvider,
     TugaphoneProvider,
@@ -150,15 +164,22 @@ __all__ = [
     "PROVIDERS",
     "SITE_CLASSES",
     "AllosaurusBackend",
+    "ArabicAlignerBackend",
+    "ArbtokProvider",
     "Calibration",
     "Expectation",
     "ForwardSum",
+    "Identification",
+    "IdentificationTable",
+    "IdentifiedSite",
     "LectFidelity",
     "LectFidelityResult",
+    "LectIdentifier",
     "Orthography2ipaProvider",
     "PhoneBackend",
     "PhoneProvider",
     "PooledResult",
+    "Refusal",
     "Site",
     "SiteEvidence",
     "SiteReading",
@@ -174,5 +195,6 @@ __all__ = [
     "min_frames",
     "pool",
     "score_phones",
+    "shipped_table",
     "site_evidence",
 ]

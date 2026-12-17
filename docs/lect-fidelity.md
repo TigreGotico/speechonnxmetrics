@@ -185,6 +185,116 @@ gives that count: one frame for each symbol, and one more for each pair of equal
 symbols in sequence. `test/test_lect_ctc.py` compares the forward sum with a sum over
 every frame labelling on small cases.
 
+## Lect groups of Arabic
+
+`LectIdentifier` tells which group of Arabic lects a clip of known text sounds like:
+Egyptian, Levantine, Gulf or Maghrebi. It gives a score for each group, the log-odds of
+each pair, the sites that decided the result, and a verdict. It needs the `lect-arabic`
+extra, `pip install speechonnxmetrics[lect-arabic]`.
+
+It is not a dialect classifier. It tells Egyptian speech from the other groups, and it
+shows which sounds decided. It does not tell Levantine, Gulf and Maghrebi speech apart.
+
+### Example
+
+The call downloads the phone model, so this page shows it without output:
+
+```python
+from speechonnxmetrics.lect_fidelity import LectIdentifier
+
+identifier = LectIdentifier()  # arabic_aligner backend, arbtok provider, shipped table
+result = identifier.score("clip.wav", "قال الرجل كلام جميل")
+result.verdict                     # "Egyptian", "not Egyptian" or None
+result.reason                      # why the verdict is None
+result.scores                      # a score for each group
+result.log_odds["Egyptian", "Gulf"]
+result.pairs["Levantine", "Gulf"]  # "not separable"
+for site in result.sites:          # the site that moved the scores most comes first
+    site.word, site.site_class, site.readings["ar-EG"], site.evidence["Egyptian"]
+```
+
+`LectIdentifier(backend=None, *, provider=None, table=None)` loads no model. The
+defaults are the `arabic_aligner` backend, the `arbtok` provider and the shipped table. `score_readings(log_probs, words,
+readings)` scores log-probabilities that you computed before, with the IPA reading of
+each word in each lect of the table.
+
+### How it works
+
+1. **Readings.** The `arbtok` provider removes the vowel marks of the text and adds the
+   marks of Standard Arabic once. Each lect then reads that one marked sentence. Thus
+   all lects read the same words. The table has 14 lects in four groups, and Standard
+   Arabic (`ar`), which is in no group.
+2. **Symbols.** The backend `arabic_aligner` is the phone head of the aligner
+   `TigreGotico/arabic-phone-aligner`. It gives log-probabilities of 50 phones and the
+   blank, one frame for each 20 ms of 16 kHz audio. arbtok writes three symbols that the
+   model does not have. The backend maps them to the nearest symbol of the model, only
+   where no symbol of the model matches: `ɛː` to `eː`, `ɛ` to `a`, and `e` to `ɪ`. Any
+   other unknown symbol raises `ValueError`.
+3. **Evidence.** A site is a word whose readings differ between the lects. The
+   [forward sum](#forward-sum-over-alternative-readings) gives each lect its evidence
+   at each site. The evidence of a group is the mean over its lects.
+4. **Site classes.** The class of a site names the sound that makes the difference:
+   qaf, kaf, jim, the interdentals tha and dhal, dad and za, vowels only, or another
+   consonant (`speechonnxmetrics/lect_fidelity/arabic.py`).
+5. **Scores.** The score of a group is the sum over sites of the weight of the site
+   class times the group evidence, plus the bias of the group. The table holds one
+   weight for each class, shared by the groups, and one bias for each group.
+
+### Verdicts
+
+A pair of groups gets a verdict only when the lower bound of its held-out AUC for one
+clip is above 0.60. Otherwise the pair returns `"not separable"`. A group gets a clip
+verdict only when all its pairs get one. The code reads this rule from the AUC table in
+`speechonnxmetrics/data/lect_identification.json`, and in the shipped table only
+Egyptian passes. Thus the verdict of a clip is `"Egyptian"`, `"not Egyptian"` or
+`None`.
+
+The clip verdict compares the score of Egyptian minus the best score of the other
+groups with a threshold. The threshold gives the best balanced accuracy on the fit part
+of the measurement.
+
+A clip returns `None` with the reason in `result.reason` in these cases:
+
+- No site: all the lects read every word the same.
+- The clip is too fast: the longest lect reading has `n` phones and the clip has fewer
+  than `2n - 1` frames. The table holds no clip that is faster.
+
+### Results
+
+The measurement uses one corpus that holds all four groups, `UBC-NLP/Casablanca`, with
+human transcripts, so the corpus cannot give the answer. The fit part has 393 scored
+clips and the test part 379 scored clips of 172 speakers. No speaker is in both parts.
+The intervals come from 2000 bootstrap draws of speakers within each group.
+
+| Group | Group | Test AUC for one clip (95% interval) | Verdict |
+| :--- | :--- | :--- | :--- |
+| Egyptian | Levantine | 0.95 (0.92 to 0.98) | yes |
+| Egyptian | Gulf | 0.92 (0.87 to 0.96) | yes |
+| Egyptian | Maghrebi | 0.89 (0.84 to 0.94) | yes |
+| Levantine | Gulf | 0.51 (0.44 to 0.59) | no: not separable |
+| Levantine | Maghrebi | 0.54 (0.45 to 0.62) | no: not separable |
+| Gulf | Maghrebi | 0.63 (0.55 to 0.73) | no: not separable |
+
+Egyptian against all the other groups, on the test part: AUC 0.93 (0.90 to 0.96). At
+the threshold of the fit part, the sensitivity is 0.91 (0.86 to 0.96) on 98 Egyptian
+clips, and the specificity is 0.77 (0.72 to 0.81) on 281 clips of the other groups.
+
+The table records its provenance: the corpus and its revision, the clip and speaker
+counts of each part, the package versions and the fit. The scripts that made it are in
+`evaluation/lect_identification/`.
+
+### Limits
+
+- It is not a dialect classifier. When only the label matters, a classifier on the
+  text is better: a character n-gram model of the transcript gets a mean AUC of 0.965
+  over the six pairs on the same test clips, and the sound gets 0.741.
+- The Gulf speech is from the United Arab Emirates only. Saudi speech is not tested.
+- The measurement has no speech of Standard Arabic and no Tunisian speech.
+- Fast clips can be refused. In the measurement, 18 of 790 clips were too fast, 12 of
+  them Maghrebi.
+- The training data of the model holds about 23 % of the rows of the corpus. Which
+  rows is not known, so some clips of the measurement can be in it.
+
 ## Add a language pair
 
 1. Document the site classes of the pair, as `SITE_CLASSES` in

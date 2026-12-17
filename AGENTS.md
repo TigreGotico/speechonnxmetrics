@@ -15,10 +15,11 @@ metrics and `lect_fidelity`.
 | `speechonnxmetrics/intrusive/` | STOI, SI-SDR, MCD, pitch and spectral metrics |
 | `speechonnxmetrics/asr/` | WER family and normalizers |
 | `speechonnxmetrics/speaker/` | Speaker similarity, EER, minDCF |
-| `speechonnxmetrics/lect_fidelity/` | Lect fidelity, with the calibration in `data/lect_calibration.json` |
+| `speechonnxmetrics/lect_fidelity/` | Lect fidelity, with the calibration in `data/lect_calibration.json`, and lect-group identification, with the table in `data/lect_identification.json` |
 | `speechonnxmetrics/_dsp/` | Audio loading, resampling, STFT, mel, pitch, DTW |
 | `conversion/` | Model export scripts (`export` extra) |
 | `evaluation/lect_fidelity/` | Scripts that measure the lect calibration |
+| `evaluation/lect_identification/` | Scripts that measure the identification table for Arabic |
 | `docs/` | The documentation. `docs/img/plot_*.py` make the figures |
 | `test/` | The test suite. `test/test_docs.py` checks the docs |
 

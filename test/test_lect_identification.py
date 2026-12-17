@@ -1,0 +1,193 @@
+"""Lect-group identification for Arabic: tokeniser, site classes, release rule and verdicts."""
+from __future__ import annotations
+
+import dataclasses
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from speechonnxmetrics.lect_fidelity.arabic import site_class
+from speechonnxmetrics.lect_fidelity.backends import ArabicAlignerBackend
+from speechonnxmetrics.lect_fidelity.identification import (
+    NOT_SEPARABLE,
+    LectIdentifier,
+    shipped_table,
+)
+
+BACKEND = ArabicAlignerBackend()
+TABLE = shipped_table("arbtok", "arabic_aligner")
+EGYPTIAN = set(TABLE.groups["Egyptian"])
+
+
+def test_tokeniser_maps_only_where_no_symbol_matches():
+    unit = BACKEND.symbols.index
+    assert BACKEND.tokenise("kaˈlɛːm") == (unit("k"), unit("a"), unit("ˈ"), unit("l"), unit("eː"), unit("m"))
+    assert BACKEND.tokenise("eːe") == (unit("eː"), unit("ɪ"))
+    assert BACKEND.tokenise("ɛdˤ") == (unit("a"), unit("dˤ"))
+    with pytest.raises(ValueError, match="'ç' at position 1"):
+        BACKEND.tokenise("açl")
+
+
+@pytest.mark.parametrize(
+    "word,readings,expected",
+    [
+        ("قال", ["ˈ q aː l", "ˈ ʔ aː l"], "qaf"),
+        ("كلب", ["k a l b", "tʃ a l b"], "kaf"),
+        ("جميل", ["d ʒ a m iː l", "ɡ a m iː l"], "jim"),
+        ("ثلاثة", ["θ a l aː θ a", "t a l aː t a"], "interdental"),
+        ("ضرب", ["dˤ a r a b", "ðˤ a r a b"], "dad_za"),
+        ("كلام", ["k a l aː m", "k a l eː m"], "vowel"),
+        ("بيت", ["b a j t", "b eː t"], "other_consonant"),
+        # q differs, but the word has no qaf
+        ("ولد", ["w a l a d", "w a l a q"], "other_consonant"),
+    ],
+)
+def test_site_class(word, readings, expected):
+    assert site_class(word, [r.split() for r in readings]) == expected
+
+
+def test_shipped_table_holds_the_measured_pairs():
+    assert {pair: round(auc[0], 2) for pair, auc in TABLE.pair_auc.items()} == {
+        ("Egyptian", "Levantine"): 0.95,
+        ("Egyptian", "Gulf"): 0.92,
+        ("Egyptian", "Maghrebi"): 0.89,
+        ("Levantine", "Gulf"): 0.51,
+        ("Levantine", "Maghrebi"): 0.54,
+        ("Gulf", "Maghrebi"): 0.63,
+    }
+    assert TABLE.min_auc_lower_bound == 0.6
+    provenance = TABLE.provenance
+    assert provenance["corpus"]["revision"] and provenance["exposure"]
+    assert provenance["counts"]["test"]["Egyptian"] == {"clips": 100, "speakers": 35, "scored": 98, "refused": 2}
+
+
+def test_docs_table_equals_the_shipped_table():
+    page = (Path(__file__).resolve().parents[1] / "docs" / "lect-fidelity.md").read_text(encoding="utf-8")
+    for (a, b), (auc, low, high) in TABLE.pair_auc.items():
+        verdict = "yes" if TABLE.separable(a, b) else "no: not separable"
+        assert f"| {a} | {b} | {auc:.2f} ({low:.2f} to {high:.2f}) | {verdict} |" in page
+    data = Path(__file__).resolve().parents[1] / "speechonnxmetrics" / "data" / "lect_identification.json"
+    test = json.loads(data.read_text(encoding="utf-8"))["tables"][0]["verdicts"]["Egyptian"]["test"]
+    assert f"AUC {test['auc']:.2f} ({test['auc_95ci'][0]:.2f} to {test['auc_95ci'][1]:.2f})" in page
+    assert f"sensitivity is {test['sensitivity']:.2f}" in page and f"specificity is {test['specificity']:.2f}" in page
+
+
+def _log_probs(phones: list[str], frames_each: int = 3) -> np.ndarray:
+    """Emissions that read ``phones``: each phone for ``frames_each - 1`` frames with
+    probability 0.9, then a blank frame."""
+    rows = []
+    for p in phones:
+        for target in [BACKEND.symbols.index(p)] * (frames_each - 1) + [0]:
+            row = np.full(len(BACKEND.symbols), 0.1 / (len(BACKEND.symbols) - 1))
+            row[target] = 0.9
+            rows.append(np.log(row))
+    return np.array(rows)
+
+
+def _readings(egyptian: list[str], others: list[str]) -> dict[str, list[str]]:
+    return {lect: egyptian if lect in EGYPTIAN else others for lect in TABLE.lects}
+
+
+WORDS = ["جَمِيل", "جِدًّا"]
+EGYPTIAN_READING = ["ɡaˈmiːl", "ɡiddan"]
+OTHER_READING = ["ʒaˈmiːl", "ʒiddan"]
+
+
+@pytest.mark.parametrize(
+    "spoken,verdict",
+    [(["ɡ", "a", "ˈ", "m", "iː", "l", "ɡ", "i", "d", "d", "a", "n"], "Egyptian"),
+     (["ʒ", "a", "ˈ", "m", "iː", "l", "ʒ", "i", "d", "d", "a", "n"], "not Egyptian")],
+)
+def test_verdict_follows_the_sound(spoken, verdict):
+    result = LectIdentifier(table=TABLE).score_readings(
+        _log_probs(spoken), WORDS, _readings(EGYPTIAN_READING, OTHER_READING)
+    )
+    assert result.verdict == verdict and result.reason is None
+    assert [s.site_class for s in result.sites] == ["jim", "jim"]
+    assert result.sites[0].readings["ar-EG"] in {"ɡ a ˈ m iː l", "ɡ i d d a n"}
+    # lects with the same reading get the same evidence
+    assert len({s.lect_evidence[lect] for s in result.sites[:1] for lect in TABLE.groups["Levantine"]}) == 1
+    for pair in [("Levantine", "Gulf"), ("Levantine", "Maghrebi"), ("Gulf", "Maghrebi")]:
+        assert result.pairs[pair] == NOT_SEPARABLE
+    favoured = "Egyptian" if verdict == "Egyptian" else "Levantine"
+    assert result.pairs["Egyptian", "Levantine"] == favoured
+    assert result.log_odds["Egyptian", "Gulf"] == pytest.approx(result.scores["Egyptian"] - result.scores["Gulf"])
+
+
+def test_the_release_rule_comes_from_the_auc_table():
+    assert LectIdentifier(table=TABLE).deciding == ("Egyptian",)
+    # the same model with Gulf separable from all and Egyptian from none
+    pair_auc = {pair: (auc[0], 0.5, 0.9) for pair, auc in TABLE.pair_auc.items()}
+    for pair in [("Egyptian", "Gulf"), ("Levantine", "Gulf"), ("Gulf", "Maghrebi")]:
+        pair_auc[pair] = (0.9, 0.8, 0.95)
+    table = dataclasses.replace(TABLE, pair_auc=pair_auc, thresholds={"Gulf": 0.0})
+    identifier = LectIdentifier(table=table)
+    assert identifier.deciding == ("Gulf",)
+    spoken = ["ʒ", "a", "ˈ", "m", "iː", "l", "ʒ", "i", "d", "d", "a", "n"]
+    result = identifier.score_readings(_log_probs(spoken), WORDS, _readings(EGYPTIAN_READING, OTHER_READING))
+    assert result.verdict in {"Gulf", "not Gulf"}
+    assert result.pairs["Egyptian", "Levantine"] == NOT_SEPARABLE
+
+    none_separable = dataclasses.replace(TABLE, pair_auc={})
+    result = LectIdentifier(table=none_separable).score_readings(
+        _log_probs(spoken), WORDS, _readings(EGYPTIAN_READING, OTHER_READING)
+    )
+    assert result.verdict is None and "no group" in result.reason
+    assert result.scores and set(result.pairs.values()) == {NOT_SEPARABLE}
+
+
+def test_a_clip_with_no_site_gives_none_with_the_reason():
+    same = {lect: ["ˈqaːl"] for lect in TABLE.lects}
+    result = LectIdentifier(table=TABLE).score_readings(_log_probs(["q", "aː", "l"]), ["قَال"], same)
+    assert (result.verdict, result.scores, result.sites) == (None, {}, ())
+    assert result.reason.startswith("no site")
+
+
+def test_a_clip_faster_than_the_measurement_gives_none_with_the_reason():
+    # the longest reading has 13 phones and needs 25 frames; the clip has 24
+    readings = _readings(["ɡaˈmiːl", "ɡiddaːn"], OTHER_READING)
+    readings["ar-EG"] = ["ɡaˈmiːl", "ɡiddanu"]
+    result = LectIdentifier(table=TABLE).score_readings(np.zeros((24, 51)), WORDS, readings)
+    assert result.verdict is None and result.scores == {}
+    assert result.reason == (
+        "the clip is too fast: the reading of ar-EG has 13 phones, which need 25 frames, and the clip has 24"
+    )
+    assert LectIdentifier(table=TABLE).score_readings(np.zeros((25, 51)), WORDS, readings).scores
+
+
+def test_an_unknown_symbol_raises():
+    readings = _readings(["ɡaˈmiːl", "ɡiddan"], ["ʒaˈmiːç", "ʒiddan"])
+    with pytest.raises(ValueError, match="'ç'"):
+        LectIdentifier(table=TABLE).score_readings(_log_probs(["ɡ"] * 12), WORDS, readings)
+
+
+def test_arbtok_marks_the_sentence_once_and_each_lect_reads_it():
+    pytest.importorskip("arbtok")
+    from speechonnxmetrics.lect_fidelity.providers import ArbtokProvider
+
+    words, readings = ArbtokProvider().readings("قال الرجل كلام جميل", ["ar", "ar-EG", "aeb-TN"])
+    assert words == ("قَال", "الرَّجُل", "كَلَام", "جَمِيل")
+    assert readings["ar"] == ["ˈqaːl", "ˈarradʒul", "kaˈlaːm", "dʒaˈmiːl"]
+    assert readings["ar-EG"] == ["ˈʔaːl", "ˈirraɡul", "kaˈlaːm", "ɡaˈmiːl"]
+    assert readings["aeb-TN"][2] == "kaˈlɛːm"
+    with pytest.raises(ValueError, match="numbers as words"):
+        ArbtokProvider().readings("قال 3", ["ar"])
+
+
+@pytest.mark.models
+def test_the_vocabulary_of_the_pinned_model_is_the_backend_inventory():
+    from huggingface_hub import hf_hub_download
+
+    model = BACKEND.model
+    path = hf_hub_download(model.hf_repo, "phone/vocab.json", revision=model.revision)
+    vocab = json.loads(Path(path).read_text(encoding="utf-8"))
+    assert sorted(vocab, key=vocab.get) == ["<blank>", *BACKEND.symbols[1:]]
+
+
+@pytest.mark.models
+def test_the_pinned_model_gives_log_probabilities():
+    lp = BACKEND.log_probs(np.random.default_rng(0).normal(0, 0.1, 16000).astype(np.float32), 16000)
+    assert lp.shape == (49, 51)
+    np.testing.assert_allclose(np.exp(lp).sum(axis=1), 1.0, atol=1e-6)

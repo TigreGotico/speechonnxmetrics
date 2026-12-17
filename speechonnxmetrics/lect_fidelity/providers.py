@@ -20,6 +20,8 @@ than IPA names it in :attr:`PhoneProvider.notation`, and scriptconv converts it.
 from __future__ import annotations
 
 import abc
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -29,6 +31,7 @@ from speechonnxmetrics.lect_fidelity.phones import canonical, segment
 _EXTRA = {
     "orthography2ipa": "speechonnxmetrics[lect]",
     "tugaphone": "speechonnxmetrics[lect-tugaphone]",
+    "arbtok": "speechonnxmetrics[lect-arabic]",
 }
 
 
@@ -146,6 +149,65 @@ class TugaphoneProvider(_LatticeProvider):
         return _tugaphone_engine(lect)
 
 
+#: Short vowel marks, the dagger alif and the tatweel; the text gets its marks from arbtok.
+_MARKS = re.compile("[\u064B-\u065F\u0670\u0640]")
+_LATIN_OR_DIGIT = re.compile("[A-Za-z0-9\u0660-\u0669\u06F0-\u06F9]")
+_ARABIC_LETTER = re.compile("[\u0621-\u063A\u0641-\u064A\u0671-\u06D3\u0763]")
+
+
+class ArbtokProvider(_LatticeProvider):
+    """``arbtok``: Standard Arabic and the regional lects of Arabic.
+
+    The text gets its vowel marks once, as Standard Arabic, and then each lect reads
+    that one marked sentence. Thus all lects read the same words, and they differ only
+    where their rules differ. The text must be in Arabic script, with numbers written as
+    words; marks already in it are removed first."""
+
+    name = "arbtok"
+
+    def engine(self, lect: str):
+        return _o2i_engine(_require("arbtok").spec_for_lang(lect))
+
+    def marked(self, text: str) -> tuple[str, ...]:
+        """The words of ``text`` with the vowel marks of Standard Arabic."""
+        if _LATIN_OR_DIGIT.search(text):
+            raise ValueError(f"arbtok reads Arabic script only; write numbers as words: {text!r}")
+        words = ("".join(_ARABIC_LETTER.findall(w)) for w in _MARKS.sub("", text).split())
+        return _vocalize(" ".join(w for w in words if w))
+
+    def readings(self, text: str, lects: Sequence[str]) -> tuple[tuple[str, ...], dict[str, list[str]]]:
+        """The marked words of ``text`` and the IPA reading of each word in each lect.
+        Each lect reads the marked sentence; when its reading has a different word
+        count, it reads each marked word alone."""
+        words = self.marked(text)
+        out = {}
+        for lect in lects:
+            plugin = _arbtok_plugin(lect)
+            reading = plugin.transcribe(" ".join(words)).split()
+            if len(reading) != len(words):
+                reading = ["".join(plugin.transcribe(w).split()) for w in words]
+            out[lect] = reading
+        return words, out
+
+    def candidates(self, text: str, lect: str) -> list[WordPhones]:
+        words, readings = self.readings(text, [lect])
+        variants = self._variants(lect)
+        return [WordPhones(w, (self._segments(r),), variants) for w, r in zip(words, readings[lect])]
+
+
+@lru_cache(maxsize=256)
+def _vocalize(text: str) -> tuple[str, ...]:
+    return tuple(_require("arbtok").vocalize(text, lect="ar").text.split())
+
+
+@lru_cache(maxsize=None)
+def _arbtok_plugin(lect: str):
+    _require("arbtok")
+    from arbtok.plugin import ArbtokG2PPlugin
+
+    return ArbtokG2PPlugin(lang=lect, diacritize=False)
+
+
 @lru_cache(maxsize=None)
 def _o2i_engine(lect: str):
     return _require("orthography2ipa").G2P(lect)
@@ -163,6 +225,7 @@ def _tugaphone_engine(lect: str):
 PROVIDERS: dict[str, type[PhoneProvider]] = {
     "orthography2ipa": Orthography2ipaProvider,
     "tugaphone": TugaphoneProvider,
+    "arbtok": ArbtokProvider,
 }
 DEFAULT_PROVIDER = "orthography2ipa"
 

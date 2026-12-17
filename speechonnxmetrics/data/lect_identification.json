@@ -1,0 +1,306 @@
+{
+ "tables": [
+  {
+   "provider": "arbtok",
+   "backend": "arabic_aligner",
+   "lects": [
+    "ar",
+    "ar-EG",
+    "apc-JO",
+    "apc-PS",
+    "apc-SY",
+    "apc-LB",
+    "ar-SA-x-najd",
+    "ar-SA-x-hejaz",
+    "ar-SA-x-qassim",
+    "ar-x-gulf",
+    "afb-AE",
+    "ar-MA",
+    "arq-DZ",
+    "aeb-TN",
+    "mey-MR"
+   ],
+   "groups": {
+    "Egyptian": [
+     "ar-EG"
+    ],
+    "Levantine": [
+     "apc-JO",
+     "apc-PS",
+     "apc-SY",
+     "apc-LB"
+    ],
+    "Gulf": [
+     "ar-SA-x-najd",
+     "ar-SA-x-hejaz",
+     "ar-SA-x-qassim",
+     "ar-x-gulf",
+     "afb-AE"
+    ],
+    "Maghrebi": [
+     "ar-MA",
+     "arq-DZ",
+     "aeb-TN",
+     "mey-MR"
+    ]
+   },
+   "weights": {
+    "qaf": 0.10019595451423349,
+    "kaf": 0.007973535283400671,
+    "jim": 0.12329005825581119,
+    "interdental": 0.15996303247397073,
+    "dad_za": 0.07810326730571061,
+    "vowel": 0.010408560402016603,
+    "other_consonant": -0.018075750584860797
+   },
+   "biases": {
+    "Egyptian": 0.5527435281559492,
+    "Levantine": 0.5420640419188415,
+    "Gulf": 0.2790973157380745,
+    "Maghrebi": 0.49170524344510125
+   },
+   "release_rule": {
+    "min_auc_lower_bound": 0.6,
+    "rule": "a pair of groups gets a verdict only when the lower bound of its held-out AUC for one clip is above this value"
+   },
+   "pairs": [
+    {
+     "groups": [
+      "Egyptian",
+      "Levantine"
+     ],
+     "auc": 0.9530612244897959,
+     "auc_95ci": [
+      0.9209346846846846,
+      0.9770255779302871
+     ]
+    },
+    {
+     "groups": [
+      "Egyptian",
+      "Gulf"
+     ],
+     "auc": 0.9198578307727585,
+     "auc_95ci": [
+      0.8736991589460542,
+      0.9616801817345296
+     ]
+    },
+    {
+     "groups": [
+      "Egyptian",
+      "Maghrebi"
+     ],
+     "auc": 0.8895297249334516,
+     "auc_95ci": [
+      0.8354383142541038,
+      0.9353379962754963
+     ]
+    },
+    {
+     "groups": [
+      "Levantine",
+      "Gulf"
+     ],
+     "auc": 0.5108988764044944,
+     "auc_95ci": [
+      0.43543773401576363,
+      0.589703132403554
+     ]
+    },
+    {
+     "groups": [
+      "Levantine",
+      "Maghrebi"
+     ],
+     "auc": 0.5370652173913043,
+     "auc_95ci": [
+      0.4526493463326003,
+      0.6198650490384737
+     ]
+    },
+    {
+     "groups": [
+      "Gulf",
+      "Maghrebi"
+     ],
+     "auc": 0.6337322911577918,
+     "auc_95ci": [
+      0.553570512883124,
+      0.727585252456334
+     ]
+    }
+   ],
+   "verdicts": {
+    "Egyptian": {
+     "threshold": -0.13331673681036937,
+     "score": "the score of Egyptian minus the best score of the other groups",
+     "fit": {
+      "sensitivity": 0.8061224489795918,
+      "specificity": 0.7491525423728813
+     },
+     "test": {
+      "clips": 98,
+      "other_clips": 281,
+      "auc": 0.9288619362335682,
+      "auc_95ci": [
+       0.8961373874568164,
+       0.9572661708361506
+      ],
+      "sensitivity": 0.9081632653061225,
+      "sensitivity_95ci": [
+       0.8558536902286903,
+       0.9610514485514484
+      ],
+      "specificity": 0.7651245551601423,
+      "specificity_95ci": [
+       0.7188689824231992,
+       0.8125
+      ]
+     }
+    }
+   },
+   "provenance": {
+    "corpus": {
+     "name": "UBC-NLP/Casablanca",
+     "revision": "8951b1b88e28c1107142ced57967b8d16350951d",
+     "transcripts": "human",
+     "countries": {
+      "Egyptian": [
+       "Egypt"
+      ],
+      "Levantine": [
+       "Jordan",
+       "Palestine"
+      ],
+      "Gulf": [
+       "United Arab Emirates"
+      ],
+      "Maghrebi": [
+       "Algeria",
+       "Morocco",
+       "Mauritania"
+      ]
+     },
+     "selection": "clips with a speaker label, 3 to 20 s, a transcript in Arabic script with no digit and two words or more; at most 200 clips for each group, drawn with seed 20261217; the test split first, and the validation split too for Egyptian",
+     "split": "by speaker within each country: no speaker is in both the fit part and the test part"
+    },
+    "model": {
+     "hf_repo": "TigreGotico/arabic-phone-aligner",
+     "emissions": "log-probabilities of the phone head, from the weights that onnx/model.onnx exports, stored as float16",
+     "revision": "REVISION"
+    },
+    "readings": {
+     "method": "the transcript without marks gets the vowel marks of Standard Arabic once (arbtok.vocalize, lect ar); each lect reads that marked sentence (ArbtokG2PPlugin, diacritize=False)",
+     "packages": {
+      "arbtok": "0.0.3a64",
+      "orthography2ipa": "10.3.3a2"
+     },
+     "symbol_map": {
+      "ɛː": "eː",
+      "ɛ": "a",
+      "e": "ɪ"
+     }
+    },
+    "exposure": "The training data of the model holds about 23 % of the rows of the corpus. Which rows is not known, so some clips of this measurement can be in it.",
+    "refusal": "a clip whose longest lect reading has n phones and fewer than 2n - 1 frames gets no score",
+    "counts": {
+     "fit": {
+      "Egyptian": {
+       "clips": 100,
+       "speakers": 49,
+       "scored": 98,
+       "refused": 2
+      },
+      "Levantine": {
+       "clips": 100,
+       "speakers": 50,
+       "scored": 99,
+       "refused": 1
+      },
+      "Gulf": {
+       "clips": 101,
+       "speakers": 30,
+       "scored": 100,
+       "refused": 1
+      },
+      "Maghrebi": {
+       "clips": 100,
+       "speakers": 72,
+       "scored": 96,
+       "refused": 4
+      }
+     },
+     "test": {
+      "Egyptian": {
+       "clips": 100,
+       "speakers": 35,
+       "scored": 98,
+       "refused": 2
+      },
+      "Levantine": {
+       "clips": 100,
+       "speakers": 53,
+       "scored": 100,
+       "refused": 0
+      },
+      "Gulf": {
+       "clips": 89,
+       "speakers": 34,
+       "scored": 89,
+       "refused": 0
+      },
+      "Maghrebi": {
+       "clips": 100,
+       "speakers": 55,
+       "scored": 92,
+       "refused": 8
+      }
+     }
+    },
+    "fit": {
+     "method": "conditional logit, one weight for each site class shared by the groups, one bias for each group, balanced classes, L2 penalty on the weights chosen by 5-fold cross-validation by speaker",
+     "l2": 10.0,
+     "standardised_weights": [
+      0.5810361030380787,
+      0.039699163638947335,
+      0.6721961574795884,
+      0.2574404282929016,
+      0.13045663682722325,
+      0.054194817948915064,
+      -0.16598101572185128
+     ],
+     "standardised_biases": [
+      0.0,
+      -0.010679486237107651,
+      -0.2736462124178747,
+      -0.061038284710847955
+     ],
+     "feature_mean": [
+      -2.703486227786342,
+      -1.4068285380789263,
+      -2.2500882173149734,
+      -0.4502420635358285,
+      -0.36219871461479386,
+      -2.4898906177609335,
+      -7.357532648706285
+     ],
+     "feature_std": [
+      5.798997632739142,
+      4.97886598954333,
+      5.452152160435085,
+      1.6093745180455519,
+      1.6703095955844187,
+      5.206754426713526,
+      9.182524119405995
+     ]
+    },
+    "measured_with": {
+     "speechonnxmetrics": "0.1.2a4",
+     "numpy": "2.6.0rc1",
+     "scipy": "1.18.1"
+    }
+   }
+  }
+ ]
+}

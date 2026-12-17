@@ -44,6 +44,7 @@ speechonnxmetrics = "speechonnxmetrics.cli:main"
 test = [
     "pytest", "pytest-cov", "scipy",
     "orthography2ipa[portuguese]>=7.124.14a2", "scriptconv>=0.0.3", "tugaphone>=3.7.0a1",
+    "arbtok>=0.0.3a64",
 ]
 # offline model conversion scripts only (maintainer use); never a runtime dependency
 export = ["torch", "onnx"]
@@ -57,6 +58,8 @@ vad = ["vadonnx"]
 lect = ["orthography2ipa[portuguese]>=7.124.14a2", "scriptconv>=0.0.3"]
 # the tugaphone expected-phone provider for lect_fidelity
 lect-tugaphone = ["speechonnxmetrics[lect]", "tugaphone>=3.7.0a1"]
+# the arbtok expected-phone provider and lect identification for Arabic
+lect-arabic = ["arbtok>=0.0.3a64"]
 
 [tool.setuptools.dynamic]
 version = {attr = "speechonnxmetrics.version.__version__"}
