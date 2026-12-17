@@ -50,9 +50,9 @@ def test_site_class(word, readings, expected):
 
 def test_shipped_table_holds_the_measured_pairs():
     assert {pair: round(auc[0], 2) for pair, auc in TABLE.pair_auc.items()} == {
-        ("Egyptian", "Levantine"): 0.95,
+        ("Egyptian", "Levantine"): 0.96,
         ("Egyptian", "Gulf"): 0.92,
-        ("Egyptian", "Maghrebi"): 0.89,
+        ("Egyptian", "Maghrebi"): 0.9,
         ("Levantine", "Gulf"): 0.51,
         ("Levantine", "Maghrebi"): 0.54,
         ("Gulf", "Maghrebi"): 0.63,
@@ -60,7 +60,7 @@ def test_shipped_table_holds_the_measured_pairs():
     assert TABLE.min_auc_lower_bound == 0.6
     provenance = TABLE.provenance
     assert provenance["corpus"]["revision"] and provenance["exposure"]
-    assert provenance["counts"]["test"]["Egyptian"] == {"clips": 100, "speakers": 35, "scored": 98, "refused": 2}
+    assert provenance["counts"]["test"]["Egyptian"] == {"clips": 100, "speakers": 35, "scored": 100, "refused": 0}
 
 
 def test_docs_table_equals_the_shipped_table():
@@ -145,16 +145,15 @@ def test_a_clip_with_no_site_gives_none_with_the_reason():
     assert result.reason.startswith("no site")
 
 
-def test_a_clip_faster_than_the_measurement_gives_none_with_the_reason():
-    # the longest reading has 13 phones and needs 25 frames; the clip has 24
-    readings = _readings(["ɡaˈmiːl", "ɡiddaːn"], OTHER_READING)
+def test_a_clip_too_short_for_a_lect_reading_gives_none_with_the_reason():
+    # ar-EG: 6 phones + 7 phones with one pair "d d" = 14 frames; the other lects need 13
+    readings = _readings(EGYPTIAN_READING, OTHER_READING)
     readings["ar-EG"] = ["ɡaˈmiːl", "ɡiddanu"]
-    result = LectIdentifier(table=TABLE).score_readings(np.zeros((24, 51)), WORDS, readings)
+    result = LectIdentifier(table=TABLE).score_readings(np.zeros((13, 51)), WORDS, readings)
     assert result.verdict is None and result.scores == {}
-    assert result.reason == (
-        "the clip is too fast: the reading of ar-EG has 13 phones, which need 25 frames, and the clip has 24"
-    )
-    assert LectIdentifier(table=TABLE).score_readings(np.zeros((25, 51)), WORDS, readings).scores
+    assert result.reason == "the clip is too short for its text: the reading of ar-EG needs 14 frames, and the clip has 13"
+    scored = LectIdentifier(table=TABLE).score_readings(np.zeros((14, 51)), WORDS, readings)
+    assert scored.scores and all(np.isfinite(list(scored.scores.values())))
 
 
 def test_an_unknown_symbol_raises():

@@ -98,7 +98,7 @@ def main(evidence_path, provenance_path):
 
     W = boot_weights([r["speaker"] for r in test], yt, N_BOOT, np.random.default_rng(SEED))
     ones = np.ones(len(yt))
-    pairs = []
+    pairs, pair_draws = [], []
     for a, c in PAIRS:
         ia, ic = NAMES.index(a), NAMES.index(c)
         d = St[:, ia] - St[:, ic]
@@ -106,6 +106,8 @@ def main(evidence_path, provenance_path):
         auc = weighted_auc(d[P], d[N], ones[P], ones[N])
         draws = [weighted_auc(d[P], d[N], wt[P], wt[N]) for wt in W]
         pairs.append({"groups": [a, c], "auc": auc, "auc_95ci": interval(draws)})
+        pair_draws.append(draws)
+    mean_pair_auc = {"auc": float(np.mean([p["auc"] for p in pairs])), "auc_95ci": interval(np.mean(pair_draws, axis=0))}
     separable = {(p["groups"][0], p["groups"][1]) for p in pairs if p["auc_95ci"][0] > MIN_AUC_LOWER_BOUND}
 
     verdicts = {}
@@ -153,11 +155,13 @@ def main(evidence_path, provenance_path):
             "is above this value",
         },
         "pairs": pairs,
+        "mean_pair_auc": mean_pair_auc,
         "verdicts": verdicts,
         "provenance": provenance,
     }
     TABLE.write_text(json.dumps({"tables": [entry]}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"clips in {len(rows)}, fit {len(fit)}, test {len(test)}; l2 {lam}; separable {sorted(separable)}")
+    print(f"clips in {len(rows)}, fit {len(fit)}, test {len(test)}; l2 {lam}; separable {sorted(separable)}; "
+          f"mean pair AUC {json.dumps(mean_pair_auc)}")
     for name, v in verdicts.items():
         print(name, json.dumps(v["test"]))
     print(f"written {TABLE}")

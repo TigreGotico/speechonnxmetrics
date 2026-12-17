@@ -253,7 +253,8 @@ clip is above 0.60. Otherwise the pair returns `"not separable"`. A group gets a
 verdict only when all its pairs get one. The code reads this rule from the AUC table in
 `speechonnxmetrics/data/lect_identification.json`, and in the shipped table only
 Egyptian passes. Thus the verdict of a clip is `"Egyptian"`, `"not Egyptian"` or
-`None`.
+`None`. One clip gives an indication, not proof: the [results](#results) give the error
+rates.
 
 The clip verdict compares the score of Egyptian minus the best score of the other
 groups with a threshold. The threshold gives the best balanced accuracy on the fit part
@@ -262,28 +263,35 @@ of the measurement.
 A clip returns `None` with the reason in `result.reason` in these cases:
 
 - No site: all the lects read every word the same.
-- The clip is too fast: the longest lect reading has `n` phones and the clip has fewer
-  than `2n - 1` frames. The table holds no clip that is faster.
+- The clip is too short for its text: the full reading of a lect needs more frames
+  than the clip has, one for each phone and one more for each pair of equal phones in
+  sequence. The evidence of that lect would be minus infinity.
 
 ### Results
 
 The measurement uses one corpus that holds all four groups, `UBC-NLP/Casablanca`, with
-human transcripts, so the corpus cannot give the answer. The fit part has 393 scored
-clips and the test part 379 scored clips of 172 speakers. No speaker is in both parts.
-The intervals come from 2000 bootstrap draws of speakers within each group.
+human transcripts, so the corpus cannot give the answer. The fit part has 401 clips
+of 201 speakers and the test part 389 clips of 177 speakers. All of them are scored,
+and no speaker is in both parts. The intervals come from 2000 bootstrap draws of
+speakers within each group.
 
 | Group | Group | Test AUC for one clip (95% interval) | Verdict |
 | :--- | :--- | :--- | :--- |
-| Egyptian | Levantine | 0.95 (0.92 to 0.98) | yes |
-| Egyptian | Gulf | 0.92 (0.87 to 0.96) | yes |
-| Egyptian | Maghrebi | 0.89 (0.84 to 0.94) | yes |
-| Levantine | Gulf | 0.51 (0.44 to 0.59) | no: not separable |
-| Levantine | Maghrebi | 0.54 (0.45 to 0.62) | no: not separable |
+| Egyptian | Levantine | 0.96 (0.92 to 0.98) | yes |
+| Egyptian | Gulf | 0.92 (0.88 to 0.96) | yes |
+| Egyptian | Maghrebi | 0.90 (0.86 to 0.95) | yes |
+| Levantine | Gulf | 0.51 (0.43 to 0.59) | no: not separable |
+| Levantine | Maghrebi | 0.54 (0.46 to 0.62) | no: not separable |
 | Gulf | Maghrebi | 0.63 (0.55 to 0.73) | no: not separable |
 
-Egyptian against all the other groups, on the test part: AUC 0.93 (0.90 to 0.96). At
-the threshold of the fit part, the sensitivity is 0.91 (0.86 to 0.96) on 98 Egyptian
-clips, and the specificity is 0.77 (0.72 to 0.81) on 281 clips of the other groups.
+The mean AUC of the six pairs is 0.74 (0.71 to 0.78).
+
+Egyptian against all the other groups, on the test part: AUC 0.94 (0.91 to 0.96). At
+the threshold of the fit part, the sensitivity is 0.84 (0.78 to 0.91) on 100 Egyptian
+clips, and the specificity is 0.83 (0.79 to 0.87) on 289 clips of the other groups. In
+plain words: about one in six clips that are not Egyptian get the verdict
+`"Egyptian"`, and about one in six Egyptian clips get `"not Egyptian"`. Thus the
+verdict of one clip is an indication, not proof.
 
 The table records its provenance: the corpus and its revision, the clip and speaker
 counts of each part, the package versions and the fit. The scripts that made it are in
@@ -292,12 +300,10 @@ counts of each part, the package versions and the fit. The scripts that made it 
 ### Limits
 
 - It is not a dialect classifier. When only the label matters, a classifier on the
-  text is better: a character n-gram model of the transcript gets a mean AUC of 0.965
-  over the six pairs on the same test clips, and the sound gets 0.741.
+  text is better: on 379 test clips, a character n-gram model of the transcript gets a
+  mean AUC of 0.965 over the six pairs, and the sound gets 0.741.
 - The Gulf speech is from the United Arab Emirates only. Saudi speech is not tested.
 - The measurement has no speech of Standard Arabic and no Tunisian speech.
-- Fast clips can be refused. In the measurement, 18 of 790 clips were too fast, 12 of
-  them Maghrebi.
 - The training data of the model holds about 23 % of the rows of the corpus. Which
   rows is not known, so some clips of the measurement can be in it.
 

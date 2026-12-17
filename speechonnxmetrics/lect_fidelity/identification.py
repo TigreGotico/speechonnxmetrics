@@ -8,6 +8,8 @@ weight of the site class times that evidence, plus a bias of the group. The tabl
 ``speechonnxmetrics/data/lect_identification.json`` holds the weights, the biases, the
 held-out AUC of each pair of groups and the provenance of the measurement.
 
+A clip gets no score when the full reading of a lect does not fit in its frames.
+
 A pair of groups gets a verdict only when the lower bound of its held-out AUC is above
 the limit of the table. A group gets a clip verdict, the group or not the group, only
 when all its pairs get one.
@@ -26,7 +28,7 @@ import numpy as np
 from speechonnxmetrics.base import AudioLike
 from speechonnxmetrics.lect_fidelity.arabic import SITE_CLASSES, site_class
 from speechonnxmetrics.lect_fidelity.backends import ArabicAlignerBackend
-from speechonnxmetrics.lect_fidelity.ctc import site_evidence
+from speechonnxmetrics.lect_fidelity.ctc import min_frames, site_evidence
 from speechonnxmetrics.lect_fidelity.providers import ArbtokProvider
 
 _TABLE = "lect_identification.json"
@@ -34,8 +36,7 @@ NOT_SEPARABLE = "not separable"
 
 
 class Refusal(ValueError):
-    """The clip gets no scores: it has no site, or it is faster than the clips of the
-    measurement."""
+    """The clip gets no scores: it has no site, or it is too short for its text."""
 
 
 @dataclass(frozen=True)
@@ -184,17 +185,17 @@ class LectIdentifier:
         self, log_probs: np.ndarray, words: Sequence[str], readings: Mapping[str, Sequence[str]]
     ) -> tuple[IdentifiedSite, ...]:
         """The sites of a clip in word order, with the evidence of each group. Raises
-        :class:`Refusal` for a clip with no site or a clip faster than the measurement
-        allowed: the longest reading of ``n`` phones needs ``2n - 1`` frames."""
+        :class:`Refusal` for a clip with no site, and for a clip too short for the full
+        reading of a lect, whose evidence would be minus infinity."""
         ids = {lect: [self.backend.tokenise(w) for w in readings[lect]] for lect in self.table.lects}
         if all(r == ids[self.table.lects[0]] for r in ids.values()):
             raise Refusal("no site: all the lects read every word the same")
         frames = len(log_probs)
-        phones, lect = max((sum(map(len, r)), lect) for lect, r in ids.items())
-        if frames < 2 * phones - 1:
+        needed, lect = max((min_frames([[w] for w in r]), lect) for lect, r in ids.items())
+        if frames < needed:
             raise Refusal(
-                f"the clip is too fast: the reading of {lect} has {phones} phones, which need "
-                f"{2 * phones - 1} frames, and the clip has {frames}"
+                f"the clip is too short for its text: the reading of {lect} needs {needed} frames, "
+                f"and the clip has {frames}"
             )
         evidence = site_evidence(log_probs, ids)
         symbols = self.backend.symbols

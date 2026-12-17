@@ -12,6 +12,7 @@ either lect has; restricting to one lect would decide the measurement before it 
 from __future__ import annotations
 
 import abc
+from collections.abc import Callable
 
 import numpy as np
 
@@ -264,7 +265,7 @@ class ArabicAlignerBackend(PhoneBackend):
         return tuple(out)
 
 
-BACKENDS = {
+BACKENDS: dict[str, Callable[..., PhoneBackend]] = {
     "allosaurus": AllosaurusBackend,
     "wav2vec2_espeak": Wav2Vec2EspeakBackend,
     "arabic_aligner": ArabicAlignerBackend,

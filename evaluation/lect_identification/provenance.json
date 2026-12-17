@@ -22,5 +22,5 @@
   "symbol_map": {"ɛː": "eː", "ɛ": "a", "e": "ɪ"}
  },
  "exposure": "The training data of the model holds about 23 % of the rows of the corpus. Which rows is not known, so some clips of this measurement can be in it.",
- "refusal": "a clip whose longest lect reading has n phones and fewer than 2n - 1 frames gets no score"
+ "refusal": "a clip gets no score when the full reading of a lect needs more frames than the clip has: one for each symbol and one more for each pair of equal symbols in sequence"
 }
