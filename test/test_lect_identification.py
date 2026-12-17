@@ -222,6 +222,13 @@ def test_scores_and_verdict_of_a_table_worked_out_by_hand(hand_evidence, thresho
     assert (result.verdict, result.reason) == (verdict, reason)
 
 
+@pytest.mark.parametrize("lower_bound,separable", [(0.6, False), (0.6000001, True)])
+def test_a_pair_is_separable_only_above_the_limit(lower_bound, separable):
+    table = dataclasses.replace(_hand_table(dict.fromkeys("ABC", 0.0)), pair_auc={("A", "B"): (0.9, lower_bound, 0.95)})
+    assert table.min_auc_lower_bound == 0.6
+    assert table.separable("A", "B") is separable and table.separable("B", "A") is separable
+
+
 def test_a_group_that_all_pairs_separate_needs_a_threshold():
     with pytest.raises(ValueError, match="no threshold for C, which all its pairs separate"):
         _hand_table({"A": 1.0, "B": 1.0})
@@ -252,6 +259,40 @@ def test_arbtok_marks_the_sentence_once_and_each_lect_reads_it():
     assert readings["aeb-TN"][2] == "kaˈlɛːm"
     with pytest.raises(ValueError, match="numbers as words"):
         ArbtokProvider().readings("قال 3", ["ar"])
+
+
+@pytest.mark.parametrize(
+    "text,words",
+    [
+        # invisible format characters inside a word are deleted
+        ("ق\u200dال", ["قال"]),  # zero width joiner
+        ("ق\u200cال", ["قال"]),  # zero width non-joiner
+        ("ق\u200eال", ["قال"]),  # left-to-right mark
+        ("ق\u200fال", ["قال"]),  # right-to-left mark
+        ("ق\u061cال", ["قال"]),  # Arabic letter mark
+        ("ق\ufeffال", ["قال"]),  # byte order mark
+        ("ق\u00adال", ["قال"]),  # soft hyphen
+        ("ق\u2060ال", ["قال"]),  # word joiner
+        ("\u202bقال\u202c", ["قال"]),  # right-to-left embedding and pop
+        ("\u2067قال\u2069", ["قال"]),  # right-to-left isolate and pop
+        ("قال\u200bالرجل", ["قال", "الرجل"]),  # zero width space separates
+        # isolated and medial mark forms do not split the word
+        ("قﹶال", ["قال"]),
+        ("قﹷال", ["قال"]),
+        # decomposed text keeps madda and hamza
+        ("\u0642\u0631\u0627\u0653\u0646", ["قرآن"]),
+        ("\u0633\u0627\u0654\u0644", ["سأل"]),
+        # ornate parentheses separate words
+        ("﴿قال﴾الرجل", ["قال", "الرجل"]),
+        # Persian kaf and yeh
+        ("کتاب یوم", ["كتاب", "يوم"]),
+        ("ﻻ ﷲ", ["لا", "الله"]),
+    ],
+)
+def test_arabic_words(text, words):
+    from speechonnxmetrics.lect_fidelity.providers import _arabic_words
+
+    assert _arabic_words(text) == words
 
 
 def test_arbtok_splits_words_at_punctuation_and_reads_presentation_forms():

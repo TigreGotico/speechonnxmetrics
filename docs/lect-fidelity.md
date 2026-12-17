@@ -226,9 +226,11 @@ each word in each lect of the table.
 
 ### How it works
 
-1. **Readings.** The `arbtok` provider splits the text into words at each character
-   that is not a letter or a mark, so punctuation separates words. It changes the
-   Arabic presentation forms to letters. A letter that is not Arabic, a digit or a
+1. **Readings.** The `arbtok` provider composes the text (NFC) and deletes invisible
+   format characters, such as the zero width joiner and the direction marks. It changes
+   the Arabic presentation forms to letters, and Persian kaf and yeh to the Arabic
+   letters. Then it splits the text into words at each character that is not a letter
+   or a mark, so punctuation and the zero width space separate words. A letter that is not Arabic, a digit or a
    Latin letter raises `ValueError`: write numbers as words. The provider removes the
    vowel marks of the text and adds the marks of Standard Arabic once. Each lect then reads that one marked sentence. Thus
    all lects read the same words. The table has 14 lects in four groups, and Standard
@@ -262,9 +264,10 @@ rates.
 
 The clip verdict compares the score of Egyptian minus the best score of the other
 groups with a threshold. The threshold gives the best balanced accuracy on the fit part
-of the measurement. The pairs use the sign of the log-odds and no threshold. Thus near
-the threshold, `result.pairs` can favour Egyptian in all its pairs while the verdict is
-`"not Egyptian"`, and the opposite.
+of the measurement. The pairs use the sign of the log-odds and no threshold. The
+threshold of the shipped table is below zero. Thus `result.pairs` can favour another
+group while the verdict is `"Egyptian"`: this occurs for 53 of the 790 clips of the
+measurement. The opposite cannot occur with the shipped threshold.
 
 With a table where more than one group passes the rule, the verdict is one of the
 groups, or `"none of"` and the list of the groups, such as
@@ -317,7 +320,7 @@ counts of each part, the package versions and the fit. The scripts that made it 
   379 clips and not 389, because the laboratory code refused 10 test clips by a frame
   rule that the package does not use.
 - It hears the pronunciation, not the origin of the speaker. An Egyptian speaker who
-  reads Standard Arabic gets `"not Egyptian"`.
+  reads Standard Arabic can get `"not Egyptian"`.
 - The Egyptian speech is from Egypt. The Levantine speech is from Jordan and Palestine
   only, the Gulf speech from the United Arab Emirates only, and the Maghrebi speech from
   Algeria, Morocco and Mauritania only. Syrian, Lebanese and Saudi speech is not

@@ -154,15 +154,29 @@ class TugaphoneProvider(_LatticeProvider):
 _MARKS = re.compile("[\u064B-\u065F\u0670\u0640]")
 _LATIN_OR_DIGIT = re.compile("[A-Za-z0-9\u0660-\u0669\u06F0-\u06F9]")
 _ARABIC_LETTER = re.compile("[\u0621-\u063A\u0641-\u064A\u0671-\u06D3\u0763]")
-#: The Arabic presentation forms A and B, without the byte order mark U+FEFF.
-_PRESENTATION_FORM = re.compile("[\uFB50-\uFDFF\uFE70-\uFEFC]")
+#: The Arabic presentation forms A and B, without the ornate parentheses U+FD3E and
+#: U+FD3F, which are punctuation, and without the byte order mark U+FEFF.
+_PRESENTATION_FORM = re.compile("[\uFB50-\uFD3D\uFD40-\uFDFF\uFE70-\uFEFC]")
+#: Persian kaf and yeh, written for the Arabic letters.
+_PERSIAN = str.maketrans({"\u06A9": "\u0643", "\u06CC": "\u064A"})
+
+
+def _presentation_form(c: str) -> str:
+    # NFKC writes an isolated mark form as a space and the mark: the space must not split a word
+    form = unicodedata.normalize("NFKC", c)
+    return form.lstrip(" ") if "\uFE70" <= c <= "\uFE7F" else form
 
 
 def _arabic_words(text: str) -> list[str]:
-    """The words of ``text``: runs of letters and marks, with the presentation forms
-    normalised and the marks of :data:`_MARKS` removed. Raises ``ValueError`` for a
-    letter or mark that is not Arabic, and for a presentation form with no letters."""
-    text = _PRESENTATION_FORM.sub(lambda m: unicodedata.normalize("NFKC", m.group()), text)
+    """The words of ``text``: runs of letters and marks, with the marks of
+    :data:`_MARKS` removed. The text is composed (NFC), invisible format characters
+    are deleted (the zero width space separates words), presentation forms become
+    letters, and Persian kaf and yeh become the Arabic letters. Raises ``ValueError``
+    for a letter or mark that is not Arabic, and for a presentation form with no
+    letters."""
+    text = unicodedata.normalize("NFC", text)
+    text = "".join(c for c in text.replace("\u200B", " ") if unicodedata.category(c) != "Cf")
+    text = "".join(_presentation_form(c) if _PRESENTATION_FORM.match(c) else c for c in text).translate(_PERSIAN)
     if _LATIN_OR_DIGIT.search(text):
         raise ValueError(f"arbtok reads Arabic script only; write numbers as words: {text!r}")
     runs = "".join(c if unicodedata.category(c)[0] in "LM" else " " for c in text)

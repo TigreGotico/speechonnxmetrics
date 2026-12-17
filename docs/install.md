@@ -45,7 +45,7 @@ extra to decode other formats, such as MP3, FLAC or OGG.
 | `lect-tugaphone` | the `lect` extra and `tugaphone>=1.4.1a2` | The `tugaphone` phone provider for `lect_fidelity` |
 | `lect-arabic` | `arbtok>=0.0.3a64`, `scriptconv>=0.0.3` | The `arbtok` phone provider and `LectIdentifier`, the lect groups of Arabic |
 | `export` | `torch`, `onnx` | The model export scripts in `conversion/`. Inference never uses it. |
-| `test` | `pytest`, `pytest-cov`, `scipy`, the `lect` and `tugaphone` packages | The test suite. `scipy` is a test oracle only. |
+| `test` | `pytest`, `pytest-cov`, `scipy`, the `lect`, `tugaphone` and `arbtok` packages | The test suite. `scipy` is a test oracle only. |
 
 `pyproject.toml` holds the exact pins.
 
