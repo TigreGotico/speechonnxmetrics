@@ -22,12 +22,21 @@ def _mismatches(cases):
     return bad
 
 
-@pytest.mark.xfail(strict=True, reason="4c.01")
 def test_mer_wil_wip_match_jiwer_fixture():
     assert len(FIXTURE["cases"]) == 200
     assert _mismatches(FIXTURE["cases"]) == []
 
 
-@pytest.mark.xfail(strict=True, reason="4c.01")
+@pytest.mark.parametrize("case", FIXTURE["cases"] + [FIXTURE["long"]], ids=[*map(str, range(200)), "long"])
+def test_align_matches_jiwer_alignment(case):
+    ref, hyp = case["reference"], case["hypothesis"]
+    ops = asr.align(ref, hyp)
+    assert "".join(op.tag[0] for op in ops) == case["align"]
+    counts = asr.compute(ref, hyp)
+    assert [case["align"].count(t) for t in "esdi"] == [
+        counts.hits, counts.substitutions, counts.deletions, counts.insertions
+    ]
+
+
 def test_long_pair_matches_jiwer():
     assert _mismatches([FIXTURE["long"]]) == []
