@@ -4,8 +4,8 @@
 The oracle is the unmodified ``PLCMOS/plc_mos.py`` of ``microsoft/PLC-Challenge`` (MIT)
 and its model, at commit ``5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d``.
 
-``plcmos_reference.npz`` holds the features of :func:`signal` from the reference, and the
-rater embeddings that the reference feeds to the model. ``plcmos_fixture.json`` holds the
+``plcmos_reference.npz`` holds the features of :func:`signal` and :func:`held_signal` from
+the reference, and the rater embeddings that the reference feeds to the model. ``plcmos_fixture.json`` holds the
 reference score of each clip.
 
 Usage, in an environment with ``onnxruntime`` and ``soundfile``::
@@ -39,6 +39,14 @@ def signal() -> np.ndarray:
     """4000 samples of noise with a gap of zeros, the case that reaches the power floor."""
     x = np.random.RandomState(0).uniform(-0.5, 0.5, 4000).astype(np.float32)
     x[1000:2500] = 0.0
+    return x
+
+
+def held_signal() -> np.ndarray:
+    """4000 samples of noise with a held level. In a frame of one level, most bins hold
+    only rounding noise, so the features show each bit of the analysis window."""
+    x = np.random.RandomState(0).uniform(-0.5, 0.5, 4000).astype(np.float32)
+    x[1000:2500] = 0.25
     return x
 
 
@@ -76,10 +84,14 @@ def main() -> None:
     (HERE / "plcmos_fixture.json").write_text(json.dumps(scores, indent=2) + "\n")
 
     features = np.float32(estimator.stft_transform(signal()))
+    held_features = np.float32(estimator.stft_transform(held_signal()))
     estimator.sessions[1] = recorder = Recorder(estimator.sessions[1])
     estimator.run(signal(), 16000)
     np.savez_compressed(
-        HERE / "plcmos_reference.npz", features=features, embeds=np.concatenate(recorder.embeds)
+        HERE / "plcmos_reference.npz",
+        features=features,
+        held_features=held_features,
+        embeds=np.concatenate(recorder.embeds),
     )
     for clip, score in scores.items():
         print(clip, score)

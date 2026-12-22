@@ -19,7 +19,7 @@ from speechonnxmetrics.mos.plcmos import MIN_SAMPLES, features
 
 FIXTURES = Path(__file__).parent / "fixtures"
 sys.path.insert(0, str(FIXTURES))
-from generate_plcmos_fixture import signal  # noqa: E402
+from generate_plcmos_fixture import held_signal, signal  # noqa: E402
 
 REFERENCE = np.load(FIXTURES / "plcmos_reference.npz")
 SCORES = json.loads((FIXTURES / "plcmos_fixture.json").read_text())
@@ -46,6 +46,11 @@ def test_features_equal_the_reference_features() -> None:
     got = features(signal())
     assert got.dtype == np.float32
     np.testing.assert_array_equal(got, REFERENCE["features"])
+
+
+@pytest.mark.xfail(strict=True, reason="the window differs from the reference in the last bit")
+def test_features_of_a_held_level_equal_the_reference_features() -> None:
+    np.testing.assert_array_equal(features(held_signal()), REFERENCE["held_features"])
 
 
 @pytest.mark.parametrize("n_samples,frames", [(1281, 7), (1536, 7), (1537, 8), (16000, 64)])
