@@ -25,7 +25,7 @@ _CONTRACTIONS = {
 # A Latin letter or a combining accent after the match means that the quote opens a word. ``\b`` would
 # also stop "it's" before a CJK letter. Without re.ASCII, IGNORECASE matches U+017F as "s".
 _CONTRACTIONS_RE = re.compile(
-    rf"(?:{'|'.join(re.escape(k) for k in _CONTRACTIONS)})(?![a-z\u00c0-\u024f\u0300-\u036f\u1e00-\u1eff])",
+    rf"(?:{'|'.join(re.escape(k) for k in _CONTRACTIONS)})(?![a-z\u00c0-\u02af\u0300-\u036f\u1e00-\u1eff])",
     re.IGNORECASE | re.ASCII,
 )
 

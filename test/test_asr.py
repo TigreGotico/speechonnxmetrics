@@ -378,3 +378,9 @@ def test_each_contraction_still_expands():
 ])
 def test_only_a_latin_letter_continues_the_word_after_a_contraction(text, expected):
     assert STRICT(text) == expected
+
+
+@pytest.mark.parametrize("quote", ["'", "\u2019"])
+def test_strict_reads_an_ipa_block_letter_as_a_letter(quote):
+    # Azerbaijani writes the schwa U+0259, which is outside Latin Extended-B
+    assert STRICT(f"Facebook{quote}d\u0259 yazd\u0131") == "facebook d\u0259 yazd\u0131"
