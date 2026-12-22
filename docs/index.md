@@ -42,7 +42,7 @@ metrics that download a model.
 | [CLI](cli.md) | The `score` and `list` commands, with real output |
 | [Metrics reference](metrics.md) | Range, direction, sample rate and paper of each metric |
 | [Lect fidelity](lect-fidelity.md) | How the metric reads European against Brazilian Portuguese, and how well it does on real speech |
-| [Models and licences](models.md) | Each ONNX model, its Hugging Face repo, pinned revision and licence |
+| [Models and licences](models.md) | Each ONNX model, where it comes from, its pin and its licence |
 | [Metric guides](metric-guides/README.md) | One page for each metric: history, use and the call in this library |
 
 The scripts in [`examples/`](../examples/) and [`examples/tutorials/`](../examples/tutorials/)

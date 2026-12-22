@@ -54,17 +54,26 @@ silent reference gives 1.0 to 1.3.
 
 On 16 kHz input the scores equal those of `scoreq` 1.0.1 within 1e-5. For another rate,
 this library uses its kaiser resampler and upstream uses the default resampler of
-torchaudio, so the scores differ. On three test clips at 10 kHz and 24 kHz, the
-difference was at most 0.06. `scoreq` fails on 320 samples or fewer. This library
+torchaudio, so the scores differ. The difference is largest below 16 kHz and reaches
+about 0.1: on one 8 kHz speech clip, `scoreq` gave 3.46 from upstream and 3.37 from this
+library. `scoreq` fails on 320 samples or fewer. This library
 pads such a clip.
 
 ## When to use it
 
-- Use `scoreq_ref` when you have clean speech but no copy of the same utterance.
+- For natural speech, give `scoreq_ref` the clean original of the clip when you have it.
+  Upstream recommends this. When you do not have it, use other clean speech. Upstream
+  evaluated no other kind of reference.
 - Use the synthetic-speech models for TTS and voice conversion output.
 - Do not use it for commercial work. Its weights are CC BY-NC 4.0 (NonCommercial). The
   code is MIT.
 - Do not compare a distance with a MOS. They have different scales and directions.
+
+## Length of the input
+
+Upstream trained the models on segments of up to 4 s and evaluated them on segments of up
+to 15 s. Upstream recommends that you trim a longer recording to 10 to 15 s, because a
+long input can also use all the memory. The package does not trim.
 
 ## In this library
 

@@ -54,7 +54,7 @@ s.score(ref, ["utmos"])
 | [CLI](docs/cli.md) | The `speechonnxmetrics` command |
 | [Metrics reference](docs/metrics.md) | Range, direction and source of each metric |
 | [Lect fidelity](docs/lect-fidelity.md) | European against Brazilian Portuguese, measured on real speech |
-| [Models and licences](docs/models.md) | Each ONNX model, its pinned revision and its licence |
+| [Models and licences](docs/models.md) | Each ONNX model, its pinned revision or checksum and its licence |
 
 The package is Apache-2.0. The `nisqa` weights are CC BY-NC-SA 4.0 and the `utmost` weights are CC BY-NC 4.0.
 The weights of the four `scoreq` metrics are CC BY-NC 4.0 too. All of these forbid commercial use. The other model licences are in [docs/models.md](docs/models.md).
