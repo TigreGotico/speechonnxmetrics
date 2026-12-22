@@ -48,7 +48,10 @@ def test_features_equal_the_reference_features() -> None:
     np.testing.assert_array_equal(got, REFERENCE["features"])
 
 
-@pytest.mark.xfail(strict=True, reason="the window differs from the reference in the last bit")
+@pytest.mark.skipif(
+    np.lib.NumpyVersion(np.__version__) < "2.0.0",
+    reason="the stored bins of rounding noise come from the FFT of NumPy 2",
+)
 def test_features_of_a_held_level_equal_the_reference_features() -> None:
     np.testing.assert_array_equal(features(held_signal()), REFERENCE["held_features"])
 

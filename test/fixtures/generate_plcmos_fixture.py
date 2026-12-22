@@ -21,7 +21,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 
 HERE = Path(__file__).parent
 SCRIPT_SHA256 = "0e7468b8565b14b25419afcfe2a168cd1a8a7bb079c10fefc6114541ad2d0332"
@@ -66,6 +65,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--upstream", required=True, type=Path)
     args = ap.parse_args()
+
+    import soundfile as sf
 
     for name, want in (("plc_mos.py", SCRIPT_SHA256), ("models/plcmos_v2.onnx", MODEL_SHA256)):
         found = hashlib.sha256((args.upstream / name).read_bytes()).hexdigest()

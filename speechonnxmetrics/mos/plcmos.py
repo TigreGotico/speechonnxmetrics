@@ -15,7 +15,6 @@ from typing import Any
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-from speechonnxmetrics._dsp.stft import hamming_window
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 SR = 16000
@@ -43,7 +42,9 @@ def features(audio: np.ndarray) -> np.ndarray:
     x = np.asarray(audio, dtype=np.float64).reshape(-1)
     n_frames = -(-(x.size + HOP) // HOP)
     x = np.pad(x, (HOP, (n_frames - 1) * HOP + N_FFT - HOP - x.size))
-    frames = sliding_window_view(x, N_FFT)[::HOP] * hamming_window(N_FFT)
+    # Keep the reference expression. hamming_window() differs in the last bit, and in a
+    # frame with a held level the log makes that rounding difference a large one.
+    frames = sliding_window_view(x, N_FFT)[::HOP] * np.hamming(N_FFT + 1)[:-1]
     power = np.abs(np.fft.rfft(frames)) ** 2
     nonzero = power > 0
     floor = np.log(power[nonzero].min()) - 12 * np.log(10)
