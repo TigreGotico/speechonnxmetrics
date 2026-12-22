@@ -7,10 +7,11 @@ verify: python -m pytest -q test/test_docs.py -k "docs/models.md"
 see: metric-guides/README.md
 -->
 
-This page lists each ONNX model that the package downloads, and its licence. Each model lives in its own
+This page lists each ONNX model that the package downloads, and its licence. A model lives in its own
 Hugging Face repo under the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner
 (`TigreGotico`), and is fetched on first use into
-`$XDG_DATA_HOME/speechonnxmetrics/hf`. Constructing a metric downloads nothing. The
+`$XDG_DATA_HOME/speechonnxmetrics/hf`. PLCMOS comes from a URL of its upstream repository, into
+`$XDG_DATA_HOME/speechonnxmetrics/url`. Constructing a metric downloads nothing. The
 session, and therefore the download, is created lazily on the first call.
 
 Every `ModelEntry` is pinned to an immutable commit SHA (`revision=`), not a branch, or to
