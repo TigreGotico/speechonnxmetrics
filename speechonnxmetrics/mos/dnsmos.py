@@ -26,7 +26,7 @@ SR = 16000
 INPUT_LENGTH = 9.01
 WINDOW_SAMPLES = int(INPUT_LENGTH * SR)  # 144160
 
-HF_REPO = "TigreGotico/dnsmos-onnx"
+HF_REPO = "OpenVoiceOS-Model-Exports/dnsmos-onnx"
 #: pinned immutable commit SHA — an upstream model update must never silently
 #: change scores; bump deliberately, in its own commit, if the weights change.
 #: Shared by both DNSMOS variants (P.835 and P.808) — one repo, one revision.
