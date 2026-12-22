@@ -212,6 +212,39 @@ def test_expand_contractions():
     assert expand_contractions("I can't won't don't") == "I cannot will not do not"
 
 
+def test_strict_expands_curly_contractions():
+    assert STRICT("it\u2019s can\u2019t") == "it is cannot"
+
+
+@pytest.mark.parametrize("quote", ["\u2018", "\u2019"])
+def test_strict_en_reads_curly_apostrophes(quote):
+    reference = f"it{quote}s fine and I can{quote}t go"
+    assert wer(reference, "it's fine and I can't go", normalizer=STRICT_EN) == 0.0
+
+
+def test_basic_composed_equals_decomposed():
+    assert wer("caf\u00e9", "cafe\u0301", normalizer=BASIC) == 0.0
+
+
+@pytest.mark.parametrize("normalizer", [STRICT, STRICT_EN], ids=["STRICT", "STRICT_EN"])
+@pytest.mark.parametrize("text, expected", [
+    ("the \u2018dog\u2019 barked", "the dog barked"),
+    ("\u2018sit down\u2019 he said", "sit down he said"),
+    ("\u2018don\u2019t go\u2019", "do not go"),
+])
+def test_curly_quotes_are_not_contractions(normalizer, text, expected):
+    assert normalizer(text) == expected
+
+
+@pytest.mark.parametrize("word", ["caf\u00e9", "cafe\u0301"], ids=["composed", "decomposed"])
+def test_curly_contraction_after_an_accent(word):
+    assert STRICT(f"{word}\u2019s open") == "cafe is open"
+
+
+def test_basic_ignores_case_when_only_the_lowercase_letter_composes():
+    assert wer("J\u030cani", "j\u030cani", normalizer=BASIC) == 0.0
+
+
 def test_strip_filler_words():
     assert strip_filler_words("um so uh this is like the plan") == "so this is like the plan"
 
@@ -315,3 +348,39 @@ def test_strict_keeps_um_and_er():
 
 def test_strict_en_drops_fillers():
     assert STRICT_EN("Um, the cat") == "the cat"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("'sit down' he said", "sit down he said"),
+    ("O'Sullivan", "o sullivan"),
+    ("O\u2019Sullivan", "o sullivan"),
+    ("Ankara\u2019da", "ankara da"),
+    ("'d\u00e9j\u00e0 vu'", "deja vu"),
+    ("\u4ed6\u8bf4\u2018sit\u2019", "\u4ed6\u8bf4 sit"),
+])
+def test_a_quote_before_a_longer_word_is_not_a_contraction(text, expected):
+    assert STRICT(text) == expected
+
+
+def test_each_contraction_still_expands():
+    assert STRICT("it's can't we'll I'd they've I'm don't you're won't shan't") == (
+        "it is cannot we will i would they have i am do not you are will not shall not"
+    )
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("\u4ed6\u8bf4it's\u5f88\u597d", "\u4ed6\u8bf4it is\u5f88\u597d"),
+    ("I'm\u30de\u30de", "i am\u30de\u30de"),
+    ("_it's_", "it is"),
+    ("'S\u0326tefan'", "stefan"),
+    ("it\u2019\u017fel\u017f", "it sels"),
+    ("it\u2019\u017f", "it s"),
+])
+def test_only_a_latin_letter_continues_the_word_after_a_contraction(text, expected):
+    assert STRICT(text) == expected
+
+
+@pytest.mark.parametrize("quote", ["'", "\u2019"])
+def test_strict_reads_an_ipa_block_letter_as_a_letter(quote):
+    # Azerbaijani writes the schwa U+0259, which is outside Latin Extended-B
+    assert STRICT(f"Facebook{quote}d\u0259 yazd\u0131") == "facebook d\u0259 yazd\u0131"
