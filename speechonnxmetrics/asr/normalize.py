@@ -29,6 +29,14 @@ def lowercase(text: str) -> str:
     return text.lower()
 
 
+def normalize_apostrophes(text: str) -> str:
+    return text.replace("\u2019", "'").replace("\u2018", "'")
+
+
+def compose_unicode(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
+
+
 def strip_punctuation(text: str) -> str:
     return "".join(" " if unicodedata.category(ch).startswith("P") else ch for ch in text)
 
@@ -67,15 +75,17 @@ class Normalizer:
         return text
 
 
-BASIC = Normalizer((lowercase, collapse_whitespace))
+BASIC = Normalizer((compose_unicode, lowercase, collapse_whitespace))
 STRICT = Normalizer((
+    normalize_apostrophes,
     lowercase,
     expand_contractions,
     remove_diacritics,
     strip_punctuation,
     collapse_whitespace,
 ))
-#: STRICT plus removal of the English fillers um, uh, er, ah, hmm, mhm, uhh and umm.
+#: Lowercase, contraction expansion, diacritic and punctuation stripping, then removal
+#: of the English fillers um, uh, er, ah, hmm, mhm, uhh and umm.
 #: Other languages use these words with a meaning (German "um" is "around").
 STRICT_EN = Normalizer((
     lowercase,

@@ -119,9 +119,9 @@ reference raises `EmptyReferenceError`.
 deletions, insertions, ref/hyp length) and all five rates in one pass. `align()` returns
 the edit operations.
 
-Normalizer presets (`speechonnxmetrics.asr`): `BASIC` (lowercase + collapse whitespace),
-`STRICT` (also expand contractions, strip diacritics and punctuation; it removes no words),
-`STRICT_EN` (`STRICT` plus removal of the English fillers um, uh, er, ah, hmm, mhm, uhh and umm), and
+Normalizer presets (`speechonnxmetrics.asr`): `BASIC` (NFC composition, lowercase and collapse whitespace),
+`STRICT` (curly-apostrophe normalization, lowercase, contraction expansion, diacritic and punctuation stripping; it removes no words),
+`STRICT_EN` (lowercase, contraction expansion, diacritic and punctuation stripping, then removal of the English fillers um, uh, er, ah, hmm, mhm, uhh and umm), and
 `LEGACY`. **LEGACY** reproduces the `re.sub(r"[^a-z' ]", " ", text.lower()).split()`
 tokenizer from older call sites and is provided only so migrating them stays
 value-preserving. It discards every non-ASCII character (accented Latin, Arabic, and

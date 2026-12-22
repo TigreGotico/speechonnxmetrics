@@ -1,9 +1,9 @@
 """WER/CER with explicit, opt-in text normalization.
 
 The scoring functions never normalize on their own — you pass a ``normalizer=``
-explicitly. Three presets ship: BASIC (lowercase + whitespace), STRICT (also expands
-contractions, strips diacritics and punctuation), STRICT_EN (STRICT plus English filler
-words) and LEGACY.
+explicitly. Four presets ship: BASIC (NFC composition, lowercase and whitespace),
+STRICT (curly-apostrophe normalization, contractions, diacritics and punctuation),
+STRICT_EN (contractions, diacritics, punctuation and English filler words) and LEGACY.
 
 LEGACY reproduces the ``re.sub(r"[^a-z' ]", " ", text.lower()).split()`` tokenizer used
 by some older call sites. It is provided only so migrating those sites is provably
@@ -22,7 +22,7 @@ print("Raw (no normalizer) — case/punctuation differences count as errors:")
 print("  WER", asr.wer(reference, hypothesis))
 print("  CER", asr.cer(reference, hypothesis))
 
-print("\nBASIC normalizer (lowercase + collapse whitespace):")
+print("\nBASIC normalizer (NFC composition, lowercase + collapse whitespace):")
 print("  WER", asr.wer(reference, hypothesis, normalizer=BASIC))
 
 print("\nSTRICT_EN normalizer (contractions/diacritics/punctuation/English fillers):")
