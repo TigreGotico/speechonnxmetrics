@@ -4,7 +4,7 @@ covers: what stoi and estoi measure, their range, when to use them and their cal
 source: speechonnxmetrics/intrusive/stoi.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/stoi-estoi.md"
-see: si_sdr-sdr-snr.md
+see: visqol.md
 -->
 
 STOI and ESTOI estimate how intelligible a degraded clip is, compared with a clean
@@ -55,4 +55,4 @@ Taal, Hendriks, Heusdens, Jensen (ICASSP 2010, IEEE TASLP 2011). Jensen and Taal
 (IEEE/ACM TASLP 2016).
 
 ---
-[← SCOREQ](scoreq.md) · [Home](../index.md) · [SI-SDR, SDR and SNR →](si_sdr-sdr-snr.md)
+[← SCOREQ](scoreq.md) · [Home](../index.md) · [ViSQOL →](visqol.md)

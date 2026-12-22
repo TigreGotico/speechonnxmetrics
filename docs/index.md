@@ -7,10 +7,10 @@ verify: diff <(ls docs/*.md docs/metric-guides/README.md | grep -v index.md | se
 see: ../README.md
 -->
 
-speechonnxmetrics gives you 27 metrics to score speech audio and transcripts, on numpy
+speechonnxmetrics gives you 29 metrics to score speech audio and transcripts, on numpy
 and onnxruntime only.
 
-**27 metrics, one call.** `score()` runs the audio metrics. `speechonnxmetrics.asr`
+**29 metrics, one call.** `score()` runs the audio metrics. `speechonnxmetrics.asr`
 runs the text metrics. Neither needs torch.
 
 ## Quickstart

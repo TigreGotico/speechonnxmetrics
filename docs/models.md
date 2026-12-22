@@ -160,6 +160,20 @@ score is an average over five folds times five random 3 s crops, so any single-f
 single-crop export would be a different estimator rather than an approximation of the
 published numbers.
 
+## Model files inside the package
+
+ViSQOL needs no ONNX graph and no download. Its two model files are in
+`speechonnxmetrics/data/`, with the content that
+[`google/visqol`](https://github.com/google/visqol) has at commit
+`a1598b143e73441b19d7ca054f55cd8f920565bf`. Their licence is Apache-2.0, and
+`visqol_NOTICE.txt` and `visqol_LICENSE.txt` in the same folder hold the attribution and the
+full licence text.
+
+| metric | file | size | content |
+|---|---|---|---|
+| `visqol_speech` | `visqol_speech_lattice.npz` | 564 KB | TensorFlow Lattice ensemble |
+| `visqol_audio` | `visqol_audio_svr.txt.gz` | 52 KB | libsvm support vector regression |
+
 ## Reproducing the UTMOS export
 
 `conversion/export_utmos.py` regenerates `utmos22_strong.onnx` from the torch.hub
