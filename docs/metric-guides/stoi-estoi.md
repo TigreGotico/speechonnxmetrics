@@ -55,4 +55,4 @@ Taal, Hendriks, Heusdens, Jensen (ICASSP 2010, IEEE TASLP 2011). Jensen and Taal
 (IEEE/ACM TASLP 2016).
 
 ---
-[← PLCMOS](plcmos.md) · [Home](../index.md) · [SI-SDR, SDR and SNR →](si_sdr-sdr-snr.md)
+[← Audiobox-Aesthetics](audiobox-aesthetics.md) · [Home](../index.md) · [SI-SDR, SDR and SNR →](si_sdr-sdr-snr.md)

@@ -7,8 +7,8 @@ verify: python -m pytest -q test/test_docs.py -k "README.md and not guides"
 see: docs/index.md
 -->
 
-speechonnxmetrics scores speech with 23 metrics behind one API: no-reference MOS
-predictors, reference-based signal metrics, ASR text metrics and speaker similarity.
+speechonnxmetrics scores speech with 24 metrics behind one API: no-reference
+quality predictors, reference-based signal metrics, ASR text metrics and speaker similarity.
 The runtime needs only numpy, onnxruntime and huggingface_hub. It does not use torch.
 The MOS predictors run as ONNX graphs, and their weights download on the first call.
 
@@ -57,4 +57,4 @@ s.score(ref, ["utmos"])
 | [Models and licences](docs/models.md) | Each ONNX model, its pinned revision and its licence |
 
 The package is Apache-2.0. The `nisqa` weights are CC BY-NC-SA 4.0 and the `utmost` weights are CC BY-NC 4.0.
-Both forbid commercial use. The other model licences are in [docs/models.md](docs/models.md).
+Both forbid commercial use. The `audiobox_aesthetics` weights are Meta's, under CC BY 4.0, which requires attribution. The other model licences are in [docs/models.md](docs/models.md).

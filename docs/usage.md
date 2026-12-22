@@ -60,6 +60,7 @@ metric that gives several values adds a dotted name for each:
 
 | Metric | Keys |
 | :--- | :--- |
+| `audiobox_aesthetics` | `audiobox_aesthetics.ce`, `audiobox_aesthetics.cu`, `audiobox_aesthetics.pc`, `audiobox_aesthetics.pq` |
 | `dnsmos` | `dnsmos.sig`, `dnsmos.bak`, `dnsmos.ovrl` |
 | `nisqa` | `nisqa.mos`, `nisqa.noi`, `nisqa.dis`, `nisqa.col`, `nisqa.loud` |
 | `sigmos` | `sigmos.col`, `sigmos.disc`, `sigmos.loud`, `sigmos.noise`, `sigmos.reverb`, `sigmos.sig`, `sigmos.ovrl` |
@@ -122,7 +123,7 @@ are examples, and [`examples/custom_metric.py`](../examples/custom_metric.py) ru
 
 ## Model cache and offline use
 
-The import opens no network connection. A MOS metric downloads nothing when you make
+The import opens no network connection. A no-reference metric downloads nothing when you make
 it. It makes its onnxruntime session, and downloads the model, on its first call.
 
 - The weights go in the Hugging Face cache layout under
@@ -135,7 +136,7 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
 - The metrics with `requires_download=True` download a model: the seven MOS
-  predictors. The intrusive and text metrics never download.
+  predictors and `audiobox_aesthetics`, whose file is 416 MB. The intrusive and text metrics never download.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
   `url` and `sha256`. Record
   it next to a score to name the weights that made it.

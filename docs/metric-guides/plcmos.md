@@ -4,7 +4,7 @@ covers: what PLCMOS predicts, its range, when to use it, its input limits and it
 source: speechonnxmetrics/mos/plcmos.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/plcmos.md"
-see: stoi-estoi.md
+see: audiobox-aesthetics.md
 -->
 
 PLCMOS predicts the MOS of speech that went through packet loss concealment (PLC),
@@ -83,4 +83,4 @@ Diener et al., *PLCMOS*, Interspeech 2023,
 licences](../models.md) gives the pinned URL and SHA-256.
 
 ---
-[← NISQA](nisqa.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← NISQA](nisqa.md) · [Home](../index.md) · [Audiobox-Aesthetics →](audiobox-aesthetics.md)

@@ -95,30 +95,31 @@ options:
 
 ```
 $ speechonnxmetrics list
-name         kind   intrusive  requires_download
-cer          text   True       False
-dnsmos       audio  False      True
-dnsmos_p808  audio  False      True
-estoi        audio  True       False
-log_f0_rmse  audio  True       False
-lsd          audio  True       False
-mcd          audio  True       False
-mel_l1       audio  True       False
-mer          text   True       False
-msd          audio  True       False
-nisqa        audio  False      True
-plcmos       audio  False      True
-sdr          audio  True       False
-si_sdr       audio  True       False
-sigmos       audio  False      True
-snr          audio  True       False
-stoi         audio  True       False
-utmos        audio  False      True
-utmost       audio  False      True
-vuv_error    audio  True       False
-wer          text   True       False
-wil          text   True       False
-wip          text   True       False
+name                 kind   intrusive  requires_download
+audiobox_aesthetics  audio  False      True
+cer                  text   True       False
+dnsmos               audio  False      True
+dnsmos_p808          audio  False      True
+estoi                audio  True       False
+log_f0_rmse          audio  True       False
+lsd                  audio  True       False
+mcd                  audio  True       False
+mel_l1               audio  True       False
+mer                  text   True       False
+msd                  audio  True       False
+nisqa                audio  False      True
+plcmos               audio  False      True
+sdr                  audio  True       False
+si_sdr               audio  True       False
+sigmos               audio  False      True
+snr                  audio  True       False
+stoi                 audio  True       False
+utmos                audio  False      True
+utmost               audio  False      True
+vuv_error            audio  True       False
+wer                  text   True       False
+wil                  text   True       False
+wip                  text   True       False
 ```
 
 `--json` emits the same rows as an array of `{name, kind, intrusive, requires_download}`

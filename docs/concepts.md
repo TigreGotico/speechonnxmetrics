@@ -37,7 +37,7 @@ against.
   clean version to compare against. This is the normal situation for synthesized speech
   (there is no "true" waveform a TTS clip should equal) and for real-world recordings.
   Here we use a **neural model trained to predict human ratings**: UTMOS, DNSMOS, NISQA,
-  SIGMOS, UTMOST, PLCMOS. They download an ONNX model on first use and output a score
+  SIGMOS, UTMOST, PLCMOS, Audiobox-Aesthetics. They download an ONNX model on first use and output a score
   directly from one signal.
 
 The reference requirement is not a detail. It decides which metrics are even available
@@ -64,6 +64,9 @@ The trouble is that a P.800 listening test is slow and expensive. So two things 
   naturalness MOS collected for synthesized speech. When UTMOS prints `4.1`, it means *"a
   P.800-style listening panel would probably have rated this around 4.1"*, a prediction,
   not a measurement.
+
+Audiobox-Aesthetics is the exception. It predicts ratings on four aesthetic axes from 1 to
+10, so its numbers are not a MOS and do not compare with one.
 
 So the neural MOS metrics are non-intrusive by construction: they replace the human panel,
 and a panel does not need a reference.

@@ -118,7 +118,7 @@ for _name, _fn, _higher, _range in _INTRUSIVE_SPECS:
         )
     )
 
-# MOS predictors: one shared instance each, so a session is built at most once per
+# No-reference predictors: one shared instance each, so a session is built at most once per
 # process and reused across every scored item. Instantiating them here is free — an
 # OnnxMetric never creates its session in __init__.
 _MOS_SPECS: list[tuple[str, Any, str]] = [
@@ -137,6 +137,11 @@ _MOS_SPECS: list[tuple[str, Any, str]] = [
         "NISQA-v2 five-dimension quality prediction (1-5); NonCommercial weights",
     ),
     ("plcmos", mos.PLCMOS(), "PLCMOS v2 packet loss concealment MOS (1-5)"),
+    (
+        "audiobox_aesthetics",
+        mos.AudioboxAesthetics(),
+        "Audiobox-Aesthetics enjoyment, usefulness, complexity and production quality (1-10), not a MOS",
+    ),
 ]
 
 for _name, _metric, _desc in _MOS_SPECS:
@@ -147,7 +152,7 @@ for _name, _metric, _desc in _MOS_SPECS:
             intrusive=False,
             requires_download=True,
             fn=_metric,
-            range=(1.0, 5.0),
+            range=_metric.range,
             higher_is_better=True,
             description=_desc,
         )
