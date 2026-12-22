@@ -26,7 +26,11 @@ def _sinc_resample_kernel(
     width = math.ceil(lowpass_filter_width * orig_freq / base_freq)
 
     idx = np.arange(-width, width + orig_freq, dtype=np.float64)[None, None] / orig_freq
-    t = np.arange(0, -new_freq, -1, dtype=np.float64)[:, None, None] / new_freq + idx
+    # torchaudio computes the phase offsets in float32. The Hann preset does the same, to
+    # match it; the Kaiser preset stays in float64, so that its output does not move.
+    dtype = np.float32 if beta is None else np.float64
+    phase = np.arange(0, -new_freq, -1, dtype=dtype) / dtype(new_freq)
+    t = phase[:, None, None] + idx
     t = t * base_freq
     t = np.clip(t, -lowpass_filter_width, lowpass_filter_width)
 
