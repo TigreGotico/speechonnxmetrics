@@ -138,7 +138,6 @@ def test_examples_have_no_absolute_home_paths() -> None:
     assert not hits, "\n".join(hits)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#53")
 def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> None:
     import speechonnxmetrics as s
     from speechonnxmetrics import speaker

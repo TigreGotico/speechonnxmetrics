@@ -59,9 +59,10 @@ for name, path in SYSTEMS.items():
     # 3) Acoustic distance to the source (same linguistic content). MCD uses internal
     #    time-warping, so loose alignment is fine. In a full VC benchmark you would
     #    measure MCD against a PARALLEL recording of the target speaker saying the same
-    #    words; here, distance-to-source content is an illustrative stand-in.
-    mcd = s.score(np.asarray(conv, dtype=np.float32), ["mcd"],
-                  ref=np.asarray(source_wav, dtype=np.float32), sr=conv_sr)["mcd"]
+    #    words; here, distance-to-source content is an illustrative stand-in. Pass the
+    #    file paths: the two files have different sample rates, and `sr=` sets one rate
+    #    for both arrays.
+    mcd = s.score(path, ["mcd"], ref=SOURCE)["mcd"]
 
     print(f"{name:11}  {sim_target:9.3f}  {sim_source:10.3f}   {utmos:5.2f}   {mcd:6.2f} dB")
 
