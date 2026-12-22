@@ -18,6 +18,7 @@ to "I am building X, what do I report?" Ranges and exact call shapes are in
 | You are evaluating… | Report | Also useful | Needs a reference? |
 |---|---|---|---|
 | **Text-to-speech (TTS)** naturalness | `utmos` | `dnsmos`, `nisqa` | no |
+| **Quality against any clean speech** | `scoreq_ref` | `scoreq` | `scoreq_ref` yes, any clean speech |
 | **Speech enhancement / denoising** | `dnsmos` (P.835 sig/bak/ovrl), `sigmos` | `nisqa`, `si_sdr` (if clean ref) | SI-SDR yes, MOS no |
 | **Voice conversion (VC)** | `speaker_similarity`, `utmos`, `mcd` | `dnsmos` | similarity+MCD yes |
 | **Automatic speech recognition (ASR)** | `wer`, `cer` | `mer`, `wil`/`wip` | text reference |
@@ -35,6 +36,13 @@ VoiceMOS Challenge on synthesized speech. Add **DNSMOS** and **NISQA** for a
 multi-dimensional read when UTMOS alone is ambiguous. Do *not* reach for STOI or MCD unless
 you have parallel ground-truth recordings of the same utterances, and even then, MCD needs
 them time-aligned.
+
+### Clean speech at hand, but not the same utterance
+**SCOREQ** in reference mode measures how far a clip is from clean speech in the space of
+an encoder that learned from listener ratings. The reference does not have to hold the
+same words. Use `scoreq_ref_synthetic` for TTS and voice conversion output, and
+`scoreq_ref` for natural speech. Lower is better. See the
+[SCOREQ guide](metric-guides/scoreq.md).
 
 ### Enhancement / denoising: separate the voice from the noise
 The defining question is "did you remove noise without hurting the voice?", which is
@@ -94,9 +102,9 @@ what the field reports when the application cares more about one error type.
   open, pip-installable package, and the neural MOS predictors here supersede it for most
   uses. If you specifically need PESQ numbers, use a dedicated package under your own licence
   review. See [../README.md](../README.md) ("Not provided (on purpose)").
-- **NISQA (CC BY-NC-SA 4.0) and UTMOST (CC BY-NC 4.0) weights are NonCommercial.** Every
-  other metric is safe for commercial use. If yours is commercial, drop `nisqa` and
-  `utmost` and lean on UTMOS/DNSMOS/SIGMOS. See
+- **NISQA (CC BY-NC-SA 4.0), UTMOST and SCOREQ (both CC BY-NC 4.0) weights are
+  NonCommercial.** Every other metric is safe for commercial use. If yours is commercial,
+  drop `nisqa`, `utmost` and the `scoreq` metrics and lean on UTMOS/DNSMOS/SIGMOS. See
   [models.md](models.md).
 
 ---

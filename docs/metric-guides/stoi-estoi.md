@@ -55,4 +55,4 @@ Taal, Hendriks, Heusdens, Jensen (ICASSP 2010, IEEE TASLP 2011). Jensen and Taal
 (IEEE/ACM TASLP 2016).
 
 ---
-[← NISQA](nisqa.md) · [Home](../index.md) · [SI-SDR, SDR and SNR →](si_sdr-sdr-snr.md)
+[← SCOREQ](scoreq.md) · [Home](../index.md) · [SI-SDR, SDR and SNR →](si_sdr-sdr-snr.md)

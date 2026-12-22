@@ -7,16 +7,18 @@ verify: python -m pytest -q test/test_docs.py -k "docs/models.md"
 see: metric-guides/README.md
 -->
 
-This page lists each ONNX model that the package downloads, and its licence. Each model lives in its own
+This page lists each ONNX model that the package downloads, and its licence. The SCOREQ files come
+from Zenodo into `$XDG_DATA_HOME/speechonnxmetrics/url`. Each other model lives in its own
 HuggingFace repo under the `TigreGotico` org and is fetched on first use into
 `$XDG_DATA_HOME/speechonnxmetrics/hf`. Constructing a metric downloads nothing. The
 session, and therefore the download, is created lazily on the first call.
 
-Every `ModelEntry` is pinned to an immutable commit SHA (`revision=`), not a branch, so
-an upstream update to a model repo can never silently change scores already in use.
+Every `ModelEntry` is pinned to an immutable commit SHA (`revision=`), not a branch, or to
+the SHA-256 of the file at its URL (`sha256=`), so an upstream update can never silently
+change scores already in use.
 Bumping a pin is a deliberate, reviewed code change in its own commit. Each `OnnxMetric`
 instance exposes its exact provenance through the `.model_info` property (`repo_id`,
-`filename`, `revision`), so downstream evaluators can record which judge weights
+`filename` and `revision`, or `url` and `sha256`), so downstream evaluators can record which judge weights
 produced each score.
 
 ## Licence at a glance
@@ -28,11 +30,12 @@ Licences differ per model, so check this before selecting metrics.
 | **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
+| **CC BY-NC 4.0, NonCommercial** | `scoreq`, `scoreq_synthetic`, `scoreq_ref`, `scoreq_ref_synthetic` | **Commercial use is forbidden.** Attribution is required. Only the SCOREQ *weights* are NC. Its code is MIT. |
 | **Apache-2.0** | `lect_fidelity` with `wav2vec2_espeak` | Commercial use permitted. |
 | **GPL-3.0** | `lect_fidelity` with `allosaurus`, the default backend | Commercial use permitted. Distribution of the weights, or of a work that includes them, carries the GPL obligations. |
 
-The package itself is Apache-2.0. Only NISQA, UTMOST and the Arabic phone aligner carry
-NonCommercial terms. The
+The package itself is Apache-2.0. Only NISQA, UTMOST, SCOREQ and the Arabic phone
+aligner carry NonCommercial terms. The
 collection "speechonnxmetrics models" of the `TigreGotico` Hugging Face org groups the
 models. This package makes no choice for you. It exposes the
 metric and states the terms, and selecting it is the downstream user's call.
@@ -88,6 +91,20 @@ tiling audio shorter than one window. SIGMOS and UTMOS score the whole utterance
 pass. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop and
 pools them inside the graph, so audio shorter than 15 mel frames is rejected rather
 than padded.
+
+## SCOREQ
+
+The authors publish these files in [Zenodo record 15739280](https://zenodo.org/records/15739280),
+with **weights CC BY-NC 4.0 (NonCommercial)**. The code of
+[`alessandroragano/scoreq`](https://github.com/alessandroragano/scoreq) is MIT. Each file
+is 378 MB, 1.5 GB for the four. The input is 16 kHz mono.
+
+| metric | file | pinned SHA-256 | output |
+|---|---|---|---|
+| `scoreq` | [`adapt_nr_telephone.onnx`](https://zenodo.org/records/15739280/files/adapt_nr_telephone.onnx) | `d493ba8acfe37d0aa0acceb85a41f22405fc4b9a5101359a6363d919307300b4` | MOS |
+| `scoreq_synthetic` | [`adapt_nr_synthetic.onnx`](https://zenodo.org/records/15739280/files/adapt_nr_synthetic.onnx) | `4be95ad8e3bd9091dcf3bfbbfa747216e53db8db44b1caade5125c99383c02e0` | MOS |
+| `scoreq_ref` | [`fixed_nmr_telephone.onnx`](https://zenodo.org/records/15739280/files/fixed_nmr_telephone.onnx) | `899c9959bf48b38d99fdd5227b31182ca9d8253b14b61edd2725eca779a55b49` | 768-value embedding |
+| `scoreq_ref_synthetic` | [`fixed_nmr_synthetic.onnx`](https://zenodo.org/records/15739280/files/fixed_nmr_synthetic.onnx) | `39cb2151cfda6212550361da4a6739f17b7dc01e03576345b97483617611ea90` | 768-value embedding |
 
 ## Phone recognisers for lect fidelity
 

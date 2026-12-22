@@ -132,8 +132,9 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
-- The metrics with `requires_download=True` download a model: the five MOS
-  predictors. The intrusive and text metrics never download.
+- The metrics with `requires_download=True` download a model: the MOS predictors and the
+  four SCOREQ metrics. The other intrusive metrics and the text metrics never download.
+  Each SCOREQ file is 378 MB.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
   `url` and `sha256`. Record
   it next to a score to name the weights that made it.
@@ -142,7 +143,8 @@ To fill the cache before an offline run, call each model once:
 
 ```python
 downloadable = [e.name for e in s.list_metrics(requires_download=True)]
-s.score("test/fixtures/audio/source.wav", downloadable)
+clip = "test/fixtures/audio/source.wav"
+s.score(clip, downloadable, ref=clip)  # scoreq_ref needs a reference
 ```
 
 ## GPU inference
