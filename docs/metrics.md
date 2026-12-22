@@ -22,8 +22,8 @@ metrics (WER/CER/MER/WIL/WIP) compare strings and are called from
 Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md).
 
 Neural mean-opinion-score predictors. No reference signal is needed. Each downloads an
-ONNX model on first call (`requires_download=True`) and caches it. All are bounded 1-5,
-higher is better. Sample-rate conversion to each model's native rate is handled by the
+ONNX model on first call (`requires_download=True`) and caches it. All use the 1-5 MOS
+scale, and higher is better. [NISQA values can fall outside it](metric-guides/nisqa.md#range-and-direction). Sample-rate conversion to each model's native rate is handled by the
 base class.
 
 | metric | native rate | output | notes |

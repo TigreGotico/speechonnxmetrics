@@ -21,7 +21,20 @@ crowdsourced sets of telephone and network degradations. This package uses NISQA
 
 ## Range and direction
 
-Each score is 1 to 5, and higher is better. The result flattens to `nisqa.mos`,
+The nominal scale of each score is 1 to 5, and higher is better. The model does not
+limit its output to that scale, and this library does not clamp it. On the test clips of
+this package and on degraded copies of them (added white noise, heavy clipping, low
+level, 4 kHz band limit), the values are:
+
+| score | lowest | highest |
+| :--- | ---: | ---: |
+| `nisqa.mos` | 0.57 | 5.03 |
+| `nisqa.noi` | 0.87 | 4.65 |
+| `nisqa.dis` | 1.59 | 4.93 |
+| `nisqa.col` | 0.78 | 4.60 |
+| `nisqa.loud` | 1.05 | 4.75 |
+
+These are measured values, not limits. The result flattens to `nisqa.mos`,
 `nisqa.noi`, `nisqa.dis`, `nisqa.col` and `nisqa.loud`. The output order follows the
 upstream code. The upstream class docstring puts coloration before discontinuity, and
 it is wrong.
