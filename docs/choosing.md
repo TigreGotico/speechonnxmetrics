@@ -18,10 +18,12 @@ to "I am building X, what do I report?" Ranges and exact call shapes are in
 | You are evaluating… | Report | Also useful | Needs a reference? |
 |---|---|---|---|
 | **Text-to-speech (TTS)** naturalness | `utmos` | `dnsmos`, `nisqa` | no |
+| **Quality, with clean speech but no aligned copy** | `dnsmos`, `utmos` | `scoreq_ref`, `scoreq_ref_synthetic` (NonCommercial weights) | `scoreq_ref` yes, any clean speech |
 | **Speech enhancement / denoising** | `dnsmos` (P.835 sig/bak/ovrl), `sigmos` | `nisqa`, `si_sdr` (if clean ref) | SI-SDR yes, MOS no |
 | **Voice conversion (VC)** | `speaker_similarity`, `utmos`, `mcd` | `dnsmos` | similarity+MCD yes |
 | **Automatic speech recognition (ASR)** | `wer`, `cer` | `mer`, `wil`/`wip` | text reference |
 | **Source separation** | `si_sdr` | `sdr`, `stoi` | yes |
+| **Packet loss concealment** | `plcmos` | `stoi` (if clean ref) | STOI yes, MOS no |
 | **Speaker verification** | `eer`, `min_dcf` | n/a | scores+labels |
 | **Vocoder / neural codec resynthesis** | `visqol_speech`, `mcd`, `stoi` | `si_sdr`, `mel_l1`, `lsd` | yes |
 | **Music and general audio codecs** | `visqol_audio` | `si_sdr` | yes |
@@ -29,13 +31,23 @@ to "I am building X, what do I report?" Ranges and exact call shapes are in
 
 ## The reasoning, task by task
 
-### TTS: no reference exists, so predict the listener
-A synthesizer produces speech that has no "correct" waveform, so intrusive metrics do not
-apply. Use **UTMOS** as the single naturalness number. It was built for exactly this: the
+### TTS: no aligned reference exists, so predict the listener
+A synthesizer produces speech that has no "correct" waveform, so time-aligned intrusive
+metrics do not apply. A distance to clean speech with other words does apply: see
+[the next section](#clean-speech-at-hand-but-not-the-same-utterance). Use **UTMOS** as the single naturalness number. It was built for exactly this: the
 VoiceMOS Challenge on synthesized speech. Add **DNSMOS** and **NISQA** for a
 multi-dimensional read when UTMOS alone is ambiguous. Do *not* reach for STOI or MCD unless
 you have parallel ground-truth recordings of the same utterances, and even then, MCD needs
 them time-aligned.
+
+### Clean speech at hand, but not the same utterance
+**SCOREQ** in reference mode measures how far a clip is from clean speech in the space of
+an encoder that learned from listener ratings. Its weights are CC BY-NC 4.0
+(NonCommercial), so do not use it for commercial work. For commercial work, use `dnsmos`
+or `utmos`, which are MIT and take no reference. The SCOREQ reference does not have to
+hold the same words. Use `scoreq_ref_synthetic` for TTS and voice conversion output, and
+`scoreq_ref` for natural speech. Lower is better. See the
+[SCOREQ guide](metric-guides/scoreq.md).
 
 ### Enhancement / denoising: separate the voice from the noise
 The defining question is "did you remove noise without hurting the voice?", which is
@@ -91,15 +103,17 @@ what the field reports when the application cares more about one error type.
   for TTS (no aligned reference) or when your pipeline introduces variable delay.
 - **ViSQOL needs the same take.** It compares a processed clip with its own original. Do not
   use it for TTS or voice conversion, and do not compare speech-mode with audio-mode scores.
+  Its score also depends on the level that both clips share, so give all pairs the same
+  reference level. See the [ViSQOL guide](metric-guides/visqol.md#limits).
 - **WER and CER have no upper bound.** A hypothesis longer than the reference can score above 1.0.
   When you need a bounded, symmetric measure, use MER or WIL.
 - **PESQ is deliberately absent.** ITU-T P.862 (PESQ) licensing is incompatible with an
   open, pip-installable package, and the neural MOS predictors here supersede it for most
   uses. If you specifically need PESQ numbers, use a dedicated package under your own licence
   review. See [../README.md](../README.md) ("Not provided (on purpose)").
-- **NISQA (CC BY-NC-SA 4.0) and UTMOST (CC BY-NC 4.0) weights are NonCommercial.** Every
-  other metric is safe for commercial use. If yours is commercial, drop `nisqa` and
-  `utmost` and lean on UTMOS/DNSMOS/SIGMOS. See
+- **NISQA (CC BY-NC-SA 4.0), UTMOST and SCOREQ (both CC BY-NC 4.0) weights are
+  NonCommercial.** Every other metric is safe for commercial use. If yours is commercial,
+  drop `nisqa`, `utmost` and the `scoreq` metrics and lean on UTMOS/DNSMOS/SIGMOS. See
   [models.md](models.md).
 
 ---

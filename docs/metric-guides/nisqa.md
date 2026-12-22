@@ -4,7 +4,7 @@ covers: what nisqa predicts, its range, its licence, when to use it and its call
 source: speechonnxmetrics/mos/nisqa.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/nisqa.md"
-see: stoi-estoi.md
+see: plcmos.md
 -->
 
 NISQA predicts the overall quality of a clip and four quality dimensions, without a
@@ -21,7 +21,24 @@ crowdsourced sets of telephone and network degradations. This package uses NISQA
 
 ## Range and direction
 
-Each score is 1 to 5, and higher is better. The result flattens to `nisqa.mos`,
+The nominal scale of each score is 1 to 5, and higher is better. The model does not
+limit its output to that scale, and this library does not clamp it. The table gives the
+values on three groups of inputs:
+
+- the test clips of this package;
+- degraded copies of the clips: added white noise, heavy clipping, low level, a 4 kHz band
+  limit, and a sample rate of 8 kHz;
+- two signals without speech: white noise and a square wave.
+
+| score | lowest | highest |
+| :--- | ---: | ---: |
+| `nisqa.mos` | 0.57 | 5.03 |
+| `nisqa.noi` | 0.87 | 4.65 |
+| `nisqa.dis` | 1.59 | 4.93 |
+| `nisqa.col` | 0.78 | 4.60 |
+| `nisqa.loud` | 1.05 | 4.75 |
+
+These are measured values, not limits. The result flattens to `nisqa.mos`,
 `nisqa.noi`, `nisqa.dis`, `nisqa.col` and `nisqa.loud`. The output order follows the
 upstream code. The upstream class docstring puts coloration before discontinuity, and
 it is wrong.
@@ -54,4 +71,4 @@ Mittag, Naderi, Chehadi, Möller, *NISQA*, Interspeech 2021. [Models and
 licences](../models.md) gives the licence terms.
 
 ---
-[← UTMOST](utmost.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← UTMOST](utmost.md) · [Home](../index.md) · [PLCMOS →](plcmos.md)

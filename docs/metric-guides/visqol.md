@@ -63,7 +63,8 @@ Audio mode has one mapping, a support vector regression.
 
 The scores are 1 to 5 and higher is better. Identical clips get 4.73 in audio mode and 5 with
 the exponential mapping. With the lattice mapping, the score of identical clips depends on the
-clip: the 23 test clips get 4.19 to 4.78. A clip with a mean similarity below 0.15 gets 1. Both metrics are intrusive, so pass `ref=`.
+clip: the 23 test clips get 4.19 to 4.78. A clip with a mean similarity below 0.15 gets 1.
+Both metrics are intrusive, so pass `ref=`.
 
 ## When to use it
 

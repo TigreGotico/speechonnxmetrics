@@ -11,7 +11,7 @@ metrics and `lect_fidelity`.
 | `speechonnxmetrics/api.py` | `score` and `score_batch` |
 | `speechonnxmetrics/registry.py` | The metric registry and `list_metrics` |
 | `speechonnxmetrics/base.py` | `Metric`, `OnnxMetric`, `ModelEntry`, execution providers |
-| `speechonnxmetrics/mos/` | UTMOS, DNSMOS, SIGMOS, NISQA |
+| `speechonnxmetrics/mos/` | UTMOS, DNSMOS, SIGMOS, NISQA, PLCMOS, SCOREQ |
 | `speechonnxmetrics/intrusive/` | STOI, ViSQOL, SI-SDR, MCD, pitch and spectral metrics |
 | `speechonnxmetrics/asr/` | WER family and normalizers |
 | `speechonnxmetrics/speaker/` | Speaker similarity, EER, minDCF |
@@ -37,7 +37,7 @@ python -m pytest -q test/test_docs.py        # docs examples, links, figure data
   oracle, and `torch` is for `conversion/` only.
 - `import speechonnxmetrics` opens no network connection and makes no onnxruntime
   session.
-- Each `ModelEntry` pins a commit SHA as its revision.
+- Each `ModelEntry` pins a commit SHA as its revision, or the SHA-256 of its URL.
 - Tests that download models carry the `models` mark.
 - Each `print(...)  # value` line in a docs `python` block must print that value.
   `test/test_docs.py` runs it.

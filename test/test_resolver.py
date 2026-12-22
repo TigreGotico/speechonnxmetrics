@@ -1,6 +1,7 @@
 """URL downloads: a failed transfer leaves nothing that a later call reads as a model."""
 from __future__ import annotations
 
+import hashlib
 import os
 import socket
 import threading
@@ -9,7 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from speechonnxmetrics import resolver
-from speechonnxmetrics.resolver import download_url, resolve
+from speechonnxmetrics.base import ModelEntry, OnnxMetric
+from speechonnxmetrics.resolver import ChecksumError, download_url, resolve
 
 PAYLOAD = bytes(range(256)) * 5000
 
@@ -68,3 +70,49 @@ def test_a_complete_download_is_fetched_once(tmp_path, server):
     assert os.path.basename(path) == "m.onnx"
     assert _files(tmp_path) == ["m.onnx"]
     assert len(server.requests) == 1
+
+
+def test_a_file_with_another_checksum_is_refused_and_not_cached(tmp_path, server):
+    with pytest.raises(ChecksumError, match="expected " + "0" * 64):
+        download_url(server.url, str(tmp_path), sha256="0" * 64)
+    assert _files(tmp_path) == []
+    download_url(server.url, str(tmp_path), sha256=hashlib.sha256(PAYLOAD).hexdigest())
+    assert _files(tmp_path) == ["m.onnx"]
+
+
+def test_a_cached_file_does_not_satisfy_another_checksum(tmp_path, server):
+    download_url(server.url, str(tmp_path))
+    download_url(server.url, str(tmp_path), sha256=hashlib.sha256(PAYLOAD).hexdigest())
+    with pytest.raises(ChecksumError):
+        download_url(server.url, str(tmp_path), sha256="0" * 64)
+
+
+MODEL_URL = "https://example.invalid/m.onnx"
+
+
+class _UrlMetric(OnnxMetric):
+    name = "url_metric"
+
+    def _frontend(self, audio, sr):
+        return {}
+
+    def _postprocess(self, outputs):
+        return 0.0
+
+
+def test_a_url_metric_resolves_its_url_and_checksum(monkeypatch):
+    calls = []
+
+    class Stop(Exception):
+        pass
+
+    def fake_resolve(ref, **kwargs):
+        calls.append((ref, kwargs["sha256"]))
+        raise Stop
+
+    monkeypatch.setattr(resolver, "resolve", fake_resolve)
+    metric = _UrlMetric(ModelEntry(alias="m", url=MODEL_URL, sha256="ab" * 32))
+    with pytest.raises(Stop):
+        _ = metric.session
+    assert calls == [(MODEL_URL, "ab" * 32)]
+    assert metric.model_info == {"url": MODEL_URL, "sha256": "ab" * 32}

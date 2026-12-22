@@ -19,11 +19,11 @@ metrics (WER/CER/MER/WIL/WIP) compare strings and are called from
 
 ## No-reference MOS
 
-Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md).
+Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md) · [plcmos](metric-guides/plcmos.md).
 
 Neural mean-opinion-score predictors. No reference signal is needed. Each downloads an
-ONNX model on first call (`requires_download=True`) and caches it. All are bounded 1-5,
-higher is better. Sample-rate conversion to each model's native rate is handled by the
+ONNX model on first call (`requires_download=True`) and caches it. All use the 1-5 MOS
+scale, and higher is better. [NISQA values can fall outside it](metric-guides/nisqa.md#range-and-direction). Sample-rate conversion to each model's native rate is handled by the
 base class.
 
 | metric | native rate | output | notes |
@@ -34,19 +34,22 @@ base class.
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
 | `sigmos` | 48 kHz | dict `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl` | P.804 seven-dimension prediction |
 | `nisqa` | rate-adaptive | dict `mos`, `noi`, `dis`, `col`, `loud` | never resamples. Derives mel hop/window from the file's own rate |
+| `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
 
 Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop.
-SIGMOS and UTMOS score the whole utterance in one pass. NISQA pools 15-frame mel patches
-inside the graph and rejects audio shorter than 15 mel frames rather than padding it.
+SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass. NISQA pools 15-frame mel
+patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
+it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz.
 
-**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos` are MIT. **`nisqa` weights are
+**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos`, `plcmos` are MIT. **`nisqa` weights are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
 
 **Parity:** `test/test_mos.py` compares each predictor with its reference
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
-`utmos` and `nisqa`, and 2e-3 for `sigmos`. These tests download the models and carry
-the `models` mark.
+`utmos` and `nisqa`, and 2e-3 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
+with Microsoft's `plc_mos.py` to 1e-6. These tests download the models and carry the
+`models` mark.
 
 Papers:
 
@@ -58,8 +61,33 @@ Papers:
   VoiceMOS Challenge 2022*, Interspeech 2022.
 - UTMOST: Park, Kim, Park, Kawamatsu, Nakata, Saito, Fukayama, Nam, *UTMOST: A
   Multi-Task Model for Assessing Emotional Speech Synthesis*, arXiv:2612.00824.
+- PLCMOS: Diener, Purin, Sootla, Saabas, Aichner, Cutler, *PLCMOS: a data-driven
+  non-intrusive metric for the evaluation of packet loss concealment algorithms*,
+  Interspeech 2023.
 - NISQA: Mittag, Naderi, Chehadi, Möller, *NISQA: A Deep CNN-Self-Attention Model for
   Multidimensional Speech Quality Prediction with Crowdsourced Datasets*, Interspeech 2021.
+
+## SCOREQ
+
+Guide: [scoreq](metric-guides/scoreq.md).
+
+Each metric downloads an ONNX file of 378 MB from Zenodo on the first call. The native
+rate is 16 kHz mono.
+
+| metric | range | ↑better | reference | output |
+|---|---|---|---|---|
+| `scoreq` | unbounded, MOS scale 1-5 | yes | none | MOS, natural speech |
+| `scoreq_synthetic` | unbounded, MOS scale 1-5 | yes | none | MOS, synthetic speech |
+| `scoreq_ref` | 0-2 | no | any clean speech | embedding distance, natural speech |
+| `scoreq_ref_synthetic` | 0-2 | no | any clean speech | embedding distance, synthetic speech |
+
+**Licence:** the SCOREQ weights are CC BY-NC 4.0 (NonCommercial). The code is MIT.
+
+**Parity:** `test/test_scoreq.py` compares the four metrics with `scoreq` 1.0.1 on 16 kHz
+clips, to 1e-5. These tests carry the `models` mark.
+
+Paper: Ragano, Skoglund, Hines, *SCOREQ: Speech Quality Assessment with Contrastive
+Regression*, NeurIPS 2024.
 
 ## Intrusive (reference-based)
 

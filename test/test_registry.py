@@ -40,6 +40,8 @@ def test_list_metrics_filters_by_requires_download():
     # the MOS predictors are the download-backed metrics; everything else is pure numpy
     assert {e.name for e in registry.list_metrics(requires_download=True)} == {
         "dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa",
+        "plcmos",
+        "scoreq", "scoreq_synthetic", "scoreq_ref", "scoreq_ref_synthetic",
     }
 
 

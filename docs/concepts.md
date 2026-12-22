@@ -27,18 +27,19 @@ stands in for is the whole game.
 The first fork in the road is whether the metric needs a **clean reference** to compare
 against.
 
-- **Intrusive (reference-based).** You have the "right answer" audio and the degraded
-  audio, aligned in time, and the metric measures the difference. STOI, ViSQOL, SI-SDR,
-  MCD and the spectral distances all work this way. In this package they are called with `ref=`
-  and are pure numpy, with no model download. They are precise and cheap, but they only
-  exist when you actually have a reference: a clean recording, a ground-truth studio
-  take, or the source signal before you added noise.
+- **Intrusive (reference-based).** You call the metric with `ref=`. STOI, ViSQOL, SI-SDR,
+  MCD and the spectral distances compare the degraded audio with the "right answer" audio
+  of the same content. They are pure numpy, with no model download. They are cheap, but they
+  need a clean recording of that content, for example the source signal before you added
+  noise. `scoreq_ref` and `scoreq_ref_synthetic` are different: the reference is any clean
+  speech, and the metric does not align the two signals. Each of them downloads a model
+  of 378 MB, and their weights are NonCommercial.
 - **Non-intrusive (no-reference).** You have only the audio you want to judge, with no
   clean version to compare against. This is the normal situation for synthesized speech
   (there is no "true" waveform a TTS clip should equal) and for real-world recordings.
   Here we use a **neural model trained to predict human ratings**: UTMOS, DNSMOS, NISQA,
-  SIGMOS. They download an ONNX model on first use and output a score directly from one
-  signal.
+  SIGMOS, UTMOST, PLCMOS. They download an ONNX model on first use and output a score
+  directly from one signal.
 
 The reference requirement is not a detail. It decides which metrics are even available
 to you. See [choosing.md](choosing.md) for the task-by-task version of this decision.
@@ -76,7 +77,7 @@ and a panel does not need a reference.
   A clip can be perfectly intelligible and still sound robotic or noisy. Intelligibility
   is the axis that matters for hearing aids and noise-suppression-for-comprehension.
 - **Quality / naturalness**: *does it sound good, human, clean?* This is what the MOS
-  predictors estimate. High quality usually implies high intelligibility, but not the
+  predictors estimate, and what ViSQOL estimates against a reference. High quality usually implies high intelligibility, but not the
   reverse.
 - **Similarity**: *is this the same speaker or the same signal as the reference?* This is
   what speaker similarity (voice-conversion, verification) and the signal-fidelity metrics
@@ -110,12 +111,14 @@ a single number across all three is the most common evaluation mistake.
   to the file's own rate. But if you compare numbers computed by *different* tools,
   mismatched rates are a classic source of disagreement. Feeding an 8 kHz telephone clip
   to a 48 kHz model measures the upsampling as much as the speech.
-- **Alignment.** Intrusive metrics compare sample *n* of the degraded signal against sample
-  *n* of the reference. If the two are offset, even by a few milliseconds of leading
+- **Alignment.** The signal metrics, for example SI-SDR, compare sample *n* of the degraded
+  signal against sample *n* of the reference. If the two are offset, even by a few milliseconds of leading
   silence or a different codec latency, a sample-fidelity metric like SI-SDR collapses
   even though the audio sounds identical. MCD sidesteps this with dynamic time warping over
   frames, which is exactly why MCD is the workhorse for TTS/VC where alignment is loose,
-  and SI-SDR is not. Length-matching and the rules for unscorable inputs live in
+  and SI-SDR is not. ViSQOL aligns the two signals itself, for the whole clip and
+  again for each patch, but both must be the same take. The `scoreq_ref` metrics compare two
+  embeddings, so they need no alignment. Length-matching and the rules for unscorable inputs live in
   `speechonnxmetrics.intrusive._common`.
 
 ## The golden rule

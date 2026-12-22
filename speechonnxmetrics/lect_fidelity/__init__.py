@@ -108,7 +108,9 @@ class LectFidelity:
             backend = BACKENDS[backend](**backend_kwargs)
         self.backend = backend
         self.provider = get_provider(provider)
-        if calibration == "shipped":
+        if isinstance(calibration, str):
+            if calibration != "shipped":
+                raise ValueError(f'calibration must be "shipped", None or a Calibration, got {calibration!r}')
             calibration = shipped(self.lects, self.provider.name, self.backend.name)
         self.calibration = calibration
         if restrict_inventory is None:

@@ -138,6 +138,7 @@ _MOS_SPECS: list[tuple[str, Any, str]] = [
         mos.NISQA(),
         "NISQA-v2 five-dimension quality prediction (1-5); NonCommercial weights",
     ),
+    ("plcmos", mos.PLCMOS(), "PLCMOS v2 packet loss concealment MOS (1-5)"),
 ]
 
 for _name, _metric, _desc in _MOS_SPECS:
@@ -151,6 +152,26 @@ for _name, _metric, _desc in _MOS_SPECS:
             range=(1.0, 5.0),
             higher_is_better=True,
             description=_desc,
+        )
+    )
+
+# SCOREQ: the reference forms are intrusive, and they download a model. NonCommercial weights.
+for _metric, _desc in [
+    (mos.SCOREQ(), "SCOREQ MOS, natural speech"),
+    (mos.SCOREQSynthetic(), "SCOREQ MOS, synthetic speech"),
+    (mos.SCOREQRef(), "SCOREQ distance to clean speech, natural"),
+    (mos.SCOREQRefSynthetic(), "SCOREQ distance to clean speech, synthetic"),
+]:
+    register(
+        RegistryEntry(
+            name=_metric.name,
+            kind="audio",
+            intrusive=_metric.intrusive,
+            requires_download=True,
+            fn=_metric,
+            range=_metric.range,
+            higher_is_better=_metric.higher_is_better,
+            description=f"{_desc}; NonCommercial weights",
         )
     )
 
