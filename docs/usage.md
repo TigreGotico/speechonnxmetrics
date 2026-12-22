@@ -128,10 +128,14 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   `XDG_DATA_HOME` is not set.
 - The download goes through `huggingface_hub`, so `HF_HUB_OFFLINE` applies to it. The
   package sets its own cache directory, so `HF_HOME` does not move the weights.
-- Each model is pinned to a commit. [Models](models.md) lists the repos and revisions.
+- A model that upstream publishes outside Hugging Face downloads from its URL into
+  `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
+  raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
+- Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
 - The metrics with `requires_download=True` download a model: the five MOS
   predictors. The intrusive and text metrics never download.
-- Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`. Record
+- Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
+  `url` and `sha256`. Record
   it next to a score to name the weights that made it.
 
 To fill the cache before an offline run, call each model once:

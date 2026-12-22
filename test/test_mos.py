@@ -95,9 +95,10 @@ def test_mos_model_entry_is_pinned_to_a_commit_sha(metric_cls, kwargs):
 def test_registry_mos_metrics_are_all_pinned():
     for entry in registry.list_metrics(requires_download=True):
         model = entry.fn.model  # each registered MOS metric is an OnnxMetric instance
-        revision = model.revision
-        assert revision is not None, f"{entry.name} has no pinned revision"
-        assert _SHA_RE.match(revision), f"{entry.name} revision {revision!r} is not a 40-hex-char commit SHA"
+        if model.url:
+            assert re.fullmatch(r"[0-9a-f]{64}", model.sha256 or ""), f"{entry.name} has no pinned SHA-256"
+        else:
+            assert _SHA_RE.match(model.revision or ""), f"{entry.name} has no pinned commit SHA"
 
 
 def test_model_info_exposes_provenance():

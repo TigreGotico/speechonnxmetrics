@@ -87,11 +87,14 @@ class Metric(Protocol):
 
 @dataclass
 class ModelEntry:
-    """Describes one ONNX model backing a metric — resolution + provenance."""
+    """Describes one ONNX model backing a metric — resolution + provenance.
+
+    A model comes from ``hf_file`` in ``hf_repo`` at ``revision``, or from ``url`` with the
+    content that ``sha256`` pins."""
 
     alias: str
-    hf_repo: str
-    hf_file: str
+    hf_repo: str = ""
+    hf_file: str = ""
     revision: str | None = None
     license: str = ""
     #: native sample rate the model expects; input is resampled to this.
@@ -100,6 +103,8 @@ class ModelEntry:
     description: str = ""
     #: model-specific extra fields (frontend params, output layout, …).
     extra: dict[str, Any] = field(default_factory=dict)
+    url: str = ""
+    sha256: str | None = None
 
 
 class OnnxMetric(abc.ABC):
@@ -138,8 +143,10 @@ class OnnxMetric(abc.ABC):
     @property
     def model_info(self) -> dict[str, str | None]:
         """Provenance of the backing ONNX model: ``repo_id``, ``filename`` and the
-        pinned ``revision``. Downstream evaluators can record this per prediction row
+        pinned ``revision``, or ``url`` and ``sha256`` for a model from a URL. Downstream evaluators can record this per prediction row
         so a judge's exact weights are always reproducible from a result set alone."""
+        if self.model.url:
+            return {"url": self.model.url, "sha256": self.model.sha256}
         return {
             "repo_id": self.model.hf_repo,
             "filename": self.model.hf_file,
@@ -167,10 +174,11 @@ class OnnxMetric(abc.ABC):
         requested = list(self.providers) if self.providers is not None else _env_providers()
         providers = _resolve_providers(requested, ort.get_available_providers())
         path = resolve(
-            self.model.hf_file,
+            self.model.url or self.model.hf_file,
             hf_repo=self.model.hf_repo,
             revision=self.model.revision,
             cache_dir=self.cache_dir,
+            sha256=self.model.sha256,
         )
         return ort.InferenceSession(path, providers=providers)
 

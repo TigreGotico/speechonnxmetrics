@@ -3,7 +3,7 @@
 Resolution rules used by the metric adapters:
 
 1. an explicit local ``.onnx`` path (used as-is);
-2. an ``http(s)://`` URL (downloaded once and cached);
+2. an ``http(s)://`` URL (downloaded once, checked against its SHA-256 and cached);
 3. a ``(hf_repo, filename)`` pair -> HuggingFace download pinned by revision.
 
 Downloads are cached under ``$XDG_DATA_HOME/speechonnxmetrics``
@@ -14,6 +14,10 @@ from __future__ import annotations
 import hashlib
 import os
 from typing import Optional
+
+
+#: seconds without data after which a URL download fails
+TIMEOUT = 60
 
 
 def xdg_data_home() -> str:
@@ -36,8 +40,20 @@ def is_url(name: str) -> bool:
     return name.startswith("http://") or name.startswith("https://")
 
 
-def download_url(url: str, cache_dir: Optional[str] = None) -> str:
-    """Download an ONNX file from a URL into the cache (skipped if already present)."""
+class ChecksumError(ValueError):
+    """Raised when a downloaded model is not the file that its SHA-256 pins."""
+
+
+def _sha256(path: str) -> str:
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str] = None) -> str:
+    """Download an ONNX file from a URL into the cache (skipped if already present).
+
+    When ``sha256`` is given, a file with another digest raises :class:`ChecksumError`
+    and does not enter the cache."""
     digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     folder = os.path.join(get_cache_dir(cache_dir), "url", digest)
     os.makedirs(folder, exist_ok=True)
@@ -49,8 +65,10 @@ def download_url(url: str, cache_dir: Optional[str] = None) -> str:
 
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
             partial = os.path.join(tmp, "partial")
-            with urllib.request.urlopen(url) as resp, open(partial, "wb") as f:
+            with urllib.request.urlopen(url, timeout=TIMEOUT) as resp, open(partial, "wb") as f:
                 shutil.copyfileobj(resp, f)
+            if sha256 is not None and (found := _sha256(partial)) != sha256:
+                raise ChecksumError(f"{url} has SHA-256 {found}, expected {sha256}")
             os.replace(partial, dest)
     return dest
 
@@ -78,14 +96,16 @@ def resolve(
     hf_repo: Optional[str] = None,
     revision: Optional[str] = None,
     cache_dir: Optional[str] = None,
+    sha256: Optional[str] = None,
 ) -> str:
     """Resolve ``ref`` (a local path, a URL, or a filename within ``hf_repo``).
 
     When ``ref`` is a plain filename and ``hf_repo`` is given, the file is fetched
     from HuggingFace. A local ``.onnx`` path or an ``http(s)://`` URL is used directly.
+    ``sha256`` pins the content of a URL.
     """
     if is_url(ref):
-        return download_url(ref, cache_dir)
+        return download_url(ref, cache_dir, sha256)
     if is_onnx_path(ref) and os.path.isfile(ref):
         return ref
     if hf_repo:
