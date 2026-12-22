@@ -3,7 +3,7 @@
 The scoring functions never normalize on their own — you pass a ``normalizer=``
 explicitly. Four presets ship: BASIC (NFC composition, lowercase and whitespace),
 STRICT (curly-apostrophe normalization, contractions, diacritics and punctuation),
-STRICT_EN (contractions, diacritics, punctuation and English filler words) and LEGACY.
+STRICT_EN (STRICT plus English filler words) and LEGACY.
 
 LEGACY reproduces the ``re.sub(r"[^a-z' ]", " ", text.lower()).split()`` tokenizer used
 by some older call sites. It is provided only so migrating those sites is provably

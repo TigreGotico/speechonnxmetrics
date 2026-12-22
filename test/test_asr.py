@@ -216,6 +216,12 @@ def test_strict_expands_curly_contractions():
     assert STRICT("it\u2019s can\u2019t") == "it is cannot"
 
 
+@pytest.mark.parametrize("quote", ["\u2018", "\u2019"])
+def test_strict_en_reads_curly_apostrophes(quote):
+    reference = f"it{quote}s fine and I can{quote}t go"
+    assert wer(reference, "it's fine and I can't go", normalizer=STRICT_EN) == 0.0
+
+
 def test_basic_composed_equals_decomposed():
     assert wer("caf\u00e9", "cafe\u0301", normalizer=BASIC) == 0.0
 

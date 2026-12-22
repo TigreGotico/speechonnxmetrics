@@ -84,10 +84,10 @@ STRICT = Normalizer((
     strip_punctuation,
     collapse_whitespace,
 ))
-#: Lowercase, contraction expansion, diacritic and punctuation stripping, then removal
-#: of the English fillers um, uh, er, ah, hmm, mhm, uhh and umm.
+#: STRICT plus removal of the English fillers um, uh, er, ah, hmm, mhm, uhh and umm.
 #: Other languages use these words with a meaning (German "um" is "around").
 STRICT_EN = Normalizer((
+    normalize_apostrophes,
     lowercase,
     expand_contractions,
     remove_diacritics,
