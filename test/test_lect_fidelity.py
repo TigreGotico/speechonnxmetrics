@@ -673,3 +673,8 @@ def test_a_clip_tiled_far_past_its_text_gets_no_verdict():
     assert scorer.score(x, clip["text"], sr=sr) is not None
     tiled = np.tile(x, int(np.ceil(600 * sr / len(x))))
     assert scorer.score(tiled, clip["text"], sr=sr) is None
+
+
+def test_an_unknown_calibration_name_is_refused():
+    with pytest.raises(ValueError, match="'measured'"):
+        LectFidelity(LECTS, calibration="measured")
