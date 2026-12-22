@@ -17,7 +17,7 @@ import numpy as np
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 SR = 16000
-HF_REPO = "TigreGotico/utmos-onnx"
+HF_REPO = "OpenVoiceOS-Model-Exports/utmos-onnx"
 #: pinned immutable commit SHA — an upstream model update must never silently
 #: change scores; bump deliberately, in its own commit, if the weights change.
 HF_REVISION = "ff41b8f440cb12ecda18261f9ff7326d058275ce"

@@ -25,6 +25,8 @@ def _normalize_dtype(x: np.ndarray) -> np.ndarray:
         return x.astype(np.float32) / 32768.0
     if x.dtype == np.int32:
         return x.astype(np.float32) / 2147483648.0
+    if x.dtype == np.uint8:
+        return (x.astype(np.float32) - 128.0) / 128.0
     if np.issubdtype(x.dtype, np.floating):
         return x.astype(np.float32)
     raise AudioLoadError(f"unsupported audio dtype: {x.dtype}")
