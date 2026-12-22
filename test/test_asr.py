@@ -368,7 +368,6 @@ def test_each_contraction_still_expands():
     )
 
 
-@pytest.mark.xfail(strict=True, raises=(AssertionError, KeyError), reason="TigreGotico/speechonnxmetrics#48")
 @pytest.mark.parametrize("text, expected", [
     ("\u4ed6\u8bf4it's\u5f88\u597d", "\u4ed6\u8bf4it is\u5f88\u597d"),
     ("I'm\u30de\u30de", "i am\u30de\u30de"),
