@@ -355,6 +355,7 @@ def test_strict_en_drops_fillers():
     ("O'Sullivan", "o sullivan"),
     ("O\u2019Sullivan", "o sullivan"),
     ("Ankara\u2019da", "ankara da"),
+    ("'d\u00e9j\u00e0 vu'", "deja vu"),
     ("\u4ed6\u8bf4\u2018sit\u2019", "\u4ed6\u8bf4 sit"),
 ])
 def test_a_quote_before_a_longer_word_is_not_a_contraction(text, expected):
@@ -365,3 +366,16 @@ def test_each_contraction_still_expands():
     assert STRICT("it's can't we'll I'd they've I'm don't you're won't shan't") == (
         "it is cannot we will i would they have i am do not you are will not shall not"
     )
+
+
+@pytest.mark.xfail(strict=True, raises=(AssertionError, KeyError), reason="TigreGotico/speechonnxmetrics#48")
+@pytest.mark.parametrize("text, expected", [
+    ("\u4ed6\u8bf4it's\u5f88\u597d", "\u4ed6\u8bf4it is\u5f88\u597d"),
+    ("I'm\u30de\u30de", "i am\u30de\u30de"),
+    ("_it's_", "it is"),
+    ("'S\u0326tefan'", "stefan"),
+    ("it\u2019\u017fel\u017f", "it sels"),
+    ("it\u2019\u017f", "it s"),
+])
+def test_only_a_latin_letter_continues_the_word_after_a_contraction(text, expected):
+    assert STRICT(text) == expected
