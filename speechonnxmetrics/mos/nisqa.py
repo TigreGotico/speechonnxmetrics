@@ -95,7 +95,10 @@ def segment(spec: np.ndarray) -> np.ndarray:
 
 
 class NISQA(OnnxMetric):
-    """NISQA-v2: overall ``mos`` plus ``noi``, ``dis``, ``col`` and ``loud``, each 1-5.
+    """NISQA-v2: overall ``mos`` plus ``noi``, ``dis``, ``col`` and ``loud``.
+
+    The nominal scale is 1 to 5, but the model does not limit its output to it and
+    nothing here clamps: measured values go from 0.57 to 5.03.
 
     Rate-adaptive: audio is scored at whatever rate it arrives at, with the mel hop
     and window derived from that rate, exactly as the reference implementation does.
