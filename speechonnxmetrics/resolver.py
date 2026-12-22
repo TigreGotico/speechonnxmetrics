@@ -43,10 +43,15 @@ def download_url(url: str, cache_dir: Optional[str] = None) -> str:
     os.makedirs(folder, exist_ok=True)
     dest = os.path.join(folder, os.path.basename(url.split("?")[0]) or "model.onnx")
     if not os.path.isfile(dest):
+        import shutil
+        import tempfile
         import urllib.request
 
-        with urllib.request.urlopen(url) as resp, open(dest, "wb") as f:
-            f.write(resp.read())
+        with tempfile.TemporaryDirectory(dir=folder) as tmp:
+            partial = os.path.join(tmp, "partial")
+            with urllib.request.urlopen(url) as resp, open(partial, "wb") as f:
+                shutil.copyfileobj(resp, f)
+            os.replace(partial, dest)
     return dest
 
 

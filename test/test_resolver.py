@@ -31,7 +31,6 @@ def _files(folder) -> list[str]:
     return [name for _, _, names in os.walk(folder) for name in names]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="a failed download leaves a file in the cache")
 @pytest.mark.parametrize("response", [_Broken, _Refused])
 def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, response):
     monkeypatch.setattr(urllib.request, "urlopen", lambda url: response(PAYLOAD))
