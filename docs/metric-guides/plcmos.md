@@ -46,8 +46,8 @@ The range is 1 to 5, and higher is better. `plcmos` returns a float. The native 
 - Use it to compare PLC algorithms, or codecs and networks that conceal lost packets.
 - Do not use it as a general quality metric. Its training data is mainly speech with
   concealed packet loss: about 431,000 votes. The authors added 16,800 votes of DNSMOS
-  training data to make it more robust to other degradations (section 2.6 and table 1 of
-  the paper). For noise suppression, use DNSMOS or SIGMOS.
+  training data, so that the model also handles degradations that PLC does not cause
+  (section 2.6 and table 1 of the paper). For noise suppression, use DNSMOS or SIGMOS.
 - Compare systems on the same speech material with losses at the same positions. The
   position of a loss moves the score. The table gives the scores of `demo/source.wav`
   with 20 ms packets set to zero and no concealment. The packets have the numbers 0, 1,
