@@ -1,21 +1,24 @@
-"""Windowed-sinc (kaiser) resampling, a pure-numpy port of torchaudio's ``resample``.
+"""Windowed-sinc resampling, a pure-numpy port of torchaudio's ``resample``.
 
-Some metrics need a specific bandlimited-interpolation front-end (torchaudio's
-``sinc_interp_kaiser`` with ``lowpass_filter_width=16``, ``rolloff=0.945``,
-``beta≈14.77``). Reproducing that resampler exactly — rather than a generic
-``resample_poly`` — keeps results faithful to the reference implementation. This is a
-direct numpy transcription of torchaudio's kernel construction and strided convolution.
+Each metric must see the audio that its reference implementation sees, so the window is a
+parameter of one kernel. :func:`kaiser_resample` is torchaudio's ``sinc_interp_kaiser``
+with ``lowpass_filter_width=16``, ``rolloff=0.945`` and ``beta≈14.77``, and the default of
+the package. :func:`hann_resample` is torchaudio's ``resample`` with its default arguments.
 """
 from __future__ import annotations
 
 import math
+from typing import Callable
 
 import numpy as np
+
+#: ``(x, orig_sr, new_sr) -> y``, the shape of a preset
+Resampler = Callable[[np.ndarray, int, int], np.ndarray]
 
 
 def _sinc_resample_kernel(
     orig_freq: int, new_freq: int, gcd: int,
-    lowpass_filter_width: int, rolloff: float, beta: float,
+    lowpass_filter_width: int, rolloff: float, beta: float | None,
 ):
     orig_freq = int(orig_freq) // gcd
     new_freq = int(new_freq) // gcd
@@ -27,8 +30,10 @@ def _sinc_resample_kernel(
     t = t * base_freq
     t = np.clip(t, -lowpass_filter_width, lowpass_filter_width)
 
-    from numpy import i0
-    window = i0(beta * np.sqrt(1 - (t / lowpass_filter_width) ** 2)) / i0(beta)
+    if beta is None:
+        window = np.cos(t * math.pi / lowpass_filter_width / 2) ** 2
+    else:
+        window = np.i0(beta * np.sqrt(1 - (t / lowpass_filter_width) ** 2)) / np.i0(beta)
 
     t = t * math.pi
     scale = base_freq / orig_freq
@@ -37,12 +42,13 @@ def _sinc_resample_kernel(
     return kernels.astype(np.float32), width, orig_freq, new_freq
 
 
-def kaiser_resample(
+def sinc_resample(
     x: np.ndarray, orig_sr: int, new_sr: int, *,
-    lowpass_filter_width: int = 16, rolloff: float = 0.945,
-    beta: float = 14.769656459379492,
+    lowpass_filter_width: int, rolloff: float, beta: float | None,
 ) -> np.ndarray:
-    """Resample mono float32 ``x`` from ``orig_sr`` to ``new_sr`` (torchaudio-faithful)."""
+    """Resample mono float32 ``x`` from ``orig_sr`` to ``new_sr`` (torchaudio-faithful).
+
+    ``beta`` shapes a Kaiser window, and ``None`` selects a Hann window."""
     if orig_sr == new_sr or x.size == 0:
         return x.astype(np.float32, copy=False)
     g = math.gcd(int(orig_sr), int(new_sr))
@@ -63,3 +69,19 @@ def kaiser_resample(
     resampled = out.reshape(-1)
     target_len = int(math.ceil(new_freq * length / orig_freq))
     return np.ascontiguousarray(resampled[:target_len], dtype=np.float32)
+
+
+def kaiser_resample(
+    x: np.ndarray, orig_sr: int, new_sr: int, *,
+    lowpass_filter_width: int = 16, rolloff: float = 0.945,
+    beta: float = 14.769656459379492,
+) -> np.ndarray:
+    """The default preset of the package."""
+    return sinc_resample(
+        x, orig_sr, new_sr, lowpass_filter_width=lowpass_filter_width, rolloff=rolloff, beta=beta
+    )
+
+
+def hann_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
+    """The default arguments of ``torchaudio.functional.resample``."""
+    return sinc_resample(x, orig_sr, new_sr, lowpass_filter_width=6, rolloff=0.99, beta=None)

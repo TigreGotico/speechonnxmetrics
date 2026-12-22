@@ -83,8 +83,8 @@ rate is 16 kHz mono.
 
 **Licence:** the SCOREQ weights are CC BY-NC 4.0 (NonCommercial). The code is MIT.
 
-**Parity:** `test/test_scoreq.py` compares the four metrics with `scoreq` 1.0.1 on 16 kHz
-clips, to 1e-5. These tests carry the `models` mark.
+**Parity:** `test/test_scoreq.py` compares the four metrics with `scoreq` 1.0.1 on clips
+at 8, 10, 16, 22.05, 44.1 and 48 kHz, to 1e-5. These tests carry the `models` mark.
 
 Paper: Ragano, Skoglund, Hines, *SCOREQ: Speech Quality Assessment with Contrastive
 Regression*, NeurIPS 2024.

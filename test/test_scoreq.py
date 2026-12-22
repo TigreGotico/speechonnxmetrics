@@ -171,3 +171,43 @@ def test_parity_with_the_upstream_package(cls, tmp_path) -> None:
             ref = path(case["ref"]) if "ref" in case else None
             got = metric(path(case["deg"]), 16000, ref=ref)
             assert got == pytest.approx(case["score"], abs=1e-5), case
+
+
+RATES = [8000, 10000, 22050, 44100, 48000]
+#: clips at other rates and the 16 kHz audio that ``scoreq`` makes from them
+RESAMPLES = ROOT / "test" / "fixtures" / "scoreq_resample_reference.npz"
+
+
+def _write_wav(path: Path, samples: np.ndarray, rate: int) -> str:
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes(samples.tobytes())
+    return str(path)
+
+
+@pytest.mark.parametrize("rate", RATES)
+def test_arrays_and_files_are_resampled_as_upstream_does(rate, tmp_path) -> None:
+    data = np.load(RESAMPLES)
+    a, b = data[f"a_{rate}"], data[f"b_{rate}"]
+    want = [data[f"a16_{rate}"], data[f"b16_{rate}"]]
+    for deg, ref in ((a, b), (_write_wav(tmp_path / "a.wav", a, rate), _write_wav(tmp_path / "b.wav", b, rate))):
+        metric = SCOREQRef()
+        metric._session = _Session([[1.0]], [[1.0]])
+        metric(deg, rate, ref=ref)
+        for fed, expected in zip(metric._session.feeds, want):
+            np.testing.assert_allclose(fed[0, : expected.size], expected, rtol=0, atol=1e-6)
+            assert not fed[0, expected.size :].any()
+
+
+@pytest.mark.models
+@pytest.mark.parametrize("cls", ALL, ids=lambda c: c.name)
+def test_parity_at_other_rates(cls) -> None:
+    want = json.loads(FIXTURE.read_text())["other_rates"][cls.name]
+    data = np.load(RESAMPLES)
+    with cls() as metric:
+        for rate in RATES:
+            ref = data[f"b_{rate}"] if metric.intrusive else None
+            got = metric(data[f"a_{rate}"], rate, ref=ref)
+            assert got == pytest.approx(want[str(rate)], abs=1e-5), rate
