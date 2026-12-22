@@ -89,7 +89,7 @@ policy is shared in `speechonnxmetrics.intrusive._common`. Unscorable inputs rai
 
 **Parity:** `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
 fixture of `pystoi` outputs, to 1e-4 and 3e-4. `test/test_visqol.py` compares the ViSQOL
-metrics with a committed fixture of `google/visqol` outputs, to 1e-9, and to 1e-4 for the
+metrics with a committed fixture of `google/visqol` outputs, to 1e-8, and to 1e-4 for the
 lattice mapping of `visqol_speech`.
 
 Papers:

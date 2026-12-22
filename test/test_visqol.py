@@ -16,8 +16,10 @@ from visqol_cases import cases
 REFERENCE = json.loads((Path(__file__).parent / "fixtures" / "visqol_fixture.json").read_text())
 CASES = cases()
 MODES = {"speech": visqol._SPEECH, "audio": visqol._AUDIO}
-# The C++ code and this package differ by at most 2e-11, on ``fvdegenergy``.
+# The C++ code and this package differ by at most 2e-11, on ``fvdegenergy``, and by 2e-9 on a
+# spread near zero: it is the root of a difference, which turns a rounding of 1e-16 into 1e-8.
 ATOL = 1e-9
+SPREAD_ATOL = 1e-8
 # TensorFlow Lite adds the 4096 vertices of each lattice in float32, one by one, so its own
 # rounding moves the score by up to 1e-4.
 LATTICE_ATOL = 1e-4
@@ -35,7 +37,7 @@ def test_matches_the_reference_code(name):
     similarity = visqol._band_similarity(ref, deg, sr, MODES[mode])
     np.testing.assert_allclose(similarity.mean, expected["fvnsim"], rtol=0, atol=ATOL)
     np.testing.assert_allclose(similarity.lowest, expected["fvnsim10"], rtol=0, atol=ATOL)
-    np.testing.assert_allclose(similarity.std, expected["fstdnsim"], rtol=0, atol=ATOL)
+    np.testing.assert_allclose(similarity.std, expected["fstdnsim"], rtol=0, atol=SPREAD_ATOL)
     np.testing.assert_allclose(similarity.degraded_level, expected["fvdegenergy"], rtol=0, atol=ATOL)
     if np.mean(similarity.mean) < 0.15:
         assert expected["mos"] == 1.0

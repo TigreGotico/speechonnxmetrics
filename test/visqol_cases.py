@@ -73,10 +73,12 @@ def cases() -> dict[str, tuple[str, int, np.ndarray, np.ndarray]]:
     burst[19200:19209] = 0.99
     out["speech_burst_at_patch_border"] = ("speech", 16000, burst, _noisy(burst, 10, 13))
     # The 45 dB range of a frame acts only above full scale: the -45 dB floor hides it below.
-    out["speech_int16_scale"] = ("speech", 16000, clip * 32768.0, _noisy(clip, 15, 14) * 32768.0)
-    # The last reference patch ends at sample 28480, 80 samples after the end of the degraded signal.
+    tone = 30000.0 * np.sin(2.0 * np.pi * 5000.0 * np.arange(32000) / 16000)
+    out["speech_loud_tone"] = ("speech", 16000, tone, _noisy(tone, 80, 14))
+    # The degraded signal ends one hop before the last reference patch, at sample 28480. The sample
+    # that the reference code leaves out then costs one frame.
     steady = 0.1 * np.random.default_rng(15).standard_normal(32000)
-    out["speech_ends_inside_patch"] = ("speech", 16000, steady, _noisy(steady, 20, 16)[:28400])
+    out["speech_ends_inside_patch"] = ("speech", 16000, steady, _noisy(steady, 20, 16)[:28160])
     out["speech_shortest"] = ("speech", 16000, clip[8000:18240], _noisy(clip, 15, 9)[8000:18240])
     out.update({f"audio_{k}": ("audio", 48000, *pair) for k, pair in _pairs(notes, 48000).items()})
     # The samples of a 16 kHz recording, read as 48 kHz audio: a real signal, not resampled.
