@@ -23,7 +23,6 @@ def test_dir_lists_the_lazy_speaker_names():
     assert "speaker_similarity" in names
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#49")
 def test_help_and_completion_work_without_the_speaker_extra():
     code = """
 from importlib.machinery import PathFinder
