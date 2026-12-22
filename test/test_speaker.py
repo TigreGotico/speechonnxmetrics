@@ -15,7 +15,6 @@ from speechonnxmetrics.speaker import (
 # --- module surface: dir() lists the lazy names ---------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#12")
 def test_dir_lists_the_lazy_speaker_names():
     import speechonnxmetrics.speaker as speaker
 

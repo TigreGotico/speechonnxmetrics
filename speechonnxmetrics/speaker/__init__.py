@@ -22,3 +22,8 @@ def __getattr__(name: str):
 
         return getattr(similarity, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    # dir() and tab completion must list the lazy names too.
+    return sorted(__all__)
