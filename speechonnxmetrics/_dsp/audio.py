@@ -53,7 +53,7 @@ def _read_wave_bytes(data: bytes) -> tuple[np.ndarray, int]:
     dtype = {1: np.uint8, 2: np.int16, 4: np.int32}.get(sampwidth)
     if dtype is None:
         raise AudioLoadError(f"unsupported WAV sample width: {sampwidth} bytes")
-    samples = np.frombuffer(raw, dtype=dtype)
+    samples: np.ndarray = np.frombuffer(raw, dtype=dtype)
     if dtype == np.uint8:  # 8-bit PCM is unsigned, centered at 128
         samples = (samples.astype(np.float32) - 128.0) / 128.0
     if n_channels > 1:

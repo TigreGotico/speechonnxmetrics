@@ -66,7 +66,7 @@ class PhoneBackend(OnnxMetric, abc.ABC):
     def _to_ipa(self, units: list[int]) -> list[str]:
         return segment("".join(self.table.get(self.symbols[u] or "", "") + " " for u in units))
 
-    def _postprocess(self, outputs: list[np.ndarray]) -> list[str]:
+    def _postprocess(self, outputs: list[np.ndarray]) -> list[str]:  # type: ignore[override]
         return self._to_ipa(self._decode(outputs[0], None))
 
     def logits(self, audio: AudioLike, sr: int | None = None) -> np.ndarray:
@@ -76,7 +76,8 @@ class PhoneBackend(OnnxMetric, abc.ABC):
 
     def raw(self, audio: AudioLike, sr: int | None = None) -> list[str]:
         """The backend's own symbols for ``audio``, before mapping."""
-        return [self.symbols[u] for u in ctc_greedy(self.logits(audio, sr))]
+        symbols = (self.symbols[u] for u in ctc_greedy(self.logits(audio, sr)))
+        return [s for s in symbols if s is not None]
 
     def phones(
         self, audio: AudioLike, sr: int | None = None, inventory: frozenset[str] | None = None

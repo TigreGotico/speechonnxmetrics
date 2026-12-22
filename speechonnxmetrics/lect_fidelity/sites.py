@@ -131,7 +131,8 @@ def _context(ortho: Sequence[str], k: int) -> str:
 
 
 def _runs(ops, a: Sequence[str], b: Sequence[str]) -> list[list]:
-    runs, run = [], []
+    runs: list[list] = []
+    run: list = []
     for op in ops:
         if op.a is not None and op.b is not None and canonical(a[op.a]) == canonical(b[op.b]):
             if run:
@@ -165,7 +166,7 @@ def _candidates(word: WordPhones, span: tuple[int, int]) -> frozenset[tuple[str,
                 if op.b is not None and start <= op.a < end:
                     taken.append(reading[op.b])
                 gap = op.a + 1
-            elif start == end == gap:
+            elif op.b is not None and start == end == gap:
                 taken.append(reading[op.b])
         out.add(tuple(canonical(s) for s in taken))
     for seq in list(out):
