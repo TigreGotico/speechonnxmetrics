@@ -226,7 +226,6 @@ def test_basic_composed_equals_decomposed():
     assert wer("caf\u00e9", "cafe\u0301", normalizer=BASIC) == 0.0
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#45")
 @pytest.mark.parametrize("normalizer", [STRICT, STRICT_EN], ids=["STRICT", "STRICT_EN"])
 @pytest.mark.parametrize("text, expected", [
     ("the \u2018dog\u2019 barked", "the dog barked"),
@@ -242,7 +241,6 @@ def test_curly_contraction_after_an_accent(word):
     assert STRICT(f"{word}\u2019s open") == "cafe is open"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#45")
 def test_basic_ignores_case_when_only_the_lowercase_letter_composes():
     assert wer("J\u030cani", "j\u030cani", normalizer=BASIC) == 0.0
 

@@ -26,9 +26,9 @@ print("Raw (no normalizer) — every surface difference is an error:")
 print(f"  WER = {asr.wer(reference, hypothesis):.3f}")
 print(f"  CER = {asr.cer(reference, hypothesis):.3f}")
 
-# 2) BASIC: NFC composition, lowercase + collapse whitespace. Composes accents and
+# 2) BASIC: lowercase, NFC composition + collapse whitespace. Composes accents and
 #    removes casing noise.
-print("\nBASIC (NFC composition, lowercase + whitespace):")
+print("\nBASIC (lowercase, NFC composition + whitespace):")
 print(f"  WER = {asr.wer(reference, hypothesis, normalizer=BASIC):.3f}")
 
 # 3) STRICT_EN: also expands contractions, strips punctuation, diacritics and filler words

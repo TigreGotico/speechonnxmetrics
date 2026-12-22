@@ -1,7 +1,7 @@
 """WER/CER with explicit, opt-in text normalization.
 
 The scoring functions never normalize on their own — you pass a ``normalizer=``
-explicitly. Four presets ship: BASIC (NFC composition, lowercase and whitespace),
+explicitly. Four presets ship: BASIC (lowercase, NFC composition and whitespace),
 STRICT (curly-apostrophe normalization, contractions, diacritics and punctuation),
 STRICT_EN (STRICT plus English filler words) and LEGACY.
 
@@ -22,7 +22,7 @@ print("Raw (no normalizer) — case/punctuation differences count as errors:")
 print("  WER", asr.wer(reference, hypothesis))
 print("  CER", asr.cer(reference, hypothesis))
 
-print("\nBASIC normalizer (NFC composition, lowercase + collapse whitespace):")
+print("\nBASIC normalizer (lowercase, NFC composition + collapse whitespace):")
 print("  WER", asr.wer(reference, hypothesis, normalizer=BASIC))
 
 print("\nSTRICT_EN normalizer (contractions/diacritics/punctuation/English fillers):")

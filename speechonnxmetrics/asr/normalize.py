@@ -14,6 +14,8 @@ from typing import Callable
 
 _WHITESPACE_RE = re.compile(r"\s+")
 _LEGACY_DISALLOWED_RE = re.compile(r"[^a-z' ]")
+# A curly quote inside a word. ``\w`` does not match a combining accent (U+0300-U+036F).
+_CURLY_APOSTROPHE_RE = re.compile(r"(?<=[\w\u0300-\u036f])[\u2018\u2019](?=\w)")
 
 _CONTRACTIONS = {
     "won't": "will not", "can't": "cannot", "shan't": "shall not",
@@ -30,7 +32,8 @@ def lowercase(text: str) -> str:
 
 
 def normalize_apostrophes(text: str) -> str:
-    return text.replace("\u2019", "'").replace("\u2018", "'")
+    """Replace a curly apostrophe inside a word with ``'``. Quotation marks stay."""
+    return _CURLY_APOSTROPHE_RE.sub("'", text)
 
 
 def compose_unicode(text: str) -> str:
@@ -75,7 +78,8 @@ class Normalizer:
         return text
 
 
-BASIC = Normalizer((compose_unicode, lowercase, collapse_whitespace))
+# Lowercase first: some letters (U+01F0) have a composed form only in lowercase.
+BASIC = Normalizer((lowercase, compose_unicode, collapse_whitespace))
 STRICT = Normalizer((
     normalize_apostrophes,
     lowercase,
