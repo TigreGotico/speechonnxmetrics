@@ -1,0 +1,1816 @@
+{
+ "seed": 0,
+ "jiwer_version": "4.0.0",
+ "rapidfuzz_version": "4.0.1",
+ "cases": [
+  {
+   "reference": "d a c e d d c",
+   "hypothesis": "c e b e b c b a",
+   "wer": 1.0,
+   "mer": 0.875,
+   "wil": 0.9821428571428571,
+   "wip": 0.017857142857142856,
+   "cer": 0.6153846153846154
+  },
+  {
+   "reference": "e e b c a",
+   "hypothesis": "c d",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.7777777777777778
+  },
+  {
+   "reference": "c d",
+   "hypothesis": "e b e d d e",
+   "wer": 2.5,
+   "mer": 0.8333333333333334,
+   "wil": 0.9166666666666666,
+   "wip": 0.08333333333333333,
+   "cer": 3.0
+  },
+  {
+   "reference": "a e a a d",
+   "hypothesis": "e",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.8,
+   "wip": 0.2,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "c b c a b e b b",
+   "hypothesis": "e d a",
+   "wer": 0.875,
+   "mer": 0.875,
+   "wil": 0.9583333333333334,
+   "wip": 0.041666666666666664,
+   "cer": 0.8
+  },
+  {
+   "reference": "c e",
+   "hypothesis": "a c e c a e c e",
+   "wer": 3.0,
+   "mer": 0.75,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 4.0
+  },
+  {
+   "reference": "e e e c",
+   "hypothesis": "a e d c e b c b",
+   "wer": 1.25,
+   "mer": 0.625,
+   "wil": 0.71875,
+   "wip": 0.28125,
+   "cer": 1.2857142857142858
+  },
+  {
+   "reference": "b a e c",
+   "hypothesis": "a a b b a a e d",
+   "wer": 1.25,
+   "mer": 0.625,
+   "wil": 0.71875,
+   "wip": 0.28125,
+   "cer": 1.2857142857142858
+  },
+  {
+   "reference": "e b b e d",
+   "hypothesis": "d d c a c",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 0.5555555555555556
+  },
+  {
+   "reference": "d e",
+   "hypothesis": "b b a c a b",
+   "wer": 3.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 3.3333333333333335
+  },
+  {
+   "reference": "b c d a a b",
+   "hypothesis": "a e e e",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 0.7272727272727273
+  },
+  {
+   "reference": "a a",
+   "hypothesis": "e e a d",
+   "wer": 1.5,
+   "mer": 0.75,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 1.6666666666666667
+  },
+  {
+   "reference": "c a",
+   "hypothesis": "e",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "b",
+   "hypothesis": "a d b",
+   "wer": 2.0,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 4.0
+  },
+  {
+   "reference": "a",
+   "hypothesis": "e a c a b a c",
+   "wer": 6.0,
+   "mer": 0.8571428571428571,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 12.0
+  },
+  {
+   "reference": "d b a e d a",
+   "hypothesis": "d b",
+   "wer": 0.6666666666666666,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.7272727272727273
+  },
+  {
+   "reference": "c d e b b",
+   "hypothesis": "b",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.8,
+   "wip": 0.2,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "c e c",
+   "hypothesis": "e d",
+   "wer": 0.6666666666666666,
+   "mer": 0.6666666666666666,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 0.6
+  },
+  {
+   "reference": "a d d",
+   "hypothesis": "c d c b e",
+   "wer": 1.3333333333333333,
+   "mer": 0.8,
+   "wil": 0.9333333333333333,
+   "wip": 0.06666666666666667,
+   "cer": 1.2
+  },
+  {
+   "reference": "d",
+   "hypothesis": "c a",
+   "wer": 2.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 3.0
+  },
+  {
+   "reference": "b b d c e",
+   "hypothesis": "c e e b c",
+   "wer": 1.0,
+   "mer": 0.7142857142857143,
+   "wil": 0.84,
+   "wip": 0.16000000000000003,
+   "cer": 0.5555555555555556
+  },
+  {
+   "reference": "d a a e b c b",
+   "hypothesis": "b d d e",
+   "wer": 0.8571428571428571,
+   "mer": 0.75,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 0.6923076923076923
+  },
+  {
+   "reference": "a d e d a b d",
+   "hypothesis": "c b",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9285714285714286,
+   "wip": 0.07142857142857142,
+   "cer": 0.8461538461538461
+  },
+  {
+   "reference": "e d e e a a d c",
+   "hypothesis": "d a d b e",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.6
+  },
+  {
+   "reference": "b a",
+   "hypothesis": "d c a b a a e",
+   "wer": 2.5,
+   "mer": 0.7142857142857143,
+   "wil": 0.7142857142857143,
+   "wip": 0.2857142857142857,
+   "cer": 3.3333333333333335
+  },
+  {
+   "reference": "b a",
+   "hypothesis": "c c b a",
+   "wer": 1.0,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 1.3333333333333333
+  },
+  {
+   "reference": "d a a c d a c b",
+   "hypothesis": "a b c a a a",
+   "wer": 0.625,
+   "mer": 0.625,
+   "wil": 0.8125,
+   "wip": 0.1875,
+   "cer": 0.4666666666666667
+  },
+  {
+   "reference": "c e c c",
+   "hypothesis": "e",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 0.8571428571428571
+  },
+  {
+   "reference": "d d c e b b d e",
+   "hypothesis": "a b b c c",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.6
+  },
+  {
+   "reference": "c a c e a a",
+   "hypothesis": "b b e c c",
+   "wer": 0.8333333333333334,
+   "mer": 0.8333333333333334,
+   "wil": 0.9666666666666667,
+   "wip": 0.03333333333333333,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "e b c a d b a",
+   "hypothesis": "b e a c d",
+   "wer": 0.7142857142857143,
+   "mer": 0.625,
+   "wil": 0.7428571428571429,
+   "wip": 0.2571428571428571,
+   "cer": 0.5384615384615384
+  },
+  {
+   "reference": "c d a a e d",
+   "hypothesis": "c c a d a d d a",
+   "wer": 0.6666666666666666,
+   "mer": 0.5,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "c b b e d",
+   "hypothesis": "a a",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "b a d a",
+   "hypothesis": "d e",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 0.7142857142857143
+  },
+  {
+   "reference": "d d e b d",
+   "hypothesis": "c b",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.7777777777777778
+  },
+  {
+   "reference": "e b d b c",
+   "hypothesis": "a a",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "b a d d c b a b",
+   "hypothesis": "a b d",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 0.7333333333333333
+  },
+  {
+   "reference": "c e b a e d b",
+   "hypothesis": "d e d c d d b",
+   "wer": 0.5714285714285714,
+   "mer": 0.5714285714285714,
+   "wil": 0.8163265306122449,
+   "wip": 0.18367346938775508,
+   "cer": 0.3076923076923077
+  },
+  {
+   "reference": "a c c c",
+   "hypothesis": "e",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "c e b",
+   "hypothesis": "e c d a a e a",
+   "wer": 1.6666666666666667,
+   "mer": 0.7142857142857143,
+   "wil": 0.8095238095238095,
+   "wip": 0.19047619047619047,
+   "cer": 1.8
+  },
+  {
+   "reference": "b b",
+   "hypothesis": "c",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "d",
+   "hypothesis": "b b d c e d",
+   "wer": 5.0,
+   "mer": 0.8333333333333334,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 10.0
+  },
+  {
+   "reference": "e",
+   "hypothesis": "e e",
+   "wer": 1.0,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 2.0
+  },
+  {
+   "reference": "d b",
+   "hypothesis": "e e d d d",
+   "wer": 2.0,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 2.3333333333333335
+  },
+  {
+   "reference": "a a b c",
+   "hypothesis": "c a d c c",
+   "wer": 0.75,
+   "mer": 0.6,
+   "wil": 0.8,
+   "wip": 0.2,
+   "cer": 0.5714285714285714
+  },
+  {
+   "reference": "d d a b b b c",
+   "hypothesis": "a a d d b d",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.9047619047619048,
+   "wip": 0.09523809523809523,
+   "cer": 0.46153846153846156
+  },
+  {
+   "reference": "b c",
+   "hypothesis": "a e d d d a a",
+   "wer": 3.5,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 4.0
+  },
+  {
+   "reference": "b a a e e b c a",
+   "hypothesis": "b d d a a e",
+   "wer": 0.75,
+   "mer": 0.6,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.6
+  },
+  {
+   "reference": "e c a e c b d c",
+   "hypothesis": "e b",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 0.8
+  },
+  {
+   "reference": "d",
+   "hypothesis": "c b d c a a a d",
+   "wer": 7.0,
+   "mer": 0.875,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 14.0
+  },
+  {
+   "reference": "a e e e b",
+   "hypothesis": "a e e d",
+   "wer": 0.4,
+   "mer": 0.4,
+   "wil": 0.55,
+   "wip": 0.44999999999999996,
+   "cer": 0.3333333333333333
+  },
+  {
+   "reference": "a b d e d",
+   "hypothesis": "a d",
+   "wer": 0.6,
+   "mer": 0.6,
+   "wil": 0.6,
+   "wip": 0.4,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "a d",
+   "hypothesis": "a d d",
+   "wer": 0.5,
+   "mer": 0.3333333333333333,
+   "wil": 0.33333333333333337,
+   "wip": 0.6666666666666666,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "a d c c a c a",
+   "hypothesis": "c a",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.7142857142857143,
+   "wip": 0.2857142857142857,
+   "cer": 0.7692307692307693
+  },
+  {
+   "reference": "c b a b c a",
+   "hypothesis": "b a b",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "a c",
+   "hypothesis": "a e b b b d",
+   "wer": 2.5,
+   "mer": 0.8333333333333334,
+   "wil": 0.9166666666666666,
+   "wip": 0.08333333333333333,
+   "cer": 3.0
+  },
+  {
+   "reference": "d c",
+   "hypothesis": "b a b c c",
+   "wer": 2.0,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 2.3333333333333335
+  },
+  {
+   "reference": "c c e c b e a a",
+   "hypothesis": "b d b b b",
+   "wer": 0.875,
+   "mer": 0.875,
+   "wil": 0.975,
+   "wip": 0.025,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "e b b b c c",
+   "hypothesis": "a b e a d a a",
+   "wer": 1.0,
+   "mer": 0.8571428571428571,
+   "wil": 0.9761904761904762,
+   "wip": 0.023809523809523808,
+   "cer": 0.6363636363636364
+  },
+  {
+   "reference": "d c e",
+   "hypothesis": "b e d c c a b",
+   "wer": 1.6666666666666667,
+   "mer": 0.7142857142857143,
+   "wil": 0.8095238095238095,
+   "wip": 0.19047619047619047,
+   "cer": 1.8
+  },
+  {
+   "reference": "c e a d d a d c",
+   "hypothesis": "b c c d a b a c",
+   "wer": 0.75,
+   "mer": 0.6,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 0.4
+  },
+  {
+   "reference": "e e",
+   "hypothesis": "d d b",
+   "wer": 1.5,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.3333333333333333
+  },
+  {
+   "reference": "d b b d c e b",
+   "hypothesis": "d a d b c a",
+   "wer": 0.7142857142857143,
+   "mer": 0.625,
+   "wil": 0.7857142857142857,
+   "wip": 0.21428571428571427,
+   "cer": 0.46153846153846156
+  },
+  {
+   "reference": "e d a b c a c e",
+   "hypothesis": "d d a",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 0.7333333333333333
+  },
+  {
+   "reference": "b e d c a a c a",
+   "hypothesis": "c",
+   "wer": 0.875,
+   "mer": 0.875,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 0.9333333333333333
+  },
+  {
+   "reference": "e e d d a c c",
+   "hypothesis": "b e a a a",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.8857142857142857,
+   "wip": 0.11428571428571428,
+   "cer": 0.5384615384615384
+  },
+  {
+   "reference": "c e c a e",
+   "hypothesis": "b a d c",
+   "wer": 1.0,
+   "mer": 0.8333333333333334,
+   "wil": 0.95,
+   "wip": 0.05,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "e b e e b",
+   "hypothesis": "d e",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.7777777777777778
+  },
+  {
+   "reference": "c c d c e b b",
+   "hypothesis": "a d",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9285714285714286,
+   "wip": 0.07142857142857142,
+   "cer": 0.8461538461538461
+  },
+  {
+   "reference": "e d b e c c d",
+   "hypothesis": "b d d e c d a",
+   "wer": 0.5714285714285714,
+   "mer": 0.5714285714285714,
+   "wil": 0.8163265306122449,
+   "wip": 0.18367346938775508,
+   "cer": 0.3076923076923077
+  },
+  {
+   "reference": "c b d a e b a c",
+   "hypothesis": "d a e a a d a c",
+   "wer": 0.625,
+   "mer": 0.625,
+   "wil": 0.859375,
+   "wip": 0.140625,
+   "cer": 0.3333333333333333
+  },
+  {
+   "reference": "a",
+   "hypothesis": "c",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "b b e c b",
+   "hypothesis": "d d",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "d b c d d b",
+   "hypothesis": "b e c b b b d c",
+   "wer": 1.0,
+   "mer": 0.75,
+   "wil": 0.9166666666666666,
+   "wip": 0.08333333333333333,
+   "cer": 0.7272727272727273
+  },
+  {
+   "reference": "d d d b b d b",
+   "hypothesis": "d",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 0.9230769230769231
+  },
+  {
+   "reference": "b",
+   "hypothesis": "b c",
+   "wer": 1.0,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 2.0
+  },
+  {
+   "reference": "b",
+   "hypothesis": "e c e a",
+   "wer": 4.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 7.0
+  },
+  {
+   "reference": "c d d a e",
+   "hypothesis": "e d d c d b c",
+   "wer": 1.0,
+   "mer": 0.7142857142857143,
+   "wil": 0.8857142857142857,
+   "wip": 0.11428571428571428,
+   "cer": 0.7777777777777778
+  },
+  {
+   "reference": "a a a b c",
+   "hypothesis": "c",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.8,
+   "wip": 0.2,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "b",
+   "hypothesis": "d b",
+   "wer": 1.0,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 2.0
+  },
+  {
+   "reference": "e b d b c e a",
+   "hypothesis": "c c",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9285714285714286,
+   "wip": 0.07142857142857142,
+   "cer": 0.8461538461538461
+  },
+  {
+   "reference": "c c a e a b c a",
+   "hypothesis": "e c b b",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "c c e d c",
+   "hypothesis": "c b a c e a a d",
+   "wer": 1.0,
+   "mer": 0.5555555555555556,
+   "wil": 0.6,
+   "wip": 0.4,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "d a d d d d a a",
+   "hypothesis": "b a",
+   "wer": 0.875,
+   "mer": 0.875,
+   "wil": 0.9375,
+   "wip": 0.0625,
+   "cer": 0.8666666666666667
+  },
+  {
+   "reference": "d b d",
+   "hypothesis": "d e",
+   "wer": 0.6666666666666666,
+   "mer": 0.6666666666666666,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 0.6
+  },
+  {
+   "reference": "a b b d b b c",
+   "hypothesis": "c d a e c e",
+   "wer": 0.8571428571428571,
+   "mer": 0.75,
+   "wil": 0.9047619047619048,
+   "wip": 0.09523809523809523,
+   "cer": 0.6153846153846154
+  },
+  {
+   "reference": "c d e e",
+   "hypothesis": "e c c b a a e a",
+   "wer": 1.5,
+   "mer": 0.75,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 1.4285714285714286
+  },
+  {
+   "reference": "d b b",
+   "hypothesis": "a e e d a",
+   "wer": 1.6666666666666667,
+   "mer": 0.8333333333333334,
+   "wil": 0.9333333333333333,
+   "wip": 0.06666666666666667,
+   "cer": 1.4
+  },
+  {
+   "reference": "d c",
+   "hypothesis": "e c",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 0.3333333333333333
+  },
+  {
+   "reference": "e c b b",
+   "hypothesis": "e c",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 0.5714285714285714
+  },
+  {
+   "reference": "b c d c e b",
+   "hypothesis": "a e e",
+   "wer": 0.8333333333333334,
+   "mer": 0.8333333333333334,
+   "wil": 0.9444444444444444,
+   "wip": 0.05555555555555555,
+   "cer": 0.7272727272727273
+  },
+  {
+   "reference": "c e a b d b",
+   "hypothesis": "e a b",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "d e b b",
+   "hypothesis": "b d c",
+   "wer": 1.0,
+   "mer": 0.8,
+   "wil": 0.9166666666666666,
+   "wip": 0.08333333333333333,
+   "cer": 0.7142857142857143
+  },
+  {
+   "reference": "d a e",
+   "hypothesis": "e",
+   "wer": 0.6666666666666666,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.8
+  },
+  {
+   "reference": "d d c a b e",
+   "hypothesis": "d d e",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "a c b e d b",
+   "hypothesis": "c d a b a c",
+   "wer": 1.0,
+   "mer": 0.75,
+   "wil": 0.8888888888888888,
+   "wip": 0.1111111111111111,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "c d b c",
+   "hypothesis": "b c a c e e",
+   "wer": 1.25,
+   "mer": 0.8333333333333334,
+   "wil": 0.9583333333333334,
+   "wip": 0.041666666666666664,
+   "cer": 1.0
+  },
+  {
+   "reference": "b",
+   "hypothesis": "a d a a b a",
+   "wer": 5.0,
+   "mer": 0.8333333333333334,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 10.0
+  },
+  {
+   "reference": "b",
+   "hypothesis": "a a c d b b",
+   "wer": 5.0,
+   "mer": 0.8333333333333334,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 10.0
+  },
+  {
+   "reference": "d b c c b c d d",
+   "hypothesis": "d",
+   "wer": 0.875,
+   "mer": 0.875,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 0.9333333333333333
+  },
+  {
+   "reference": "e e d a e",
+   "hypothesis": "d d",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.7777777777777778
+  },
+  {
+   "reference": "a e b",
+   "hypothesis": "a c b",
+   "wer": 0.3333333333333333,
+   "mer": 0.3333333333333333,
+   "wil": 0.5555555555555556,
+   "wip": 0.4444444444444444,
+   "cer": 0.2
+  },
+  {
+   "reference": "b a b",
+   "hypothesis": "a d e",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 0.6
+  },
+  {
+   "reference": "e d",
+   "hypothesis": "e e a",
+   "wer": 1.0,
+   "mer": 0.6666666666666666,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 1.0
+  },
+  {
+   "reference": "c d a a d",
+   "hypothesis": "c c",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.7777777777777778
+  },
+  {
+   "reference": "d b e",
+   "hypothesis": "b d c c d d",
+   "wer": 1.6666666666666667,
+   "mer": 0.8333333333333334,
+   "wil": 0.9444444444444444,
+   "wip": 0.05555555555555555,
+   "cer": 1.6
+  },
+  {
+   "reference": "c",
+   "hypothesis": "e d a e e",
+   "wer": 5.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 9.0
+  },
+  {
+   "reference": "a d d a d",
+   "hypothesis": "d a a c a c",
+   "wer": 0.8,
+   "mer": 0.6666666666666666,
+   "wil": 0.8666666666666667,
+   "wip": 0.13333333333333333,
+   "cer": 0.5555555555555556
+  },
+  {
+   "reference": "b e e c d",
+   "hypothesis": "b a e c b",
+   "wer": 0.4,
+   "mer": 0.4,
+   "wil": 0.64,
+   "wip": 0.36,
+   "cer": 0.2222222222222222
+  },
+  {
+   "reference": "b b c a e a",
+   "hypothesis": "c c c",
+   "wer": 0.8333333333333334,
+   "mer": 0.8333333333333334,
+   "wil": 0.9444444444444444,
+   "wip": 0.05555555555555555,
+   "cer": 0.7272727272727273
+  },
+  {
+   "reference": "c d d e d",
+   "hypothesis": "a b e",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.9333333333333333,
+   "wip": 0.06666666666666667,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "d",
+   "hypothesis": "c a d",
+   "wer": 2.0,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 4.0
+  },
+  {
+   "reference": "e b a e d",
+   "hypothesis": "b e b a b",
+   "wer": 0.6,
+   "mer": 0.5,
+   "wil": 0.64,
+   "wip": 0.36,
+   "cer": 0.5555555555555556
+  },
+  {
+   "reference": "e e",
+   "hypothesis": "d c c c a d c",
+   "wer": 3.5,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 4.0
+  },
+  {
+   "reference": "e e e c c",
+   "hypothesis": "d b a e",
+   "wer": 1.0,
+   "mer": 0.8333333333333334,
+   "wil": 0.95,
+   "wip": 0.05,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "e d c",
+   "hypothesis": "a e d e b a c e",
+   "wer": 1.6666666666666667,
+   "mer": 0.625,
+   "wil": 0.625,
+   "wip": 0.375,
+   "cer": 2.0
+  },
+  {
+   "reference": "b c d",
+   "hypothesis": "b",
+   "wer": 0.6666666666666666,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.8
+  },
+  {
+   "reference": "c b d a",
+   "hypothesis": "b d e a b b d a",
+   "wer": 1.25,
+   "mer": 0.625,
+   "wil": 0.71875,
+   "wip": 0.28125,
+   "cer": 1.2857142857142858
+  },
+  {
+   "reference": "d c c d c e c",
+   "hypothesis": "c a",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9285714285714286,
+   "wip": 0.07142857142857142,
+   "cer": 0.8461538461538461
+  },
+  {
+   "reference": "a c b d d d d a",
+   "hypothesis": "c e b e c c a d",
+   "wer": 0.875,
+   "mer": 0.7777777777777778,
+   "wil": 0.9375,
+   "wip": 0.0625,
+   "cer": 0.4666666666666667
+  },
+  {
+   "reference": "e b a a e c c a",
+   "hypothesis": "b a",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 0.8
+  },
+  {
+   "reference": "a c a c d b c d",
+   "hypothesis": "e b d",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 0.7333333333333333
+  },
+  {
+   "reference": "e a b b b",
+   "hypothesis": "a e a e d b c e",
+   "wer": 1.0,
+   "mer": 0.625,
+   "wil": 0.775,
+   "wip": 0.22499999999999998,
+   "cer": 0.8888888888888888
+  },
+  {
+   "reference": "a e",
+   "hypothesis": "c b c",
+   "wer": 1.5,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.3333333333333333
+  },
+  {
+   "reference": "c c e d b d",
+   "hypothesis": "a e b",
+   "wer": 0.6666666666666666,
+   "mer": 0.6666666666666666,
+   "wil": 0.7777777777777778,
+   "wip": 0.2222222222222222,
+   "cer": 0.6363636363636364
+  },
+  {
+   "reference": "c",
+   "hypothesis": "b d",
+   "wer": 2.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 3.0
+  },
+  {
+   "reference": "d e b c",
+   "hypothesis": "d e a",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.42857142857142855
+  },
+  {
+   "reference": "e c",
+   "hypothesis": "a",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "d e",
+   "hypothesis": "e d c d e c",
+   "wer": 2.0,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 2.6666666666666665
+  },
+  {
+   "reference": "b c",
+   "hypothesis": "b",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 0.6666666666666666
+  },
+  {
+   "reference": "a c e",
+   "hypothesis": "a d a c",
+   "wer": 1.0,
+   "mer": 0.6,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.8
+  },
+  {
+   "reference": "a e b c a d a",
+   "hypothesis": "c e e c c e d d",
+   "wer": 0.7142857142857143,
+   "mer": 0.625,
+   "wil": 0.8392857142857143,
+   "wip": 0.1607142857142857,
+   "cer": 0.46153846153846156
+  },
+  {
+   "reference": "a d c",
+   "hypothesis": "d a c a",
+   "wer": 1.0,
+   "mer": 0.75,
+   "wil": 0.9166666666666666,
+   "wip": 0.08333333333333333,
+   "cer": 0.8
+  },
+  {
+   "reference": "a c",
+   "hypothesis": "b",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "e a c d e d d",
+   "hypothesis": "a e",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.7142857142857143,
+   "wip": 0.2857142857142857,
+   "cer": 0.7692307692307693
+  },
+  {
+   "reference": "c a e a a c c",
+   "hypothesis": "d a",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9285714285714286,
+   "wip": 0.07142857142857142,
+   "cer": 0.8461538461538461
+  },
+  {
+   "reference": "e c a",
+   "hypothesis": "d",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "b e b b b b",
+   "hypothesis": "e c a d",
+   "wer": 0.8333333333333334,
+   "mer": 0.8333333333333334,
+   "wil": 0.9583333333333334,
+   "wip": 0.041666666666666664,
+   "cer": 0.6363636363636364
+  },
+  {
+   "reference": "a b b c c b b",
+   "hypothesis": "b b d d c e",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.9047619047619048,
+   "wip": 0.09523809523809523,
+   "cer": 0.46153846153846156
+  },
+  {
+   "reference": "d e a",
+   "hypothesis": "e a d",
+   "wer": 0.6666666666666666,
+   "mer": 0.5,
+   "wil": 0.5555555555555556,
+   "wip": 0.4444444444444444,
+   "cer": 0.6
+  },
+  {
+   "reference": "b a a",
+   "hypothesis": "e a a a a e",
+   "wer": 1.3333333333333333,
+   "mer": 0.6666666666666666,
+   "wil": 0.7777777777777778,
+   "wip": 0.2222222222222222,
+   "cer": 1.4
+  },
+  {
+   "reference": "b d a",
+   "hypothesis": "d e c b b c e",
+   "wer": 2.0,
+   "mer": 0.8571428571428571,
+   "wil": 0.9523809523809523,
+   "wip": 0.047619047619047616,
+   "cer": 2.0
+  },
+  {
+   "reference": "e d a b",
+   "hypothesis": "e c a d d b d",
+   "wer": 1.0,
+   "mer": 0.5714285714285714,
+   "wil": 0.6785714285714286,
+   "wip": 0.3214285714285714,
+   "cer": 1.0
+  },
+  {
+   "reference": "b d b d d e a",
+   "hypothesis": "c e c e a",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.8857142857142857,
+   "wip": 0.11428571428571428,
+   "cer": 0.5384615384615384
+  },
+  {
+   "reference": "b c a e c d a e",
+   "hypothesis": "b",
+   "wer": 0.875,
+   "mer": 0.875,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 0.9333333333333333
+  },
+  {
+   "reference": "a d d d a d e",
+   "hypothesis": "b b c d d b e c",
+   "wer": 0.8571428571428571,
+   "mer": 0.75,
+   "wil": 0.9285714285714286,
+   "wip": 0.07142857142857142,
+   "cer": 0.5384615384615384
+  },
+  {
+   "reference": "c c",
+   "hypothesis": "c d e",
+   "wer": 1.0,
+   "mer": 0.6666666666666666,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 1.0
+  },
+  {
+   "reference": "b",
+   "hypothesis": "b e c c d",
+   "wer": 4.0,
+   "mer": 0.8,
+   "wil": 0.8,
+   "wip": 0.2,
+   "cer": 8.0
+  },
+  {
+   "reference": "c",
+   "hypothesis": "a d c d b c b",
+   "wer": 6.0,
+   "mer": 0.8571428571428571,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 12.0
+  },
+  {
+   "reference": "a e c",
+   "hypothesis": "a d e",
+   "wer": 0.6666666666666666,
+   "mer": 0.5,
+   "wil": 0.5555555555555556,
+   "wip": 0.4444444444444444,
+   "cer": 0.4
+  },
+  {
+   "reference": "d a a d e e b",
+   "hypothesis": "b b b",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9523809523809523,
+   "wip": 0.047619047619047616,
+   "cer": 0.7692307692307693
+  },
+  {
+   "reference": "a e b d",
+   "hypothesis": "e c c a d c",
+   "wer": 1.25,
+   "mer": 0.8333333333333334,
+   "wil": 0.9583333333333334,
+   "wip": 0.041666666666666664,
+   "cer": 1.0
+  },
+  {
+   "reference": "c e c",
+   "hypothesis": "d e c",
+   "wer": 0.3333333333333333,
+   "mer": 0.3333333333333333,
+   "wil": 0.5555555555555556,
+   "wip": 0.4444444444444444,
+   "cer": 0.2
+  },
+  {
+   "reference": "d c d d",
+   "hypothesis": "d d a b b",
+   "wer": 1.0,
+   "mer": 0.8,
+   "wil": 0.95,
+   "wip": 0.05,
+   "cer": 0.7142857142857143
+  },
+  {
+   "reference": "e",
+   "hypothesis": "b e",
+   "wer": 1.0,
+   "mer": 0.5,
+   "wil": 0.5,
+   "wip": 0.5,
+   "cer": 2.0
+  },
+  {
+   "reference": "c e",
+   "hypothesis": "d a a",
+   "wer": 1.5,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.3333333333333333
+  },
+  {
+   "reference": "a",
+   "hypothesis": "d c a d c e",
+   "wer": 5.0,
+   "mer": 0.8333333333333334,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 10.0
+  },
+  {
+   "reference": "d b b e e",
+   "hypothesis": "e b",
+   "wer": 0.8,
+   "mer": 0.8,
+   "wil": 0.9,
+   "wip": 0.1,
+   "cer": 0.7777777777777778
+  },
+  {
+   "reference": "b",
+   "hypothesis": "e b d d c a e",
+   "wer": 6.0,
+   "mer": 0.8571428571428571,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 12.0
+  },
+  {
+   "reference": "d b d",
+   "hypothesis": "d",
+   "wer": 0.6666666666666666,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.8
+  },
+  {
+   "reference": "e d",
+   "hypothesis": "b e d a d e",
+   "wer": 2.0,
+   "mer": 0.6666666666666666,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 2.6666666666666665
+  },
+  {
+   "reference": "c e",
+   "hypothesis": "e d d c b b e c",
+   "wer": 3.0,
+   "mer": 0.75,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 4.0
+  },
+  {
+   "reference": "c e b",
+   "hypothesis": "a a d d e d e a",
+   "wer": 2.3333333333333335,
+   "mer": 0.875,
+   "wil": 0.9583333333333334,
+   "wip": 0.041666666666666664,
+   "cer": 2.4
+  },
+  {
+   "reference": "d b a c b",
+   "hypothesis": "a b a b e e",
+   "wer": 0.8,
+   "mer": 0.6666666666666666,
+   "wil": 0.8666666666666667,
+   "wip": 0.13333333333333333,
+   "cer": 0.5555555555555556
+  },
+  {
+   "reference": "a a d e",
+   "hypothesis": "a d e c c a a b",
+   "wer": 1.5,
+   "mer": 0.75,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 1.4285714285714286
+  },
+  {
+   "reference": "d c c b",
+   "hypothesis": "d",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 0.8571428571428571
+  },
+  {
+   "reference": "e c a a c e",
+   "hypothesis": "b c d b b c b",
+   "wer": 0.8333333333333334,
+   "mer": 0.7142857142857143,
+   "wil": 0.9047619047619048,
+   "wip": 0.09523809523809523,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "c c d e b a d c",
+   "hypothesis": "b c c d c c d c",
+   "wer": 0.5,
+   "mer": 0.4444444444444444,
+   "wil": 0.609375,
+   "wip": 0.390625,
+   "cer": 0.3333333333333333
+  },
+  {
+   "reference": "d c",
+   "hypothesis": "d b",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.75,
+   "wip": 0.25,
+   "cer": 0.3333333333333333
+  },
+  {
+   "reference": "b b c d b a",
+   "hypothesis": "d d e d e e b",
+   "wer": 1.0,
+   "mer": 0.75,
+   "wil": 0.9047619047619048,
+   "wip": 0.09523809523809523,
+   "cer": 0.6363636363636364
+  },
+  {
+   "reference": "e c d b c e a",
+   "hypothesis": "d c",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.7142857142857143,
+   "wip": 0.2857142857142857,
+   "cer": 0.7692307692307693
+  },
+  {
+   "reference": "b d a e a d a",
+   "hypothesis": "b c b a b",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.8857142857142857,
+   "wip": 0.11428571428571428,
+   "cer": 0.5384615384615384
+  },
+  {
+   "reference": "a b a a d e",
+   "hypothesis": "b",
+   "wer": 0.8333333333333334,
+   "mer": 0.8333333333333334,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 0.9090909090909091
+  },
+  {
+   "reference": "e e",
+   "hypothesis": "a d b a",
+   "wer": 2.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 2.0
+  },
+  {
+   "reference": "a e b b b d d",
+   "hypothesis": "a d b d a e c a",
+   "wer": 0.8571428571428571,
+   "mer": 0.75,
+   "wil": 0.9285714285714286,
+   "wip": 0.07142857142857142,
+   "cer": 0.5384615384615384
+  },
+  {
+   "reference": "c c d b e e",
+   "hypothesis": "c a",
+   "wer": 0.8333333333333334,
+   "mer": 0.8333333333333334,
+   "wil": 0.9166666666666666,
+   "wip": 0.08333333333333333,
+   "cer": 0.8181818181818182
+  },
+  {
+   "reference": "c a",
+   "hypothesis": "e b d",
+   "wer": 1.5,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.3333333333333333
+  },
+  {
+   "reference": "e c b d",
+   "hypothesis": "e a",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.875,
+   "wip": 0.125,
+   "cer": 0.7142857142857143
+  },
+  {
+   "reference": "a e d d b d e c",
+   "hypothesis": "d c d",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 0.7333333333333333
+  },
+  {
+   "reference": "e e",
+   "hypothesis": "b d b c d d",
+   "wer": 3.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 3.3333333333333335
+  },
+  {
+   "reference": "d",
+   "hypothesis": "e",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "d b d b c d d",
+   "hypothesis": "b d c",
+   "wer": 0.5714285714285714,
+   "mer": 0.5714285714285714,
+   "wil": 0.5714285714285714,
+   "wip": 0.42857142857142855,
+   "cer": 0.6153846153846154
+  },
+  {
+   "reference": "d e b e a b",
+   "hypothesis": "e a a b c",
+   "wer": 0.6666666666666666,
+   "mer": 0.5714285714285714,
+   "wil": 0.7,
+   "wip": 0.3,
+   "cer": 0.5454545454545454
+  },
+  {
+   "reference": "c",
+   "hypothesis": "d d b",
+   "wer": 3.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 5.0
+  },
+  {
+   "reference": "d b b d a c e",
+   "hypothesis": "c b e e",
+   "wer": 0.7142857142857143,
+   "mer": 0.7142857142857143,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 0.6153846153846154
+  },
+  {
+   "reference": "b e d e b e d",
+   "hypothesis": "b",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 0.9230769230769231
+  },
+  {
+   "reference": "e c e b a a a b",
+   "hypothesis": "d e b a",
+   "wer": 0.625,
+   "mer": 0.625,
+   "wil": 0.71875,
+   "wip": 0.28125,
+   "cer": 0.6
+  },
+  {
+   "reference": "c c d b b c e",
+   "hypothesis": "d d d c d a",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9761904761904762,
+   "wip": 0.023809523809523808,
+   "cer": 0.5384615384615384
+  },
+  {
+   "reference": "b a b",
+   "hypothesis": "d e b c a a d",
+   "wer": 1.6666666666666667,
+   "mer": 0.7142857142857143,
+   "wil": 0.8095238095238095,
+   "wip": 0.19047619047619047,
+   "cer": 1.8
+  },
+  {
+   "reference": "a d e e",
+   "hypothesis": "e b a b e d c",
+   "wer": 1.25,
+   "mer": 0.7142857142857143,
+   "wil": 0.8571428571428572,
+   "wip": 0.14285714285714285,
+   "cer": 1.1428571428571428
+  },
+  {
+   "reference": "e e a a e d a",
+   "hypothesis": "d e c c",
+   "wer": 0.8571428571428571,
+   "mer": 0.8571428571428571,
+   "wil": 0.9642857142857143,
+   "wip": 0.03571428571428571,
+   "cer": 0.6923076923076923
+  },
+  {
+   "reference": "a b",
+   "hypothesis": "e",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "b d c a e d",
+   "hypothesis": "b d d e c",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.7,
+   "wip": 0.3,
+   "cer": 0.36363636363636365
+  },
+  {
+   "reference": "e c a a",
+   "hypothesis": "c e e",
+   "wer": 0.75,
+   "mer": 0.75,
+   "wil": 0.9166666666666666,
+   "wip": 0.08333333333333333,
+   "cer": 0.5714285714285714
+  },
+  {
+   "reference": "a e d d c d a a",
+   "hypothesis": "e b b a a d b",
+   "wer": 0.875,
+   "mer": 0.875,
+   "wil": 0.9821428571428571,
+   "wip": 0.017857142857142856,
+   "cer": 0.5333333333333333
+  },
+  {
+   "reference": "c",
+   "hypothesis": "d a c c c",
+   "wer": 4.0,
+   "mer": 0.8,
+   "wil": 0.8,
+   "wip": 0.2,
+   "cer": 8.0
+  },
+  {
+   "reference": "e e a c",
+   "hypothesis": "b",
+   "wer": 1.0,
+   "mer": 1.0,
+   "wil": 1.0,
+   "wip": 0.0,
+   "cer": 1.0
+  },
+  {
+   "reference": "a c c b c a e e",
+   "hypothesis": "a c e a e a e",
+   "wer": 0.5,
+   "mer": 0.5,
+   "wil": 0.7142857142857143,
+   "wip": 0.2857142857142857,
+   "cer": 0.3333333333333333
+  },
+  {
+   "reference": "d a e",
+   "hypothesis": "c a e b",
+   "wer": 0.6666666666666666,
+   "mer": 0.5,
+   "wil": 0.6666666666666667,
+   "wip": 0.3333333333333333,
+   "cer": 0.6
+  },
+  {
+   "reference": "b d b",
+   "hypothesis": "c b c c e b b d",
+   "wer": 2.0,
+   "mer": 0.75,
+   "wil": 0.8333333333333334,
+   "wip": 0.16666666666666666,
+   "cer": 2.2
+  }
+ ],
+ "long": {
+  "reference": "b c e a a c c c a a e a c a b c b e e c d a d e e d a a e d c b c b d c a a a c a c c e c a b e b c e a d d c e b c c e d d a d c b e a b d d a b a c a b b d a c e d a e b d c c d d d a b e c b b b b c b b e c e a b b d b b e b e b b e c a d b a d b d e d b d e e d a b a e a a a b d d c d c d c a b e b b a a e a d b d b e e c a e b c c c c e c b a d b e d c d c d b d c c c e d d e d e c e b b d b c e b e b e e e e d c c d c d e a b c d a a b e a c a b b e b c e c a a a e b c b d d c c a e d a a b a e e c c b d b c b b d b e e e d e b a a d e a b e a d c c e b a c b c c d d e c c a d b a e c e d e d d b e d b a e a b d c a d c c a c e e a a a e a b a d d d a c b a d e b a b d a a e d b e c d d e a d e b e b b e b a e d c c c b d a a e a a c b b e b a c a c b c e a a c b c d c d d e e a a c d d d e d e d e a b b d e c b a b b a d e a a e c e c c d d e c e d e c b e a d c c e a b e a d a c d e b e a e e a a e c a c b c c d d d a b d c b a d e b d c e d b a d e e b e d c e c d e b e d d b c d c b b c b e e c d b e c e b c b b c e b e e a d d b b e c e b a e d b c d c e b c d c a a b b e b e d a c e c d d c d a a a c b c e e d c e d d c b a a a e a e e c e a e b a a a c a e d b e e e b c c b b e b b b b c d c b e c b a b d b b e a c e d b c a e c e b a b b e a d b b d e a e c b b d c d b c b a c d c c e e c b c e d a b d a e a e b d b d c e b b a c d c d e a c d d e b e e b a c e d e e d b d b d a a e d a e d b a b b b a e d d a e b e b b d a b a e b e b e e e e d e d c d e a c c b a b d b e b a b b d d a e c c d c c a e a d c e e a b b d b a d c b e c b a e c c a c b b c e d d d a b d a c b e b e d c b e b e d c b a b b d e d b a c d e a c a a d b e a a e a d c e c e d b b a e e b d b a b b e b b e e b a a c a c e d e c e d a a b d a c c c d d a c b b a e b b e b d c a c d e e e b c e e d b c a d c b c c a c b d a d d a c e e d d e e e b b a c a d c b d d c e d b e d c b a b c c a a d c c e b c d b a b c d d b c d d d c e a a e d b a a e d d b d a d a c e b c c e a e c a b a a c c d b b c e d c e b d d a a a a c b c e a e c a a e e c a b a b d b b d c b d e a e d a a a c a d b c d b d e e e c b d a e d e b c c e c d d c c c b b b d c a c d e c b a a d e b b d e c e b a d d d d c a b e b a d b a e e d e c b a d a e d c a b e c d d e c a a a c d d d b c d d e a d c d b d d d e e c d e c c d e b c a d d d c a b c b d a e c b b d a a b e a b b a e d d b c d d c e a b d b a a d c c c d a e c c d a a c b d c e b d a d a a a c a c c a a a e a b e b d a e b a e b a a a e a b a d d a a d d e b e a b c d e b a e a e b a d c e c e e e d c b e a b e d c c c e c a a a b c b b b a d d b c c b a b c c b a e d b c c b a e b c d a c d e c a c b d a d e c b c a c a c d a c b b c c e a b d b e e e a d c a c a a e b c b d b e e b a e b d e d e e c c c a a d c b d b d e a b e d d d b b d d d b c a b e a c b a b c b d c e d c e d d d a c e c c c c d e e a d e e b d c d a a d e a c a a d d e c e d e d e d e b e a e c b c d a b a b e d b d c d b d c d c e b a c e c d e e a c b e b b a c b a a d d a e e a b d e b e c a c c b d c a c a a e a c c e c b a d d d b a d c d d d d b d b d b c a b d c c c d c b b d b c b d b a e e e d c b a c b c c a a d c c c c a b c b b e b d b a e c a a d a d d d b b a a b a d e a c a e e a b c d b e d c c b d c b b a b e c d a c e d c d a b c b d b b a b d d a c b a c b b b e e c d c e d e c c a e e b c b e e a c d b a a d e e e e e e d d c e c b c d b e a d b a a e a b a a c c b a a b b c d e e c d b d a e b e a d a d b b a e b c c c d c e d d c c e c d e c d c d c a b d c d d b b d b b e b a c e e b e b d a d b d b a a e a a a e b b e b c c a a d d b c e e b e b e e d e c a b d a b b b c c c b d c e a a d a a b c d b c d e a c a d e d c b d a c c b a e c d a e b b e e c d a d c d c a d a d a b c c c e b d d a e c b d a c b e b a d e d e b d c b e c e b a a b a b d b a d c c c e c d e a c d d b d a e e d c b e c c b b c b a c d b c c e b d a a b d d a a e b e a b c d e e a b b e e e a d c b e a d a a a e b b d b e c e e a b c e a e c c e b e c a e d c a c c c a c e b c a a e d a d b d e d c a b e d e a a a a b d d e b b e a a a d d c b d a c d e b e c e b a d d e a b c d b e b b a b a c c c c b b e d c a d a e d b d b d d b e d e c a e e b b e d d b e a e a b b c a c a b e e e b e d c a c b a e b d e c d a b e c b c a c d c c a c a c c b c b b b b d a e c b c d a e a e d a c b e c a a e d e c b b a c c b d c b e e b a d b c d c c a b d c e b a d d d c e c d b c a d a d e b a a d b c a d e c e a e a d d e c b b b a a e e b c c d e b d b e e b c b a c b a e c e b a e a d e e d c c e a b a d c e c b e c c a d b a a d c c c d a c c b c c c d b a d e e c d e a e a c a d b a b a e c b c b e a b d c c a a d c d b b d a b a b e a a c a b b d c c e c e c d e e a b b b b a b a a e e a e e d d d d a e e c e b b e c e c d e e a d e e b d c e c a c e c e c d d a e c c a d c a a c e a e b e a a a c d a e a d b c e c c b d e d d c c a e e e c a c a b d d c c c e b b e d d c d a a b e a c c c c a d c b c d a e e c c c e c a c a d e b c e c c d a d b b c b a a d d d e a c a a d c b b d a d e a c a b a a c d e e c a c d e c c c b a e b d e a d c a e b a e b a e c b b e d e d d b d c b a c c c c b d a a a b e c e b a a",
+  "hypothesis": "e b a b b e b d d a c c c e a b e a c c c a e c c a d b c e c b b e b e b e a c e e e e a e b c c d c d b d d c a c b c b c d a c c c c b d b b b e d e d e b a c b a d d e a a d c e b d a e b d e d d e d d d a c b b c a e e d b e d b b c a d c d c e b c e a d b c b c a c e d b a b e d b c e e b b d e d c d e b a e d d c c b c d c d e b d b b d d a d b e c d a c c b b b c b b c b e e b a a b c e c c b a c e c a d c c e e e c a e e a a c d e d c e b a d d a e c e c b a a b d c a c c e e e d e a a e e b b c e d b a a a c b d e a d b c a a b c b b b d d b b a e c d b e a e c c c e b d e b e a e a c d a a a c c a e c a b c e a a d d b c b b b b a e a d d e e b d b b e a c b c a d d b d c d b d b e b e d c d c d b b e e d a b e c e c a c d b d b c e c a c a d a e e a a a d e c d c a e d a d c a c a a c a e a e a e e a b e e d c a a b a b e b b d e c d b a e e d a b b d d a b b a b d d d c e b e a e d b d e b a c d e d d e d c e b a c e e b c c b e d c c d c c b a c c b a b d e b c b d d b c e c d a e d d a b a e c c a d d b a e b a d d c d d a c d e e a a a b e e b b c d b e c d b a c b e b b b a a d c c e a d d e b a b a e d c a c a d e b c d a d d d b b a e e a e b e d c c b e a c c a e e b a d a d c c d b a e b b d b c e e e a a b a e c c d e c c e c c b a d e a a b b c d b e c c c c e a e a d a e d d a a d b d b d e a c d c c b a e d e c e b e a b d e d b e e a b c e b c a e c c d b a b e c b d c a a d d e a b a c d b c d e c e b a c b a d d c c b e b e e e a d b b c b b d b a a b d d d a b e c c a e b c d d a e c a d c b e e a a c d b c c a a a e d b d b d e d e d b b a e d a d c b a e e c d e b d d a b c c e c d e a d a d c d e c d e a c b d d c d b d c a c e b e b e c a b a e e e d e d c b a d c c d a a a b d a a d d e b a c a b d e a a a c b d b b b b e a a d d c b a a e a a b d c a d c a e b a c c e b e e e b e e c e b b b c a a c d d e c e b a c d a b a d e a e c e c b a a a a b c a a c c d a a d b c c e e a b e a c c c c a a d c c c a b d c b b a d c e a b b e b e a c e d a c b d e e b d e a d b c e c c e e a d a c d d c b b c d d e c b b a d b b b a c d a a e e e a c b b c d d c c c c d b d b d b d e c c a a b c c b a c c e a a d e e b a d d a b a b b e b c c a c c a c e a c b d a d e b d d e c a c a a d d a b e a a d a d b d e e c e d a e a e b b e b d b d b a e a e d d d c d c e e e a b e a d d d c d b a a c d d b e e a e b e c b b c e e b d e a c d b a e c d b d e d a c d c c d c d c a b d c b a c a d d b e d b d c a a b c a b c a b b b e d c c b b e d a b d e a a c d c b e e b c c b b c d c c d d d b e d b c d d d a c d c a c d c d a a e c c e d c d a c d d e a d e c a c a e d e e d b a c e e b e e b a e d a e a c c c a d b e e a e e e d c d c e e b c b b b d b b c c b e c b a d b b e e b d b d c e a a c b a a c a d c c d d c b e c e e a c d c a e b e d e e d e c c e b b a b a c a b e c d e c a e e d a b e d a d d e e e b a a c d e c b d d b e e c e e d c a a c c d b e c a a d b d c e b b e a b e b d a a e c c d c b a d d e e e a e e e d c a c e d a e c a e c a e b c b c d b d c e a c c e d b d d e e c d d d b b d a b a d a b a b e b a a d b e a b d b a d c e b d a a a b e a a e a e a a b c d e e b c c e e e b c c b d b c b b b e d d d a e b e a c a a d a b b c a b a e d d d d b c a c d d c e a a a e e d d b d e a c b a b c e c a d c b b b c a e a a a b c e a e d c b b d d d b e a e e b a c e b a c d c b b a b b c c a a b e d c b a a b e e b b b d b d e d a c d e b a d e e b e b d c e e b b c b e d a d e d a e c b c b a c d a e e d c e e b b a d a b d c e c c a e c c a a e a d a b a a c c a a a b e e a c c e e d a e e d d c e a b c c c b d b d a a c e e b c b e a d c b a a e b d e b b e c c d e a e d b c c a c e c e c b c c e c c d d a a d b b b c c e d d e d b e d c a b e d c e a a a a b e d c e a a d c d d a c e e d c e d b e b a d e b b e b a c a d c d c b e d d b d b b a c d d a c c e b c a b e c c b a d a e d c b c e a a b b c e b c c b c b e a d c c d c a a a e b b e a e b e e c b b e d a d e c e b c a b b b b c e d c d c b c b b d d b e b d d c b c c d b d d d d b e a c e e a d e a d e e b a a e c b a a c c a c d a d d c b b b e d d c d e b e a c d e a b c e b e c d e c a c d a a b b c c b b b c c e b b e a e b e d c b d d d b d e d c b a e d d e c c a a b b d e b a d b e d b a b b b e a c c d c c e c c a c d a d e c e c d a a a b e e c b a a e a c d d c c d a b c c d c a a a a c e b a c e c e b e c e b b b e d d b a c d c c c d c b a d b c a b b e b d c e a d d e b e d a e e b d d e c e b a a c e d b b b e d e e b b a b a e a b e a a a b b b b c d e d a c e a c d a e c a a a c c a b a c c c b d d b b a a d b d e e d e e b a a a d b b c e a a e e c b c c d a d a c e c d e c d c a a d b a a b c b a e b b e c d c d d e e d b b a b c b c b a e d d e c b b c a b a c a b a e a a a a b d e c a d a b e e e e a b b a e d c c e e b e e d c a b a e b d b a e a c b a c c d d b c e e d d c d b e e d a d d b a c e b a e a a d c b b c d a a d d c c d e c d e b b a a b a c e c e d d b d a c e d d e e d e c e e a b c b e e e d c b e a c d c d e a d b e c b a e e c a d c d c e d b c a a a e e d a d c b c c c c b c c a c c c c b d e d b e a b c d b c b c a a b c c a d a c b d b b c a a c d d c d c e e b",
+  "wer": 0.5869230769230769,
+  "mer": 0.5218878248974008,
+  "wil": 0.7108869822485206,
+  "wip": 0.2891130177514793,
+  "cer": 0.34891325254856703
+ }
+}
