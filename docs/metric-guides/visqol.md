@@ -104,7 +104,7 @@ Both metrics are intrusive, so pass `ref=`.
 
 `test/test_visqol.py` compares the port with a committed fixture. The unmodified C++ code
 of `google/visqol` made it from 38 signal pairs, 23 in speech mode and 15 in audio mode.
-The band features agree to 2e-9, and the exponential and audio scores to 3e-13. The lattice
+The band features agree to 2e-9, and the exponential and audio scores to 2e-12. The lattice
 scores agree to 8e-5: TensorFlow Lite adds 4096 terms in single precision, and this package
 uses double precision.
 
