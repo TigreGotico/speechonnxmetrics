@@ -123,3 +123,16 @@ def test_metric_count() -> None:
     count = f"{len(s.list_metrics())} metrics"
     for name in ("README.md", "docs/index.md"):
         assert count in (ROOT / name).read_text(encoding="utf-8"), f"{name} does not say {count}"
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#52")
+def test_examples_have_no_absolute_home_paths() -> None:
+    scripts = sorted((ROOT / "examples").rglob("*.py"))
+    assert scripts, "no example scripts found"
+    hits = [
+        f"{page_id(path)}:{n}: {line.strip()}"
+        for path in scripts
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if "/home/" in line
+    ]
+    assert not hits, "\n".join(hits)
