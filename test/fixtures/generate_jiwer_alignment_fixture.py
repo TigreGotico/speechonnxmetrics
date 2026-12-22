@@ -2,7 +2,7 @@
 
 ``cases`` are 200 short pairs over a five-word vocabulary, where many equal-cost
 alignments exist. ``long`` is one pair that is long enough for rapidfuzz to split it
-before the backtrace, which changes the choice among equal-cost alignments.
+more than once before the backtrace, which changes the choice among equal-cost alignments.
 
 Run with jiwer installed (a test oracle only, never a declared dependency):
 
@@ -19,7 +19,7 @@ from pathlib import Path
 import jiwer
 
 SEED = 0
-LONG_SEED = 5
+LONG_SEED = 13
 OUT = Path(__file__).parent / "jiwer_alignment_fixture.json"
 
 
@@ -53,8 +53,9 @@ def main() -> None:
         "jiwer_version": version("jiwer"),
         "rapidfuzz_version": version("rapidfuzz"),
         "cases": [_case(rng, "abcde", 1, 8) for _ in range(200)],
-        # With this seed, the split changes the number of hits.
-        "long": _case(random.Random(LONG_SEED), "abc", 2500, 2500),
+        # This pair is split twice, at an odd length. Another split threshold, split point or
+        # edit bound gives another alignment.
+        "long": _case(random.Random(LONG_SEED), "abc", 4401, 4401),
     }
     OUT.write_text(json.dumps(fixture, indent=1) + "\n")
     print(f"wrote {len(fixture['cases'])} cases and 1 long case to {OUT}")
