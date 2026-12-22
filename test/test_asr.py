@@ -348,3 +348,21 @@ def test_strict_keeps_um_and_er():
 
 def test_strict_en_drops_fillers():
     assert STRICT_EN("Um, the cat") == "the cat"
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#48")
+@pytest.mark.parametrize("text, expected", [
+    ("'sit down' he said", "sit down he said"),
+    ("O'Sullivan", "o sullivan"),
+    ("O\u2019Sullivan", "o sullivan"),
+    ("Ankara\u2019da", "ankara da"),
+    ("\u4ed6\u8bf4\u2018sit\u2019", "\u4ed6\u8bf4 sit"),
+])
+def test_a_quote_before_a_longer_word_is_not_a_contraction(text, expected):
+    assert STRICT(text) == expected
+
+
+def test_each_contraction_still_expands():
+    assert STRICT("it's can't we'll I'd they've I'm don't you're won't shan't") == (
+        "it is cannot we will i would they have i am do not you are will not shall not"
+    )
