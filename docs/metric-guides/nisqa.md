@@ -22,9 +22,13 @@ crowdsourced sets of telephone and network degradations. This package uses NISQA
 ## Range and direction
 
 The nominal scale of each score is 1 to 5, and higher is better. The model does not
-limit its output to that scale, and this library does not clamp it. On the test clips of
-this package and on degraded copies of them (added white noise, heavy clipping, low
-level, 4 kHz band limit), the values are:
+limit its output to that scale, and this library does not clamp it. The table gives the
+values on three groups of inputs:
+
+- the test clips of this package;
+- degraded copies of the clips: added white noise, heavy clipping, low level, a 4 kHz band
+  limit, and a sample rate of 8 kHz;
+- two signals without speech: white noise and a square wave.
 
 | score | lowest | highest |
 | :--- | ---: | ---: |
