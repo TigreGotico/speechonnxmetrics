@@ -125,7 +125,6 @@ def test_metric_count() -> None:
         assert count in (ROOT / name).read_text(encoding="utf-8"), f"{name} does not say {count}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#52")
 def test_examples_have_no_absolute_home_paths() -> None:
     scripts = sorted((ROOT / "examples").rglob("*.py"))
     assert scripts, "no example scripts found"
