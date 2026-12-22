@@ -22,7 +22,7 @@ _CONTRACTIONS = {
     "n't": " not", "'re": " are", "'s": " is", "'d": " would",
     "'ll": " will", "'ve": " have", "'m": " am",
 }
-_CONTRACTIONS_RE = re.compile("|".join(re.escape(k) for k in _CONTRACTIONS), re.IGNORECASE)
+_CONTRACTIONS_RE = re.compile(rf"(?:{'|'.join(re.escape(k) for k in _CONTRACTIONS)})\b", re.IGNORECASE)
 
 _FILLER_WORDS = {"um", "uh", "er", "ah", "hmm", "mhm", "uhh", "umm"}
 

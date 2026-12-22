@@ -350,7 +350,6 @@ def test_strict_en_drops_fillers():
     assert STRICT_EN("Um, the cat") == "the cat"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#48")
 @pytest.mark.parametrize("text, expected", [
     ("'sit down' he said", "sit down he said"),
     ("O'Sullivan", "o sullivan"),
