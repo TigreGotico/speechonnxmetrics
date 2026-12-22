@@ -39,8 +39,9 @@ not change the score.
 
 ## Range and direction
 
-All three are in dB with no bound, and higher is better. SI-SDR removes the effect of
-the overall scale. SDR and SNR do not. All three are intrusive, so pass `ref=`.
+All three are in dB, clipped to the range -100 dB to 100 dB, and higher is better.
+SI-SDR removes the effect of the overall scale. SDR and SNR do not. All three are
+intrusive, so pass `ref=`.
 
 They compare sample by sample, so they are sensitive to alignment. A delay of a few ms
 between the clip and the reference can drop the score, even when the two sound the
