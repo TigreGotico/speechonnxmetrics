@@ -143,7 +143,8 @@ ViSQOL needs no ONNX graph and no download. Its two model files are in
 `speechonnxmetrics/data/`, with the content that
 [`google/visqol`](https://github.com/google/visqol) has at commit
 `a1598b143e73441b19d7ca054f55cd8f920565bf`. Their licence is Apache-2.0, and
-`speechonnxmetrics/data/visqol_NOTICE.txt` holds the attribution.
+`visqol_NOTICE.txt` and `visqol_LICENSE.txt` in the same folder hold the attribution and the
+full licence text.
 
 | metric | file | size | content |
 |---|---|---|---|

@@ -44,9 +44,9 @@ library of Google, `google/visqol`. This package has a numpy port of its version
 5. NSIM, the neurogram similarity index, compares each pair in each band.
 6. A mapping changes the band similarities into a score.
 
-Speech mode has two mappings. `"lattice"` is the default of ViSQOL 3.3. `"exponential"`
-is an older fit that reads only the mean similarity and gives 5 to identical signals. Call
-the function to select one:
+Speech mode has two mappings. `"lattice"` is the default of ViSQOL 3.3.3.
+`"exponential"` is the exponential fit of the same version. It reads only the mean similarity
+and gives 5 to identical signals. Call the function to select one:
 
 ```python
 from speechonnxmetrics.intrusive import visqol_speech
@@ -55,25 +55,33 @@ print(round(visqol_speech(deg, 0, ref=ref, mapping="exponential"), 3))  # 3.745
 ```
 
 The two mappings give different scores for the same clip. Do not compare a score of one
-mapping with a score of the other. Audio mode has one mapping, a support vector regression.
+mapping with a score of the other. Do not compare the exponential scores with those of ViSQOL
+3.1, which has other coefficients: a mean similarity of 0.7 gives 3.47 here and 2.28 in 3.1.
+Audio mode has one mapping, a support vector regression.
 
 ## Range and direction
 
-The scores are 1 to 5 and higher is better. Identical clips get at most about 4.73 in audio
-mode, and about 4.4 to 4.5 with the lattice mapping. A clip with a mean similarity below
-0.15 gets 1. Both metrics are intrusive, so pass `ref=`.
+The scores are 1 to 5 and higher is better. Identical clips get 4.73 in audio mode and 5 with
+the exponential mapping. With the lattice mapping, the score of identical clips depends on the
+clip: the 23 test clips get 4.19 to 4.78. A clip with a mean similarity below 0.15 gets 1. Both metrics are intrusive, so pass `ref=`.
 
 ## When to use it
 
 - Use it for codecs, vocoders and transmission, when you have the original clip.
 - Use `visqol_audio` for music. It reads the full band up to 24 kHz.
-- It tolerates a constant delay, a level difference and small timing shifts. SI-SDR does
-  not.
+- It tolerates a constant delay, small timing shifts and a level difference between the two
+  clips. SI-SDR tolerates only the level difference. The level that both clips share changes
+  the score, see [Limits](#limits).
 - Do not use it for TTS without a recording of the same take. Two takes of one sentence
   are not a degraded pair.
 
 ## Limits
 
+- **Level of the pair.** Upstream cuts each spectrogram at a fixed floor of -45 dB, so the
+  score depends on the absolute level that both clips share. A quiet pair loses its low-level
+  detail and gets a high score. Speech with noise at 20 dB SNR gets 1.74 as recorded, 3.02 when
+  both clips are scaled by 0.03, and 4.60 when both are scaled by 0.01. Give all pairs that you
+  compare the same reference level.
 - **Sample rate.** The package resamples both clips to 16 kHz for speech and 48 kHz for
   audio. The upstream program does not resample. On the 48 kHz speech pair of the upstream
   conformance test, the score at 16 kHz is 3.321, and upstream gives 3.313 at 48 kHz. The resampler also
@@ -88,20 +96,29 @@ mode, and about 4.4 to 4.5 with the lattice mapping. A clip with a mean similari
   gives a warning, and a ratio above 2 raises `IntrusiveMetricError`.
 - **Long delays.** A delay above half of the reference counts as no delay.
 - **Silence.** A silent reference raises `IntrusiveMetricError`, where upstream gives a
-  score. A silent degraded clip gets 1.
+  score. A silent degraded clip gets a low score only when the reference is loud enough: 1.00
+  to 1.30 on the 23 test clips as recorded, and up to 4.28 when they are scaled by 0.01.
 
 ## Parity
 
 `test/test_visqol.py` compares the port with a committed fixture. The unmodified C++ code
-of `google/visqol` made it from 35 signal pairs, 20 in speech mode and 15 in audio mode.
+of `google/visqol` made it from 38 signal pairs, 23 in speech mode and 15 in audio mode.
 The band features agree to 2e-9, and the exponential and audio scores to 3e-13. The lattice
 scores agree to 8e-5: TensorFlow Lite adds 4096 terms in single precision, and this package
 uses double precision.
 
 ## Speed
 
-One second of audio takes about 0.07 s of processor time in speech mode and 0.26 s in audio
-mode, on one core of a loaded laptop.
+The cost for each second of audio grows with the length of the clip, because the patch search
+covers more frames. These are the seconds of processor time for one second of audio, on one
+core of a loaded laptop:
+
+| Clip length | `visqol_speech` | `visqol_audio` |
+| :--- | :--- | :--- |
+| 2 s | 0.04 | 0.14 |
+| 10 s | 0.07 | 0.31 |
+| 30 s | 0.13 | 0.47 |
+| 60 s | 0.18 | 0.82 |
 
 ## Further reading
 

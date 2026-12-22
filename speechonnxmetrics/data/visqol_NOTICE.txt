@@ -5,7 +5,8 @@ Their content is not changed; only the file names are.
 Copyright 2019 Google LLC, Andrew Hines
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use these
-files except in compliance with the License. You may obtain a copy of the License at
+files except in compliance with the License. The full text is in visqol_LICENSE.txt, next
+to this file. You may also obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
 

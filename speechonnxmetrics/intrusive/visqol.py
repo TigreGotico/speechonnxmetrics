@@ -421,7 +421,8 @@ def visqol_speech(
     """ViSQOL speech-mode MOS-LQO, 1 to 5 (higher is better), at 16 kHz.
 
     ``mapping`` selects the step from similarity to MOS: ``"lattice"``, the default of
-    ViSQOL v3.3, or ``"exponential"``, the fit of ViSQOL v3.1.
+    ViSQOL v3.3.3, or ``"exponential"``, the fit of the same version to the mean similarity.
+    ViSQOL v3.1 has other exponential coefficients, so its scores are not comparable.
     """
     if mapping not in _SPEECH_MAPPINGS:
         raise ValueError(f"mapping must be one of {sorted(_SPEECH_MAPPINGS)}, got {mapping!r}")

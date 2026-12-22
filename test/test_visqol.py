@@ -48,7 +48,7 @@ def test_matches_the_reference_code(name):
         assert visqol._lattice_mos(similarity) == pytest.approx(expected["lattice_mos"], abs=LATTICE_ATOL)
 
 
-@pytest.mark.parametrize("name", ["speech_noise_20db", "speech_silent_degraded", "speech_unrelated"])
+@pytest.mark.parametrize("name", ["speech_noise_20db", "speech_noise_-10db", "speech_silent_degraded", "speech_unrelated"])
 def test_speech_score(name):
     _, sr, ref, deg = CASES[name]
     expected = REFERENCE[name]

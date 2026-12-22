@@ -79,6 +79,14 @@ def cases() -> dict[str, tuple[str, int, np.ndarray, np.ndarray]]:
     # that the reference code leaves out then costs one frame.
     steady = 0.1 * np.random.default_rng(15).standard_normal(32000)
     out["speech_ends_inside_patch"] = ("speech", 16000, steady, _noisy(steady, 20, 16)[:28160])
+    # The patch at frame 69 starts after the last degraded frame, 64, and still counts.
+    out["speech_ends_before_patch"] = ("speech", 16000, steady, _noisy(steady, 20, 17)[:21760])
+    # The mean similarity is between 0.15, where the MOS becomes 1, and 0.3.
+    out["speech_noise_-10db"] = ("speech", 16000, clip, _noisy(clip, -10, 18))
+    # The voice activity detector scales by the largest positive sample, not by this peak.
+    negative = 0.05 * np.random.default_rng(19).standard_normal(48000)
+    negative[1000] = -0.99
+    out["speech_negative_peak"] = ("speech", 16000, negative, _noisy(negative, 15, 20))
     out["speech_shortest"] = ("speech", 16000, clip[8000:18240], _noisy(clip, 15, 9)[8000:18240])
     out.update({f"audio_{k}": ("audio", 48000, *pair) for k, pair in _pairs(notes, 48000).items()})
     # The samples of a 16 kHz recording, read as 48 kHz audio: a real signal, not resampled.
