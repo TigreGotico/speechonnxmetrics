@@ -3,7 +3,8 @@
 A ``python`` block runs when one of its lines is ``print(<expr>)  # <expected>``. The
 check compares ``str(<expr>)`` with ``<expected>``, and compares numbers with a
 relative tolerance of 1e-6. Blocks of one page run in order in one process, from the
-repository root.
+repository root, without the network: the clips that a page downloads from this repository
+come from the working tree.
 """
 from __future__ import annotations
 
@@ -15,7 +16,9 @@ import re
 import runpy
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
+from urllib.response import addinfourl
 
 import pytest
 
@@ -25,6 +28,7 @@ PAGES = [ROOT / "README.md", *sorted(DOCS.rglob("*.md"))]
 FIGURES = sorted(p for p in (DOCS / "img").glob("plot_*.py") if p.name != "plot_style.py")
 BLOCK = re.compile(r"^```python\n(.*?)^```", re.S | re.M)
 CHECK = re.compile(r"^(\s*)print\((.*)\)\s+# (.+)$")
+OWN_FILE = re.compile(r"https://raw\.githubusercontent\.com/TigreGotico/speechonnxmetrics/[^/]+/(.+)")
 LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|srcset)=\"([^\"]+)\"")
 
 
@@ -62,9 +66,35 @@ def runnable_blocks(path: Path) -> list[str]:
     return [b for b in blocks if any(CHECK.match(line) for line in b.splitlines())]
 
 
+class OwnFiles(urllib.request.HTTPSHandler):
+    """Reads the raw GitHub URLs of this repository from the working tree."""
+
+    def https_open(self, req):
+        own = OWN_FILE.fullmatch(req.full_url)
+        if own is None:
+            raise RuntimeError(f"a docs example must run without the network, and this one opens {req.full_url}")
+        response = addinfourl(open(ROOT / own[1], "rb"), {}, req.full_url, 200)
+        response.msg = "OK"  # urllib reads it on each HTTP response
+        return response
+
+
+def refuse_connection(event: str, args: tuple) -> None:
+    if event == "socket.getaddrinfo":
+        raise RuntimeError(f"a docs example must run without the network, and this one connects to {args[0]}:{args[1]}")
+
+
+def go_offline() -> None:
+    urllib.request.install_opener(urllib.request.build_opener(OwnFiles))
+    sys.addaudithook(refuse_connection)
+
+
 def program(path: Path) -> str:
     """The page's runnable blocks as one script, each checked print turned into a ``check`` call."""
-    lines = [f"import sys; sys.path.insert(0, {str(Path(__file__).parent)!r})", "from test_docs import check"]
+    lines = [
+        f"import sys; sys.path.insert(0, {str(Path(__file__).parent)!r})",
+        "from test_docs import check, go_offline",
+        "go_offline()",
+    ]
     for n, block in enumerate(runnable_blocks(path), 1):
         for i, line in enumerate(block.splitlines(), 1):
             m = CHECK.match(line)
@@ -82,6 +112,15 @@ def test_examples(path: Path) -> None:
         return
     run = subprocess.run([sys.executable, "-c", program(path)], cwd=ROOT, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr[-3000:]
+
+
+@pytest.mark.parametrize("url", ["https://example.org/clip.wav", "http://example.org/clip.wav"])
+def test_an_example_cannot_use_the_network(url: str) -> None:
+    code = f"from test_docs import go_offline; go_offline(); import urllib.request; urllib.request.urlopen({url!r})"
+    run = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "test", capture_output=True, text=True)
+    assert run.returncode == 1
+    assert "RuntimeError: a docs example must run without the network" in run.stderr
+    assert "example.org" in run.stderr
 
 
 @pytest.mark.parametrize("path", PAGES, ids=page_id)
