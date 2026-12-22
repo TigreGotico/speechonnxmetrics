@@ -22,6 +22,25 @@ def test_dir_lists_the_lazy_speaker_names():
     assert "SpeakerSimilarity" in names
     assert "speaker_similarity" in names
 
+
+def test_help_and_completion_work_without_the_speaker_extra():
+    code = """
+from importlib.machinery import PathFinder
+
+find_spec = PathFinder.find_spec
+PathFinder.find_spec = lambda name, *args: None if name == "speakeronnx" else find_spec(name, *args)
+
+import pydoc
+import rlcompleter
+import speechonnxmetrics.speaker as speaker
+
+assert "min_dcf" in pydoc.render_doc(speaker)
+assert rlcompleter.Completer({"speaker": speaker}).complete("speaker.", 0)
+"""
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
 # --- EER / min_dcf on hand-computed score sets ----------------------------------------------
 
 

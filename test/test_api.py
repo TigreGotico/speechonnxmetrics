@@ -253,3 +253,23 @@ def test_score_batch_providers_ignored_for_non_onnx_metric():
     results = score_batch([SOURCE_WAV], ["stoi"], refs=[SOURCE_WAV], providers=["CUDAExecutionProvider"])
     assert results[0]["stoi"] == pytest.approx(1.0, abs=1e-6)
     assert api._providers_cache == {}
+
+
+def test_arrays_with_different_rates_score_as_their_files_do(tmp_path):
+    """A 24 kHz clip against a 16 kHz reference: the arrays give the score of the files."""
+    rng = np.random.default_rng(0)
+    ref = np.convolve(rng.normal(size=32000), np.ones(8) / 8, mode="same")
+    ref = (ref / np.abs(ref).max() * 20000).astype(np.int16)
+    deg = np.interp(np.arange(48000) / 24000, np.arange(32000) / 16000, ref).astype(np.int16)
+    ref_path = _write_pcm16(tmp_path / "ref.wav", ref, 16000)
+    deg_path = _write_pcm16(tmp_path / "deg.wav", deg, 24000)
+
+    expected = score(deg_path, ["mcd", "stoi"], ref=ref_path)
+    assert score(deg, ["mcd", "stoi"], ref=ref, sr=24000, ref_sr=16000) == expected
+    assert score_batch([deg], ["mcd", "stoi"], refs=[ref], sr=24000, ref_sr=16000) == [expected]
+
+
+def test_the_reference_rate_defaults_to_sr():
+    x = np.sin(2 * np.pi * 220 * np.arange(16000) / 16000).astype(np.float32)
+    noisy = x + 0.1 * np.cos(np.arange(16000)).astype(np.float32)
+    assert score(noisy, ["si_sdr"], ref=x, sr=16000) == score(noisy, ["si_sdr"], ref=x, sr=16000, ref_sr=16000)
