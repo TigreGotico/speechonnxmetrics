@@ -37,8 +37,8 @@ against.
   clean version to compare against. This is the normal situation for synthesized speech
   (there is no "true" waveform a TTS clip should equal) and for real-world recordings.
   Here we use a **neural model trained to predict human ratings**: UTMOS, DNSMOS, NISQA,
-  SIGMOS. They download an ONNX model on first use and output a score directly from one
-  signal.
+  SIGMOS, UTMOST, PLCMOS. They download an ONNX model on first use and output a score
+  directly from one signal.
 
 The reference requirement is not a detail. It decides which metrics are even available
 to you. See [choosing.md](choosing.md) for the task-by-task version of this decision.

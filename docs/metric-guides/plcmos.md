@@ -13,8 +13,8 @@ without a reference. This page tells you where it comes from and when to use it.
 ## History
 
 A call over a network loses packets, and a PLC algorithm fills the gaps. Microsoft made
-PLCMOS to rate the result, and uses it in its audio deep packet loss concealment
-challenges. Diener, Purin, Sootla, Saabas, Aichner and Cutler describe it in *PLCMOS: a
+PLCMOS to rate the result. The repository of its packet loss concealment challenges
+recommends PLCMOS as an aid to development. Diener, Purin, Sootla, Saabas, Aichner and Cutler describe it in *PLCMOS: a
 data-driven non-intrusive metric for the evaluation of packet loss concealment
 algorithms* (Interspeech 2023). This package uses the v2 model from
 [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge), MIT licensed.
@@ -44,11 +44,20 @@ The range is 1 to 5, and higher is better. `plcmos` returns a float. The native 
 ## When to use it
 
 - Use it to compare PLC algorithms, or codecs and networks that conceal lost packets.
-- Do not use it as a general quality metric. Its training data is speech with concealed
-  packet loss. For noise suppression, use DNSMOS or SIGMOS.
-- Compare scores of the same speech material. On the clip `demo/source.wav`, the score
-  is 4.83 for the intact clip. With 20 ms packets set to zero and no concealment, it is
-  3.55 for 1 packet in 20, 3.48 for 1 in 10 and 1.75 for 1 in 5.
+- Do not use it as a general quality metric. Its training data is mainly speech with
+  concealed packet loss: about 431,000 votes. The authors added 16,800 votes of DNSMOS
+  training data to make it more robust to other degradations (section 2.6 and table 1 of
+  the paper). For noise suppression, use DNSMOS or SIGMOS.
+- Compare systems on the same speech material with losses at the same positions. The
+  position of a loss moves the score. The table gives the scores of `demo/source.wav`
+  with 20 ms packets set to zero and no concealment. The packets have the numbers 0, 1,
+  2 and so on. The intact clip scores 4.83.
+
+| Lost | Score for each number of the first lost packet |
+| :--- | :--- |
+| 1 packet in 20 | 0: 4.53, 1: 4.46, 10: 3.55, 19: 4.62 |
+| 1 packet in 10 | 0: 2.66, 1: 3.21, 5: 3.48, 9: 2.91 |
+| 1 packet in 5 | 0: 1.70, 1: 1.91, 2: 1.75, 4: 1.72 |
 
 ## In this library
 
@@ -60,7 +69,8 @@ import speechonnxmetrics as s
 s.score("test/fixtures/audio/source.wav", ["plcmos"])
 ```
 
-The scores are equal to the scores of Microsoft's `plc_mos.py`. The example clips of
+For a 16 kHz file of 16-bit or 24-bit PCM, the score is equal to the score of
+Microsoft's `plc_mos.py` with the same NumPy and ONNX Runtime. The example clips of
 that repository give 4.497762 (clean), 4.123963 (good PLC) and 2.740758 (poor PLC).
 
 The `speechmos` package holds the same model file. It does not seed the generator, so
