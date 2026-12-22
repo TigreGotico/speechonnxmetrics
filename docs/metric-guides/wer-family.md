@@ -52,6 +52,15 @@ WIP (word information preserved) is `1 − WIL`.
 `compute()` returns an `AsrMetrics` dataclass with the counts and all five rates in one
 pass. `align()` returns the edit operations.
 
+## Alignment
+
+Two sequences can have more than one alignment with the minimum number of edits. These
+alignments give the same WER and CER. They can give a different number of hits, so MER,
+WIL and WIP can differ. This package selects the same alignment as
+[jiwer](https://github.com/jitsi/jiwer), which uses
+[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz). `compute()` and `align()` use that
+one alignment.
+
 ## When to use it
 
 - Use WER by default for languages with words.
