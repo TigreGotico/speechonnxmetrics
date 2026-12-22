@@ -51,6 +51,9 @@ speaker_similarity(deg, deg_sr, ref=ref, ref_sr=ref_sr)
 
 `SpeakerSimilarity` is the reusable form. It loads its embedder on the first call.
 
+`dir(speechonnxmetrics.speaker)` lists all five public names, including
+`SpeakerSimilarity` and `speaker_similarity`, so tab completion finds them.
+
 ## Further reading
 
 The speaker verification literature on i-vector, x-vector and ECAPA-TDNN embeddings.
