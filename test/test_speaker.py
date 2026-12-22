@@ -12,6 +12,17 @@ from speechonnxmetrics.speaker import (
     min_dcf,
 )
 
+# --- module surface: dir() lists the lazy names ---------------------------------------------
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#12")
+def test_dir_lists_the_lazy_speaker_names():
+    import speechonnxmetrics.speaker as speaker
+
+    names = dir(speaker)
+    assert "SpeakerSimilarity" in names
+    assert "speaker_similarity" in names
+
 # --- EER / min_dcf on hand-computed score sets ----------------------------------------------
 
 
