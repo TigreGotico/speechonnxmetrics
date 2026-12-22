@@ -119,6 +119,8 @@ snr                   audio  True       False
 stoi                  audio  True       False
 utmos                 audio  False      True
 utmost                audio  False      True
+visqol_audio          audio  True       False
+visqol_speech         audio  True       False
 vuv_error             audio  True       False
 wer                   text   True       False
 wil                   text   True       False

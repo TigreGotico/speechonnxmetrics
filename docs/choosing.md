@@ -25,7 +25,8 @@ to "I am building X, what do I report?" Ranges and exact call shapes are in
 | **Source separation** | `si_sdr` | `sdr`, `stoi` | yes |
 | **Packet loss concealment** | `plcmos` | `stoi` (if clean ref) | STOI yes, MOS no |
 | **Speaker verification** | `eer`, `min_dcf` | n/a | scores+labels |
-| **Vocoder / neural codec resynthesis** | `mcd`, `stoi` | `si_sdr`, `mel_l1`, `lsd` | yes |
+| **Vocoder / neural codec resynthesis** | `visqol_speech`, `mcd`, `stoi` | `si_sdr`, `mel_l1`, `lsd` | yes |
+| **Music and general audio codecs** | `visqol_audio` | `si_sdr` | yes |
 | **Hearing / intelligibility research** | `stoi`, `estoi` | n/a | yes |
 
 ## The reasoning, task by task
@@ -100,6 +101,10 @@ what the field reports when the application cares more about one error type.
 - **SI-SDR is alignment- and reference-sensitive.** A few milliseconds of latency between
   degraded and reference tank it even when the audio is perceptually identical. Do not use it
   for TTS (no aligned reference) or when your pipeline introduces variable delay.
+- **ViSQOL needs the same take.** It compares a processed clip with its own original. Do not
+  use it for TTS or voice conversion, and do not compare speech-mode with audio-mode scores.
+  Its score also depends on the level that both clips share, so give all pairs the same
+  reference level. See the [ViSQOL guide](metric-guides/visqol.md#limits).
 - **WER and CER have no upper bound.** A hypothesis longer than the reference can score above 1.0.
   When you need a bounded, symmetric measure, use MER or WIL.
 - **PESQ is deliberately absent.** ITU-T P.862 (PESQ) licensing is incompatible with an
