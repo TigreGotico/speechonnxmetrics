@@ -53,7 +53,7 @@ forbid commercial use. See [models.md](models.md).
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
 `utmos` and `nisqa`, and 2e-3 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
 with Microsoft's `plc_mos.py` to 1e-6. `test/test_audiobox_aesthetics.py` compares
-`audiobox_aesthetics` with Meta's package to 1e-4 at 16 kHz, and to 0.1 on speech at
+`audiobox_aesthetics` with Meta's package to 1e-4 at 16 kHz, and to 0.25 on speech at
 other rates. These tests download the models and carry the
 `models` mark.
 

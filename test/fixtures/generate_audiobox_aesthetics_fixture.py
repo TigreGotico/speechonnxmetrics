@@ -29,6 +29,7 @@ CLIPS = [
     "demo/reference_aria.wav",
     "utmost_librispeech.wav",
     "source.wav",  # 10 kHz
+    "facodec_aria.wav",  # 10 kHz
     "demo/chatterbox__aria.wav",  # 24 kHz, 10.04 s: the second window holds 40 ms
 ]
 POOLED_CLIP = "demo/source.wav"

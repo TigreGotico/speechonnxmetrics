@@ -49,15 +49,20 @@ window.
 Digital silence raises `SilentAudioError`, as for each no-reference metric of this
 package. Meta's package returns scores for silence.
 
+The windows run one at a time, so the memory grows little with the length. A process that
+scores one clip on the CPU needs about 0.9 GB at the peak for one window and 1.1 GB for
+three windows. The model holds most of it, and the peak depends on the machine: plan for
+1.2 GB.
+
 ## Agreement with Meta's package
 
-For 16 kHz audio the scores agree with Meta's package to 1e-5. The check covers speech from
+For 16 kHz audio the scores agree with Meta's package to 2e-5. The check covers speech from
 30 ms to 25 s, stereo, noise and a low level.
 
-At other sample rates the scores differ by up to 0.08 on speech and 0.27 on white noise in
+At other sample rates the scores differ by up to 0.23 on speech and 0.27 on white noise in
 the check, because the resamplers differ. Meta's package uses the default resampler of torchaudio, and
 this package uses its own sharper filter for all metrics. With the audio that
-torchaudio resamples as the input, the scores agree to 1e-5.
+torchaudio resamples as the input, the scores agree to 2e-5.
 
 ## When to use it
 
