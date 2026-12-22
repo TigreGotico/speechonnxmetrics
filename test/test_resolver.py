@@ -1,58 +1,70 @@
 """URL downloads: a failed transfer leaves nothing that a later call reads as a model."""
 from __future__ import annotations
 
-import io
 import os
-import urllib.request
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from speechonnxmetrics import resolver
 from speechonnxmetrics.resolver import download_url, resolve
 
-URL = "https://example.invalid/models/m.onnx?download=1"
 PAYLOAD = bytes(range(256)) * 5000
 
 
-class _Broken(io.BytesIO):
-    """A connection that drops after the first 1000 bytes, as ``http.client`` reports it."""
+class _Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.server.requests.append(self.path)
+        fault = self.server.fault
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(PAYLOAD)))
+        self.end_headers()
+        self.wfile.write(PAYLOAD if fault is None else PAYLOAD[:100_000])
+        self.wfile.flush()
+        if fault == "reset":
+            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, b"\1\0\0\0\0\0\0\0")
+            self.connection.close()
+        elif fault == "stall":
+            self.server.release.wait(30)
 
-    def read(self, size=-1):
-        if size is None or size < 0 or self.tell():
-            raise ConnectionResetError("connection reset by peer")
-        return super().read(1000)
+    def log_message(self, *args):
+        pass
 
 
-class _Refused(io.BytesIO):
-    def read(self, *args):
-        raise ConnectionResetError("connection reset by peer")
+@pytest.fixture
+def server():
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    httpd.requests, httpd.fault, httpd.release = [], None, threading.Event()
+    httpd.url = f"http://127.0.0.1:{httpd.server_port}/models/m.onnx?download=1"
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield httpd
+    httpd.release.set()
+    httpd.shutdown()
+    httpd.server_close()
 
 
 def _files(folder) -> list[str]:
     return [name for _, _, names in os.walk(folder) for name in names]
 
 
-@pytest.mark.parametrize("response", [_Broken, _Refused])
-def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, response):
-    monkeypatch.setattr(urllib.request, "urlopen", lambda url: response(PAYLOAD))
-    with pytest.raises(ConnectionResetError):
-        download_url(URL, str(tmp_path))
+@pytest.mark.parametrize("fault", ["short", "reset", "stall"])
+def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, server, fault):
+    monkeypatch.setattr(resolver, "TIMEOUT", 1)
+    server.fault = fault
+    with pytest.raises(OSError):
+        download_url(server.url, str(tmp_path))
     assert _files(tmp_path) == []
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda url: io.BytesIO(PAYLOAD))
-    with open(download_url(URL, str(tmp_path)), "rb") as f:
+    server.fault = None
+    with open(download_url(server.url, str(tmp_path)), "rb") as f:
         assert f.read() == PAYLOAD
 
 
-def test_a_complete_download_is_fetched_once(tmp_path, monkeypatch):
-    requests = []
-
-    def urlopen(url):
-        requests.append(url)
-        return io.BytesIO(PAYLOAD)
-
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
-    path = resolve(URL, cache_dir=str(tmp_path))
-    assert resolve(URL, cache_dir=str(tmp_path)) == path
+def test_a_complete_download_is_fetched_once(tmp_path, server):
+    path = resolve(server.url, cache_dir=str(tmp_path))
+    assert resolve(server.url, cache_dir=str(tmp_path)) == path
     assert os.path.basename(path) == "m.onnx"
     assert _files(tmp_path) == ["m.onnx"]
-    assert requests == [URL]
+    assert len(server.requests) == 1

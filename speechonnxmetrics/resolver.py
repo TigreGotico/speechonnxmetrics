@@ -16,6 +16,10 @@ import os
 from typing import Optional
 
 
+#: seconds without data after which a URL download fails
+TIMEOUT = 60
+
+
 def xdg_data_home() -> str:
     return os.environ.get("XDG_DATA_HOME") or os.path.join(
         os.path.expanduser("~"), ".local", "share"
@@ -49,8 +53,12 @@ def download_url(url: str, cache_dir: Optional[str] = None) -> str:
 
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
             partial = os.path.join(tmp, "partial")
-            with urllib.request.urlopen(url) as resp, open(partial, "wb") as f:
+            with urllib.request.urlopen(url, timeout=TIMEOUT) as resp, open(partial, "wb") as f:
                 shutil.copyfileobj(resp, f)
+                # http.client reports no error when the server closes the connection too early
+                expected = resp.headers.get("Content-Length")
+                if expected is not None and f.tell() != int(expected):
+                    raise ConnectionError(f"{url} sent {f.tell()} of {expected} bytes")
             os.replace(partial, dest)
     return dest
 
