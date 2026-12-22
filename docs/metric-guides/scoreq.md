@@ -54,9 +54,9 @@ silent reference gives 1.0 to 1.3.
 
 On 16 kHz input the scores equal those of `scoreq` 1.0.1 within 1e-5. For another rate,
 this library uses its kaiser resampler and upstream uses the default resampler of
-torchaudio, so the scores differ. The difference is largest below 16 kHz and reaches
-about 0.1: on one 8 kHz speech clip, `scoreq` gave 3.46 from upstream and 3.37 from this
-library. `scoreq` fails on 320 samples or fewer. This library
+torchaudio, so the scores differ. The difference is largest below 16 kHz. At 8 kHz,
+`scoreq` on five speech clips differed by 0.02 to 0.15 between upstream and this library.
+The largest case was 2.76 upstream and 2.61 here. `scoreq` fails on 320 samples or fewer. This library
 pads such a clip.
 
 ## When to use it
