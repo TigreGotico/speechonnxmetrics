@@ -28,6 +28,8 @@ from speechonnxmetrics.intrusive import (
     si_sdr,
     snr,
     stoi,
+    visqol_audio,
+    visqol_speech,
     vuv_error,
 )
 
@@ -448,7 +450,9 @@ class TestSpectralDistances:
 
 # -------------------------------------------------------------------- shared adversarial matrix
 
-ALL_METRICS = [stoi, estoi, si_sdr, sdr, snr, mcd, log_f0_rmse, vuv_error, lsd, msd, mel_l1]
+ALL_METRICS = [
+    stoi, estoi, visqol_speech, visqol_audio, si_sdr, sdr, snr, mcd, log_f0_rmse, vuv_error, lsd, msd, mel_l1,
+]
 # log_f0_rmse is undefined (by design, see TestF0Metrics.test_no_common_voiced_frame_raises)
 # when the degraded signal has no voiced frame at all, as an all-zero signal never does.
 _SUPPORTS_ALL_ZERO_DEGRADED = [m for m in ALL_METRICS if m is not log_f0_rmse]

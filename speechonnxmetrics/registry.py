@@ -93,6 +93,8 @@ def _wrap_intrusive(fn: AudioFn, *, higher_is_better: bool, range_: tuple[float,
 _INTRUSIVE_SPECS: list[tuple[str, AudioFn, bool, tuple[float, float] | None]] = [
     ("stoi", intrusive.stoi, True, (0.0, 1.0)),
     ("estoi", intrusive.estoi, True, (-1.0, 1.0)),
+    ("visqol_speech", intrusive.visqol_speech, True, (1.0, 5.0)),
+    ("visqol_audio", intrusive.visqol_audio, True, (1.0, 5.0)),
     ("si_sdr", intrusive.si_sdr, True, None),
     ("sdr", intrusive.sdr, True, None),
     ("snr", intrusive.snr, True, None),

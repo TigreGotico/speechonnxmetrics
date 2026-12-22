@@ -28,8 +28,8 @@ The first fork in the road is whether the metric needs a **clean reference** to 
 against.
 
 - **Intrusive (reference-based).** You have the "right answer" audio and the degraded
-  audio, aligned in time, and the metric measures the difference. STOI, SI-SDR, MCD and
-  the spectral distances all work this way. In this package they are called with `ref=`
+  audio, aligned in time, and the metric measures the difference. STOI, ViSQOL, SI-SDR,
+  MCD and the spectral distances all work this way. In this package they are called with `ref=`
   and are pure numpy, with no model download. They are precise and cheap, but they only
   exist when you actually have a reference: a clean recording, a ground-truth studio
   take, or the source signal before you added noise.
@@ -105,7 +105,8 @@ a single number across all three is the most common evaluation mistake.
 ## Two gotchas that silently corrupt scores
 
 - **Sample rate.** Every metric has a rate it expects. This package resamples for you:
-  UTMOS/DNSMOS run at 16 kHz, SIGMOS at 48 kHz, STOI analyses at 10 kHz, and NISQA adapts
+  UTMOS/DNSMOS run at 16 kHz, SIGMOS at 48 kHz, STOI analyses at 10 kHz, ViSQOL runs at
+  16 kHz for speech and 48 kHz for audio, and NISQA adapts
   to the file's own rate. But if you compare numbers computed by *different* tools,
   mismatched rates are a classic source of disagreement. Feeding an 8 kHz telephone clip
   to a 48 kHz model measures the upsampling as much as the speech.
