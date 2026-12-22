@@ -56,15 +56,14 @@ def _filterbank(sr: int, num_bands: int, max_freq: float) -> tuple[np.ndarray, n
     # Run the recursion once on every unit state and unit input sample.
     unit = np.eye(_STATES + _BLOCK)
     state = [np.tile(unit[:, k], (num_bands, 1)) for k in range(_STATES)]
-    pole_1, pole_2 = pole_1[:, None], pole_2[:, None]
     outputs = []
     for sample in range(_BLOCK):
         y = unit[:, _STATES + sample]
         for stage, zero in enumerate(zeros):
             x, first = y, 2 * stage
             y = period * x + state[first]
-            state[first] = zero[:, None] * x + state[first + 1] - pole_1 * y
-            state[first + 1] = -pole_2 * y
+            state[first] = zero[:, None] * x + state[first + 1] - pole_1[:, None] * y
+            state[first + 1] = -pole_2[:, None] * y
         outputs.append(y)
     return np.stack(outputs + state, axis=-1), gain
 

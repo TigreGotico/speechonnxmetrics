@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -147,14 +148,20 @@ def _smooth(x: np.ndarray) -> np.ndarray:
     )
 
 
-def _moments(x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+class _Moments(NamedTuple):
+    """Spectrogram patches with their local mean and variance."""
+
+    values: np.ndarray
+    mean: np.ndarray
+    variance: np.ndarray
+
+
+def _moments(x: np.ndarray) -> _Moments:
     mean = _smooth(x)
-    return x, mean, _smooth(x * x) - mean * mean
+    return _Moments(x, mean, _smooth(x * x) - mean * mean)
 
 
-def _nsim_map(
-    ref: tuple[np.ndarray, np.ndarray, np.ndarray], deg: tuple[np.ndarray, np.ndarray, np.ndarray],
-) -> np.ndarray:
+def _nsim_map(ref: _Moments, deg: _Moments) -> np.ndarray:
     """Neurogram similarity of each ``[..., band, frame]`` cell, from :func:`_moments`."""
     x, mean_x, var_x = ref
     y, mean_y, var_y = deg
@@ -212,14 +219,14 @@ def _match_patches(
     num_deg = len(deg_patches)
     positions = np.arange(num_deg)
     radius = _SEARCH_PATCHES * ref_patches.shape[2]
-    x, mean, variance = _moments(ref_patches)
+    ref_moments = _moments(ref_patches)
     deg_moments = _moments(deg_patches)
     windows = [slice(max(start - radius, 0), min(start + radius + 1, num_deg)) for start in starts]
 
     totals = np.zeros((len(starts), num_deg))
     previous = np.zeros((len(starts), num_deg), dtype=int)
     for i, window in enumerate(windows):
-        nsim = _nsim_map((x[i], mean[i], variance[i]), tuple(m[window] for m in deg_moments))
+        nsim = _nsim_map(_Moments(*(m[i] for m in ref_moments)), _Moments(*(m[window] for m in deg_moments)))
         similarity = nsim.mean(axis=(1, 2))
         if i == 0:
             totals[i, window] = similarity
