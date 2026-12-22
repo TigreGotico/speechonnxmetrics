@@ -8,7 +8,8 @@ see: metric-guides/README.md
 -->
 
 This page lists each ONNX model that the package downloads, and its licence. Each model lives in its own
-HuggingFace repo under the `TigreGotico` org and is fetched on first use into
+Hugging Face repo under the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner
+(`TigreGotico`), and is fetched on first use into
 `$XDG_DATA_HOME/speechonnxmetrics/hf`. Constructing a metric downloads nothing. The
 session, and therefore the download, is created lazily on the first call.
 
@@ -41,13 +42,13 @@ metric and states the terms, and selecting it is the downstream user's call.
 
 | metric | HF repo | file | pinned revision | licence | upstream source | rate | output |
 |---|---|---|---|---|---|---|---|
-| `dnsmos` | `TigreGotico/dnsmos-onnx` | `sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | [`microsoft/DNS-Challenge`](https://github.com/microsoft/DNS-Challenge) `DNSMOS/` | 16 kHz | `sig`, `bak`, `ovrl`: ITU-T P.835 speech quality, background intrusiveness and overall quality, each 1-5 |
-| `dnsmos` (`personalized=True`) | `TigreGotico/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | as above, with the personalized score-fitting polynomials |
-| `dnsmos_p808` | `TigreGotico/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
-| `sigmos` | `TigreGotico/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
-| `utmos` | `TigreGotico/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
-| `utmost` | `TigreGotico/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
-| `nisqa` | `TigreGotico/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each on a nominal 1-5 scale. [Values can fall outside it](metric-guides/nisqa.md#range-and-direction) |
+| `dnsmos` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | [`microsoft/DNS-Challenge`](https://github.com/microsoft/DNS-Challenge) `DNSMOS/` | 16 kHz | `sig`, `bak`, `ovrl`: ITU-T P.835 speech quality, background intrusiveness and overall quality, each 1-5 |
+| `dnsmos` (`personalized=True`) | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | as above, with the personalized score-fitting polynomials |
+| `dnsmos_p808` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
+| `sigmos` | `OpenVoiceOS-Model-Exports/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
+| `utmos` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
+| `utmost` | `OpenVoiceOS-Model-Exports/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
+| `nisqa` | `OpenVoiceOS-Model-Exports/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each 1-5 |
 
 NISQA and UTMOST live in their own HF repos because their weights are NonCommercial. UTMOST predicts several outputs upstream (emotion
 similarity, valence, arousal, dominance, emotion category). The exported graph keeps only
@@ -98,8 +99,8 @@ ONNX release upstream. `arabic_aligner` is the phone head of an aligner for Arab
 
 | backend | HF repo | file | pinned revision | licence | upstream source | rate | output |
 |---|---|---|---|---|---|---|---|
-| `allosaurus` | `TigreGotico/allosaurus-onnx` | `allosaurus_uni2005.onnx` | `1234e2ef6ee47275cd865e5836a974ecb98bcf6f` | **GPL-3.0**, code and weights | [`xinjli/allosaurus`](https://github.com/xinjli/allosaurus) release `uni2005` | 8 kHz | 229 universal phones plus blank |
-| `wav2vec2_espeak` | `TigreGotico/wav2vec2-xlsr-53-espeak-cv-ft-onnx` | `wav2vec2_xlsr53_espeak_cv_ft.onnx` | `b07c09a08486c38f4c736cb1735e030f40e37bb7` | Apache-2.0 | [`facebook/wav2vec2-xlsr-53-espeak-cv-ft`](https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft) at `2c733782da5604684829819a5eb744c193fe9398` | 16 kHz | 392 espeak-ng symbols including the blank |
+| `allosaurus` | `OpenVoiceOS-Model-Exports/allosaurus-onnx` | `allosaurus_uni2005.onnx` | `1234e2ef6ee47275cd865e5836a974ecb98bcf6f` | **GPL-3.0**, code and weights | [`xinjli/allosaurus`](https://github.com/xinjli/allosaurus) release `uni2005` | 8 kHz | 229 universal phones plus blank |
+| `wav2vec2_espeak` | `OpenVoiceOS-Model-Exports/wav2vec2-xlsr-53-espeak-cv-ft-onnx` | `wav2vec2_xlsr53_espeak_cv_ft.onnx` | `b07c09a08486c38f4c736cb1735e030f40e37bb7` | Apache-2.0 | [`facebook/wav2vec2-xlsr-53-espeak-cv-ft`](https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft) at `2c733782da5604684829819a5eb744c193fe9398` | 16 kHz | 392 espeak-ng symbols including the blank |
 | `arabic_aligner` | `TigreGotico/arabic-phone-aligner` | `onnx/model.onnx` | `6d866ff011dbbef65a2387639040fb25bb0b6b2d` | **CC BY-NC 4.0 (NonCommercial)** | phone head of an aligner for Arabic, published in ONNX | 16 kHz | 50 phones of Arabic plus blank |
 
 `allosaurus` is the default backend. Its weights are GPL-3.0: using them is permitted,

@@ -19,7 +19,7 @@ import numpy as np
 from speechonnxmetrics._dsp.mel import melspectrogram
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
-HF_REPO = "TigreGotico/nisqa-onnx"
+HF_REPO = "OpenVoiceOS-Model-Exports/nisqa-onnx"
 #: pinned immutable commit SHA — an upstream model update must never silently
 #: change scores; bump deliberately, in its own commit, if the weights change.
 HF_REVISION = "3de0221b7bb4919dc2ba9a891da7fba76b06e573"

@@ -12,6 +12,7 @@ import json
 import math
 import os
 import re
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -123,3 +124,32 @@ def test_metric_count() -> None:
     count = f"{len(s.list_metrics())} metrics"
     for name in ("README.md", "docs/index.md"):
         assert count in (ROOT / name).read_text(encoding="utf-8"), f"{name} does not say {count}"
+
+
+def test_examples_have_no_absolute_home_paths() -> None:
+    scripts = sorted((ROOT / "examples").rglob("*.py"))
+    assert scripts, "no example scripts found"
+    hits = [
+        f"{page_id(path)}:{n}: {line.strip()}"
+        for path in scripts
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if "/home/" in line
+    ]
+    assert not hits, "\n".join(hits)
+
+
+def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> None:
+    import speechonnxmetrics as s
+    from speechonnxmetrics import speaker
+
+    demo = ROOT / "test" / "fixtures" / "audio" / "demo"
+    expected = s.score(demo / "chatterbox__aria.wav", ["mcd"], ref=demo / "source.wav")["mcd"]
+    score = s.score
+    # Constants replace the two metrics that download a model.
+    monkeypatch.setattr(speaker, "speaker_similarity", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        s, "score", lambda audio, metrics, **kw: {"utmos": 0.0} if metrics == ["utmos"] else score(audio, metrics, **kw)
+    )
+    runpy.run_path(str(ROOT / "examples" / "tutorials" / "06_voice_conversion.py"))
+    row = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("chatterbox"))
+    assert float(row.split()[-2]) == pytest.approx(expected, abs=0.01)

@@ -149,7 +149,7 @@ class AllosaurusBackend(PhoneBackend):
     def __init__(self, model: str | None = None, **kwargs: object) -> None:
         entry = ModelEntry(
             alias="allosaurus",
-            hf_repo="TigreGotico/allosaurus-onnx",
+            hf_repo="OpenVoiceOS-Model-Exports/allosaurus-onnx",
             hf_file=model or "allosaurus_uni2005.onnx",
             revision="1234e2ef6ee47275cd865e5836a974ecb98bcf6f",
             license="GPL-3.0",
@@ -178,7 +178,7 @@ class Wav2Vec2EspeakBackend(PhoneBackend):
     def __init__(self, model: str | None = None, **kwargs: object) -> None:
         entry = ModelEntry(
             alias="wav2vec2_espeak",
-            hf_repo="TigreGotico/wav2vec2-xlsr-53-espeak-cv-ft-onnx",
+            hf_repo="OpenVoiceOS-Model-Exports/wav2vec2-xlsr-53-espeak-cv-ft-onnx",
             hf_file=model or "wav2vec2_xlsr53_espeak_cv_ft.onnx",
             revision="b07c09a08486c38f4c736cb1735e030f40e37bb7",
             license="Apache-2.0",
