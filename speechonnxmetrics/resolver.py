@@ -54,7 +54,8 @@ def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str
 
     When ``sha256`` is given, a file with another digest raises :class:`ChecksumError`
     and does not enter the cache."""
-    digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    # another pin for the same URL gets its own folder; without a pin the key is the URL alone
+    digest = hashlib.sha1(f"{url}{sha256 or ''}".encode("utf-8")).hexdigest()[:16]
     folder = os.path.join(get_cache_dir(cache_dir), "url", digest)
     os.makedirs(folder, exist_ok=True)
     dest = os.path.join(folder, os.path.basename(url.split("?")[0]) or "model.onnx")
@@ -67,6 +68,10 @@ def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str
             partial = os.path.join(tmp, "partial")
             with urllib.request.urlopen(url, timeout=TIMEOUT) as resp, open(partial, "wb") as f:
                 shutil.copyfileobj(resp, f)
+                # http.client reports no error when the server closes the connection too early
+                expected = resp.headers.get("Content-Length")
+                if expected is not None and f.tell() != int(expected):
+                    raise ConnectionError(f"{url} sent {f.tell()} of {expected} bytes")
             if sha256 is not None and (found := _sha256(partial)) != sha256:
                 raise ChecksumError(f"{url} has SHA-256 {found}, expected {sha256}")
             os.replace(partial, dest)
