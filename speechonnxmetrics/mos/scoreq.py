@@ -97,7 +97,7 @@ class SCOREQRef(_SCOREQBase):
         if ref is None:
             raise ValueError(f"metric {self.name!r} is intrusive and requires ref=...")
         embeddings = [
-            self.session.run(None, self._frontend(*self._load(audio, rate)))[0]
+            self._run(self._frontend(*self._load(audio, rate)))[0]
             for audio, rate in ((deg, sr), (ref, sr if ref_sr is None else ref_sr))
         ]
         return self._postprocess(embeddings)

@@ -105,7 +105,7 @@ def test_model_info_exposes_provenance():
     metric = UTMOS()
     info = metric.model_info
     assert info == {
-        "repo_id": "TigreGotico/utmos-onnx",
+        "repo_id": "OpenVoiceOS-Model-Exports/utmos-onnx",
         "filename": "utmos22_strong.onnx",
         "revision": metric.model.revision,
     }
@@ -115,7 +115,7 @@ def test_model_info_exposes_provenance():
 # ------------------------------------------------------------------ #
 # registration and construction
 # ------------------------------------------------------------------ #
-@pytest.mark.parametrize("name", ["dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa"])
+@pytest.mark.parametrize("name", ["dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa", "plcmos"])
 def test_registered_as_download_backed_audio_metrics(name: str) -> None:
     entry = registry.get(name)
     assert entry.kind == "audio"

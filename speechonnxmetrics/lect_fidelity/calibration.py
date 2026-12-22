@@ -174,21 +174,24 @@ def fit(
 ) -> Calibration:
     """Measure a calibration from ``(speaker lect, site readings)`` per clip, decoded
     with or without the inventory restriction as ``restrict_inventory`` says."""
-    lects = tuple(lects)
-    counts = {c.name: {lect: {} for lect in lects} for c in SITE_CLASSES}
+    a, b = lects
+    pair = (a, b)
+    counts: dict[str, dict[str, dict[str, int]]] = {
+        c.name: {lect: {} for lect in pair} for c in SITE_CLASSES
+    }
     for lect, readings in clips:
         for r in readings:
             row = counts[r.site.cls][lect]
             row[r.label] = row.get(r.label, 0) + 1
-    classes = {name: fit_class(c, lects) for name, c in counts.items()}
-    draft = Calibration(lects, provider, backend, classes, 1.0, 0.0)
+    classes = {name: fit_class(c, pair) for name, c in counts.items()}
+    draft = Calibration(pair, provider, backend, classes, 1.0, 0.0)
     x = np.array([draft.log_likelihood_ratio(r) for _, r in clips], dtype=np.float64)
-    y = np.array([lect == lects[0] for lect, _ in clips], dtype=np.float64)
+    y = np.array([lect == a for lect, _ in clips], dtype=np.float64)
     slope, intercept = _logistic(x, y)
     temperature = slope if slope > 0 else 1.0
     threshold = -intercept / slope if slope > 0 else 0.0
     return Calibration(
-        lects, provider, backend, classes, temperature, threshold, restrict_inventory, dict(provenance or {})
+        pair, provider, backend, classes, temperature, threshold, restrict_inventory, dict(provenance or {})
     )
 
 

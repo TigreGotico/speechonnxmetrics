@@ -99,4 +99,4 @@ are on [Zenodo](https://zenodo.org/records/15739280).
 [Models and licences](../models.md) gives the checksums and the licence terms.
 
 ---
-[← NISQA](nisqa.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← PLCMOS](plcmos.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)

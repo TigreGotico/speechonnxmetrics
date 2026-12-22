@@ -559,7 +559,7 @@ def test_inventory_restriction_decodes_only_the_lects_phones():
 def test_construction_loads_no_model_and_allosaurus_is_the_default():
     scorer = LectFidelity(LECTS)
     assert isinstance(scorer.backend, AllosaurusBackend) and scorer.backend._session is None
-    assert scorer.backend.model_info["repo_id"] == "TigreGotico/allosaurus-onnx"
+    assert scorer.backend.model_info["repo_id"] == "OpenVoiceOS-Model-Exports/allosaurus-onnx"
     assert scorer.provider.name == "orthography2ipa"
     assert scorer.calibration is not None and scorer.calibration.backend == "allosaurus"
 
@@ -673,3 +673,8 @@ def test_a_clip_tiled_far_past_its_text_gets_no_verdict():
     assert scorer.score(x, clip["text"], sr=sr) is not None
     tiled = np.tile(x, int(np.ceil(600 * sr / len(x))))
     assert scorer.score(tiled, clip["text"], sr=sr) is None
+
+
+def test_an_unknown_calibration_name_is_refused():
+    with pytest.raises(ValueError, match="'measured'"):
+        LectFidelity(LECTS, calibration="measured")

@@ -7,8 +7,8 @@ verify: python -m pytest -q test/test_docs.py -k "README.md and not guides"
 see: docs/index.md
 -->
 
-speechonnxmetrics scores speech with 26 metrics behind one API: no-reference MOS
-predictors, reference-based metrics, ASR text metrics and speaker similarity.
+speechonnxmetrics scores speech with 27 metrics behind one API: no-reference MOS
+predictors, reference-based signal and embedding metrics, ASR text metrics and speaker similarity.
 The runtime needs only numpy, onnxruntime and huggingface_hub. It does not use torch.
 The MOS predictors run as ONNX graphs, and their weights download on the first call.
 

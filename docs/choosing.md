@@ -23,6 +23,7 @@ to "I am building X, what do I report?" Ranges and exact call shapes are in
 | **Voice conversion (VC)** | `speaker_similarity`, `utmos`, `mcd` | `dnsmos` | similarity+MCD yes |
 | **Automatic speech recognition (ASR)** | `wer`, `cer` | `mer`, `wil`/`wip` | text reference |
 | **Source separation** | `si_sdr` | `sdr`, `stoi` | yes |
+| **Packet loss concealment** | `plcmos` | `stoi` (if clean ref) | STOI yes, MOS no |
 | **Speaker verification** | `eer`, `min_dcf` | n/a | scores+labels |
 | **Vocoder / neural codec resynthesis** | `mcd`, `stoi` | `si_sdr`, `mel_l1`, `lsd` | yes |
 | **Hearing / intelligibility research** | `stoi`, `estoi` | n/a | yes |

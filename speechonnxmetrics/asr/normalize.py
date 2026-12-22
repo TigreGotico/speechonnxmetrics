@@ -14,19 +14,35 @@ from typing import Callable
 
 _WHITESPACE_RE = re.compile(r"\s+")
 _LEGACY_DISALLOWED_RE = re.compile(r"[^a-z' ]")
+# A curly quote inside a word. ``\w`` does not match a combining accent (U+0300-U+036F).
+_CURLY_APOSTROPHE_RE = re.compile(r"(?<=[\w\u0300-\u036f])[\u2018\u2019](?=\w)")
 
 _CONTRACTIONS = {
     "won't": "will not", "can't": "cannot", "shan't": "shall not",
     "n't": " not", "'re": " are", "'s": " is", "'d": " would",
     "'ll": " will", "'ve": " have", "'m": " am",
 }
-_CONTRACTIONS_RE = re.compile("|".join(re.escape(k) for k in _CONTRACTIONS), re.IGNORECASE)
+# A Latin letter or a combining accent after the match means that the quote opens a word. ``\b`` would
+# also stop "it's" before a CJK letter. Without re.ASCII, IGNORECASE matches U+017F as "s".
+_CONTRACTIONS_RE = re.compile(
+    rf"(?:{'|'.join(re.escape(k) for k in _CONTRACTIONS)})(?![a-z\u00c0-\u02af\u0300-\u036f\u1e00-\u1eff])",
+    re.IGNORECASE | re.ASCII,
+)
 
 _FILLER_WORDS = {"um", "uh", "er", "ah", "hmm", "mhm", "uhh", "umm"}
 
 
 def lowercase(text: str) -> str:
     return text.lower()
+
+
+def normalize_apostrophes(text: str) -> str:
+    """Replace a curly apostrophe inside a word with ``'``. Quotation marks stay."""
+    return _CURLY_APOSTROPHE_RE.sub("'", text)
+
+
+def compose_unicode(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
 
 
 def strip_punctuation(text: str) -> str:
@@ -67,8 +83,10 @@ class Normalizer:
         return text
 
 
-BASIC = Normalizer((lowercase, collapse_whitespace))
+# Lowercase first: some letters (U+01F0) have a composed form only in lowercase.
+BASIC = Normalizer((lowercase, compose_unicode, collapse_whitespace))
 STRICT = Normalizer((
+    normalize_apostrophes,
     lowercase,
     expand_contractions,
     remove_diacritics,
@@ -78,6 +96,7 @@ STRICT = Normalizer((
 #: STRICT plus removal of the English fillers um, uh, er, ah, hmm, mhm, uhh and umm.
 #: Other languages use these words with a meaning (German "um" is "around").
 STRICT_EN = Normalizer((
+    normalize_apostrophes,
     lowercase,
     expand_contractions,
     remove_diacritics,

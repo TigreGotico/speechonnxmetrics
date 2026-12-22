@@ -22,7 +22,7 @@ FRAME_SIZE = 480
 WINDOW_LENGTH = 960
 COMPRESS_FACTOR = 0.3
 
-HF_REPO = "TigreGotico/sigmos-onnx"
+HF_REPO = "OpenVoiceOS-Model-Exports/sigmos-onnx"
 #: pinned immutable commit SHA — an upstream model update must never silently
 #: change scores; bump deliberately, in its own commit, if the weights change.
 HF_REVISION = "33ccd4fca5b8ffe03828530753f0b35769b8e880"

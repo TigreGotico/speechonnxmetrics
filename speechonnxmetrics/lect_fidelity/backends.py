@@ -66,7 +66,7 @@ class PhoneBackend(OnnxMetric, abc.ABC):
     def _to_ipa(self, units: list[int]) -> list[str]:
         return segment("".join(self.table.get(self.symbols[u] or "", "") + " " for u in units))
 
-    def _postprocess(self, outputs: list[np.ndarray]) -> list[str]:
+    def _postprocess(self, outputs: list[np.ndarray]) -> list[str]:  # type: ignore[override]
         return self._to_ipa(self._decode(outputs[0], None))
 
     def logits(self, audio: AudioLike, sr: int | None = None) -> np.ndarray:
@@ -76,7 +76,8 @@ class PhoneBackend(OnnxMetric, abc.ABC):
 
     def raw(self, audio: AudioLike, sr: int | None = None) -> list[str]:
         """The backend's own symbols for ``audio``, before mapping."""
-        return [self.symbols[u] for u in ctc_greedy(self.logits(audio, sr))]
+        symbols = (self.symbols[u] for u in ctc_greedy(self.logits(audio, sr)))
+        return [s for s in symbols if s is not None]
 
     def phones(
         self, audio: AudioLike, sr: int | None = None, inventory: frozenset[str] | None = None
@@ -149,7 +150,7 @@ class AllosaurusBackend(PhoneBackend):
     def __init__(self, model: str | None = None, **kwargs: object) -> None:
         entry = ModelEntry(
             alias="allosaurus",
-            hf_repo="TigreGotico/allosaurus-onnx",
+            hf_repo="OpenVoiceOS-Model-Exports/allosaurus-onnx",
             hf_file=model or "allosaurus_uni2005.onnx",
             revision="1234e2ef6ee47275cd865e5836a974ecb98bcf6f",
             license="GPL-3.0",
@@ -178,7 +179,7 @@ class Wav2Vec2EspeakBackend(PhoneBackend):
     def __init__(self, model: str | None = None, **kwargs: object) -> None:
         entry = ModelEntry(
             alias="wav2vec2_espeak",
-            hf_repo="TigreGotico/wav2vec2-xlsr-53-espeak-cv-ft-onnx",
+            hf_repo="OpenVoiceOS-Model-Exports/wav2vec2-xlsr-53-espeak-cv-ft-onnx",
             hf_file=model or "wav2vec2_xlsr53_espeak_cv_ft.onnx",
             revision="b07c09a08486c38f4c736cb1735e030f40e37bb7",
             license="Apache-2.0",

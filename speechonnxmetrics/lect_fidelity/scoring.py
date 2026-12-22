@@ -181,7 +181,7 @@ def read_sites(realised: Sequence[str], expectation: Expectation) -> list[SiteRe
         seg = tuple(canonical(s) for s in realised[min(idx):max(idx) + 1]) if idx else ()
         dist = {lect: _nearest(seg, site.variants[lect]) for lect in lects}
         a, b = lects
-        winner = None if abs(dist[a] - dist[b]) < TIE else min(dist, key=dist.get)
+        winner = None if abs(dist[a] - dist[b]) < TIE else min(dist, key=lambda lect: dist[lect])
         if not seg and winner is not None and not all(
             _neighbours_realised(alignments[lect], site.spans[lect], len(expectation.phones[lect]))
             for lect in lects
