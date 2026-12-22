@@ -67,6 +67,28 @@ Papers:
 - NISQA: Mittag, Naderi, Chehadi, Möller, *NISQA: A Deep CNN-Self-Attention Model for
   Multidimensional Speech Quality Prediction with Crowdsourced Datasets*, Interspeech 2021.
 
+## SCOREQ
+
+Guide: [scoreq](metric-guides/scoreq.md).
+
+Each metric downloads an ONNX file of 378 MB from Zenodo on the first call. The native
+rate is 16 kHz mono.
+
+| metric | range | ↑better | reference | output |
+|---|---|---|---|---|
+| `scoreq` | unbounded, MOS scale 1-5 | yes | none | MOS, natural speech |
+| `scoreq_synthetic` | unbounded, MOS scale 1-5 | yes | none | MOS, synthetic speech |
+| `scoreq_ref` | 0-2 | no | any clean speech | embedding distance, natural speech |
+| `scoreq_ref_synthetic` | 0-2 | no | any clean speech | embedding distance, synthetic speech |
+
+**Licence:** the SCOREQ weights are CC BY-NC 4.0 (NonCommercial). The code is MIT.
+
+**Parity:** `test/test_scoreq.py` compares the four metrics with `scoreq` 1.0.1 on 16 kHz
+clips, to 1e-5. These tests carry the `models` mark.
+
+Paper: Ragano, Skoglund, Hines, *SCOREQ: Speech Quality Assessment with Contrastive
+Regression*, NeurIPS 2024.
+
 ## Intrusive (reference-based)
 
 Guides: [stoi + estoi](metric-guides/stoi-estoi.md) · [si_sdr + sdr + snr](metric-guides/si_sdr-sdr-snr.md) · [mcd](metric-guides/mcd.md) · [log_f0_rmse + vuv_error](metric-guides/pitch.md) · [lsd + msd + mel_l1](metric-guides/spectral.md).

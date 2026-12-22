@@ -7,8 +7,8 @@ verify: python -m pytest -q test/test_docs.py -k "README.md and not guides"
 see: docs/index.md
 -->
 
-speechonnxmetrics scores speech with 23 metrics behind one API: no-reference MOS
-predictors, reference-based signal metrics, ASR text metrics and speaker similarity.
+speechonnxmetrics scores speech with 27 metrics behind one API: no-reference MOS
+predictors, reference-based signal and embedding metrics, ASR text metrics and speaker similarity.
 The runtime needs only numpy, onnxruntime and huggingface_hub. It does not use torch.
 The MOS predictors run as ONNX graphs, and their weights download on the first call.
 
@@ -23,7 +23,7 @@ The optional extras (`audio`, `speaker`, `asr`, `vad`, `lect`) are in
 
 ## Quickstart
 
-The reference-based metrics run in numpy and download no model:
+The reference-based signal metrics run in numpy and download no model:
 
 ```python
 from urllib.request import urlretrieve
@@ -54,7 +54,7 @@ s.score(ref, ["utmos"])
 | [CLI](docs/cli.md) | The `speechonnxmetrics` command |
 | [Metrics reference](docs/metrics.md) | Range, direction and source of each metric |
 | [Lect fidelity](docs/lect-fidelity.md) | European against Brazilian Portuguese, measured on real speech |
-| [Models and licences](docs/models.md) | Each ONNX model, its pinned revision and its licence |
+| [Models and licences](docs/models.md) | Each ONNX model, its pinned revision or checksum and its licence |
 
 The package is Apache-2.0. The `nisqa` weights are CC BY-NC-SA 4.0 and the `utmost` weights are CC BY-NC 4.0.
-Both forbid commercial use. The other model licences are in [docs/models.md](docs/models.md).
+The weights of the four `scoreq` metrics are CC BY-NC 4.0 too. All of these forbid commercial use. The other model licences are in [docs/models.md](docs/models.md).

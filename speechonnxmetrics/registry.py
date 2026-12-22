@@ -153,6 +153,26 @@ for _name, _metric, _desc in _MOS_SPECS:
         )
     )
 
+# SCOREQ: the reference forms are intrusive, and they download a model. NonCommercial weights.
+for _metric, _desc in [
+    (mos.SCOREQ(), "SCOREQ MOS, natural speech"),
+    (mos.SCOREQSynthetic(), "SCOREQ MOS, synthetic speech"),
+    (mos.SCOREQRef(), "SCOREQ distance to clean speech, natural"),
+    (mos.SCOREQRefSynthetic(), "SCOREQ distance to clean speech, synthetic"),
+]:
+    register(
+        RegistryEntry(
+            name=_metric.name,
+            kind="audio",
+            intrusive=_metric.intrusive,
+            requires_download=True,
+            fn=_metric,
+            range=_metric.range,
+            higher_is_better=_metric.higher_is_better,
+            description=f"{_desc}; NonCommercial weights",
+        )
+    )
+
 _TEXT_SPECS: list[tuple[str, TextFn, bool, tuple[float, float] | None]] = [
     ("wer", asr.wer, False, None),
     ("cer", asr.cer, False, None),

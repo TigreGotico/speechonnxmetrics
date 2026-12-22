@@ -7,10 +7,10 @@ verify: diff <(ls docs/*.md docs/metric-guides/README.md | grep -v index.md | se
 see: ../README.md
 -->
 
-speechonnxmetrics gives you 23 metrics to score speech audio and transcripts, on numpy
+speechonnxmetrics gives you 27 metrics to score speech audio and transcripts, on numpy
 and onnxruntime only.
 
-**23 metrics, one call.** `score()` runs the audio metrics. `speechonnxmetrics.asr`
+**27 metrics, one call.** `score()` runs the audio metrics. `speechonnxmetrics.asr`
 runs the text metrics. Neither needs torch.
 
 ## Quickstart
@@ -25,7 +25,7 @@ import speechonnxmetrics as s
 ref = "test/fixtures/audio/source.wav"
 deg = "test/fixtures/audio/facodec_aria.wav"
 print(s.score(deg, ["stoi", "mcd", "si_sdr"], ref=ref))  # {'stoi': 0.6620030195244008, 'mcd': 10.45972843367896, 'si_sdr': -26.937894650414812}
-print(sorted(e.name for e in s.list_metrics(requires_download=True)))  # ['dnsmos', 'dnsmos_p808', 'nisqa', 'plcmos', 'sigmos', 'utmos', 'utmost']
+print(sorted(e.name for e in s.list_metrics(requires_download=True)))  # ['dnsmos', 'dnsmos_p808', 'nisqa', 'plcmos', 'scoreq', 'scoreq_ref', 'scoreq_ref_synthetic', 'scoreq_synthetic', 'sigmos', 'utmos', 'utmost']
 ```
 
 The paths point at the fixture clips in the repository. The second line lists the
@@ -42,7 +42,7 @@ metrics that download a model.
 | [CLI](cli.md) | The `score` and `list` commands, with real output |
 | [Metrics reference](metrics.md) | Range, direction, sample rate and paper of each metric |
 | [Lect fidelity](lect-fidelity.md) | How the metric reads European against Brazilian Portuguese, and how well it does on real speech |
-| [Models and licences](models.md) | Each ONNX model, its Hugging Face repo, pinned revision and licence |
+| [Models and licences](models.md) | Each ONNX model, where it comes from, its pin and its licence |
 | [Metric guides](metric-guides/README.md) | One page for each metric: history, use and the call in this library |
 
 The scripts in [`examples/`](../examples/) and [`examples/tutorials/`](../examples/tutorials/)

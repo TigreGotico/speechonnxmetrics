@@ -19,7 +19,7 @@ uv pip install --prerelease=allow "speechonnxmetrics[audio,speaker]"
 ```python
 import speechonnxmetrics as s
 
-print(len(s.list_metrics()))  # 23
+print(len(s.list_metrics()))  # 27
 ```
 
 ## Steps

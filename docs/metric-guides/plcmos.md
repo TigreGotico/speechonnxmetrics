@@ -83,4 +83,4 @@ Diener et al., *PLCMOS*, Interspeech 2023,
 licences](../models.md) gives the pinned URL and SHA-256.
 
 ---
-[← NISQA](nisqa.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← NISQA](nisqa.md) · [Home](../index.md) · [SCOREQ →](scoreq.md)
