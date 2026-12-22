@@ -512,9 +512,6 @@ class TestSiSdrSilentEstimate:
 
 
 class TestQuietReferenceEpsilon:
-    @pytest.mark.xfail(
-        strict=True, reason="TigreGotico/speechonnxmetrics#20", raises=AssertionError
-    )
     def test_si_sdr_is_scale_invariant_for_independent_noise(self):
         rng = np.random.default_rng(0)
         ref = rng.standard_normal(SR).astype(np.float32)
@@ -524,9 +521,6 @@ class TestQuietReferenceEpsilon:
             value = si_sdr((amplitude * noise).astype(np.float32), SR, ref=ref)
             assert value == pytest.approx(base, abs=1e-6)
 
-    @pytest.mark.xfail(
-        strict=True, reason="TigreGotico/speechonnxmetrics#20", raises=AssertionError
-    )
     def test_all_zero_estimate_is_0_db_for_a_quiet_reference(self):
         rng = np.random.default_rng(0)
         ref = (1e-20 * rng.standard_normal(SR)).astype(np.float32)
