@@ -6,9 +6,6 @@ same float32 mono samples in each of them. Array cases go through
 
 The three write cases of the list (``write_roundtrip``, ``write_nan`` and
 ``write_int16_array``) do not apply: this library has no audio writer.
-
-A case that the library does not meet is a strict xfail. Its reason is the id of the
-roadmap card that fixes it.
 """
 from __future__ import annotations
 
@@ -72,7 +69,7 @@ def test_dtype_float64():
 
 def test_dtype_int16():
     x = np.round(TONE * 32768).astype(np.int16)
-    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=1 / 32768)
+    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=0.51 / 32768)
 
 
 def test_dtype_int32():
@@ -80,20 +77,19 @@ def test_dtype_int32():
     _assert_audio(load_audio(x, sample_rate=SR), TONE)
 
 
-@pytest.mark.xfail(strict=True, raises=AudioLoadError, reason="4c.06")
 def test_dtype_uint8():
     x = np.round(TONE * 128 + 128).astype(np.uint8)
-    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=1 / 128)
+    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=0.51 / 128)
 
 
 def test_int16_stereo():
     x = np.round(STEREO * 32768).astype(np.int16)
-    _assert_audio(load_audio(x, sample_rate=SR), MONO_OF_STEREO, atol=1 / 32768)
+    _assert_audio(load_audio(x, sample_rate=SR), MONO_OF_STEREO, atol=0.51 / 32768)
 
 
 def test_int16_one_channel():
     x = np.round(TONE * 32768).astype(np.int16)[:, None]
-    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=1 / 32768)
+    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=0.51 / 32768)
 
 
 def test_float32_stereo():
@@ -167,7 +163,7 @@ def test_clipped():
 def test_readonly_array():
     x = np.round(TONE * 32768).astype(np.int16)
     x.flags.writeable = False
-    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=1 / 32768)
+    _assert_audio(load_audio(x, sample_rate=SR), TONE, atol=0.51 / 32768)
 
 
 def test_noncontiguous_array():
@@ -194,6 +190,8 @@ def test_resample_length_and_level(sr):
     assert out_sr == SR
     assert abs(len(x) - SR) <= 1
     assert _amplitude(x, 1000, SR) == pytest.approx(0.5, abs=0.005)
+    # the same samples at the same time: a shift of one input sample moves this tone by 0.06 or more
+    np.testing.assert_allclose(x[800:-800], _tone(1000)[800 : len(x) - 800], atol=0.005)
     # one second of audio: the bins of the spectrum are 1 Hz apart
     assert abs(int(np.argmax(np.abs(np.fft.rfft(x, SR)))) - 1000) <= 1
 
@@ -223,13 +221,13 @@ def test_upsample_imaging(sr, target_sr, freq, expected):
 def test_wav_8bit(tmp_path):
     frames = np.round(TONE * 128 + 128).astype(np.uint8).tobytes()
     path = _write_pcm(tmp_path / "a.wav", frames, sample_width=1)
-    _assert_audio(load_audio(path), TONE, atol=1 / 128)
+    _assert_audio(load_audio(path), TONE, atol=0.51 / 128)
 
 
 def test_wav_16bit(tmp_path):
     frames = np.round(TONE * 32768).astype("<i2").tobytes()
     path = _write_pcm(tmp_path / "a.wav", frames, sample_width=2)
-    _assert_audio(load_audio(path), TONE, atol=1 / 32768)
+    _assert_audio(load_audio(path), TONE, atol=0.51 / 32768)
 
 
 def test_wav_32bit_int(tmp_path):
@@ -263,16 +261,16 @@ def test_wav_float64(tmp_path):
 def test_wav_stereo(tmp_path):
     frames = np.round(STEREO * 32768).astype("<i2").tobytes()
     path = _write_pcm(tmp_path / "16bit.wav", frames, sample_width=2, channels=2)
-    _assert_audio(load_audio(path), MONO_OF_STEREO, atol=1 / 32768)
+    _assert_audio(load_audio(path), MONO_OF_STEREO, atol=0.51 / 32768)
     frames = np.round(STEREO * 128 + 128).astype(np.uint8).tobytes()
     path = _write_pcm(tmp_path / "8bit.wav", frames, sample_width=1, channels=2)
-    _assert_audio(load_audio(path), MONO_OF_STEREO, atol=1 / 128)
+    _assert_audio(load_audio(path), MONO_OF_STEREO, atol=0.51 / 128)
 
 
 def test_wav_wrong_extension(tmp_path):
     frames = np.round(TONE * 32768).astype("<i2").tobytes()
     path = _write_pcm(tmp_path / "a.txt", frames, sample_width=2)
-    _assert_audio(load_audio(path), TONE, atol=1 / 32768)
+    _assert_audio(load_audio(path), TONE, atol=0.51 / 32768)
 
 
 def test_wav_zero_frames(tmp_path):
