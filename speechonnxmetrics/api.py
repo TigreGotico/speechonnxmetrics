@@ -86,6 +86,7 @@ def score_batch(
     refs: Sequence[AudioLike] | None = None,
     sr: int | None = None,
     providers: Sequence[str] | None = None,
+    ref_sr: int | None = None,
 ) -> list[dict[str, Any]]:
     """Score every item in ``audios`` against every metric in ``metrics``.
 
@@ -95,6 +96,9 @@ def score_batch(
     not abort the batch: that item's value for that metric is ``None`` and the
     exception message is recorded under ``"_errors"`` in the item's result dict.
 
+    ``sr`` is the sample rate of raw arrays and raw PCM bytes, and ``ref_sr`` is that of
+    raw references. ``ref_sr`` defaults to ``sr``. An audio file states its own rate.
+
     ``providers`` overrides the onnxruntime execution providers (e.g.
     ``["CUDAExecutionProvider", "CPUExecutionProvider"]``) for every ONNX-backed metric
     in this call, taking precedence over the ``SPEECHONNXMETRICS_PROVIDERS`` env var
@@ -103,6 +107,8 @@ def score_batch(
     """
     if refs is not None and len(refs) != len(audios):
         raise ValueError(f"refs ({len(refs)}) and audios ({len(audios)}) must have the same length")
+    if ref_sr is None:
+        ref_sr = sr
     entries = _bind_providers(_resolve(metrics), providers)
     for entry in entries:
         if entry.intrusive and refs is None:
@@ -114,8 +120,8 @@ def score_batch(
         row: dict[str, Any] = {}
         errors: dict[str, str] = {}
         try:
-            deg_audio, deg_sr = _load_item(deg, sr)
-            ref_audio, ref_sr = (_load_item(ref, sr) if ref is not None else (None, None))
+            deg_audio, deg_rate = _load_item(deg, sr)
+            ref_audio, ref_rate = _load_item(ref, ref_sr) if ref is not None else (None, None)
         except AudioLoadError as exc:
             for entry in entries:
                 row[entry.name] = None
@@ -126,7 +132,7 @@ def score_batch(
 
         for entry in entries:
             try:
-                value = entry.fn(deg_audio, deg_sr, ref=ref_audio, ref_sr=ref_sr)
+                value = entry.fn(deg_audio, deg_rate, ref=ref_audio, ref_sr=ref_rate)
                 row.update(_flatten(entry.name, value))
             except Exception as exc:  # noqa: BLE001 - one bad item must not sink the batch
                 row[entry.name] = None
@@ -143,9 +149,10 @@ def score(
     ref: AudioLike | None = None,
     sr: int | None = None,
     providers: Sequence[str] | None = None,
+    ref_sr: int | None = None,
 ) -> dict[str, Any]:
     """Score a single ``audio`` item against every metric in ``metrics``. See
     :func:`score_batch` for the batch form used by eval loops, and for what
     ``providers`` does."""
     refs = [ref] if ref is not None else None
-    return score_batch([audio], metrics, refs=refs, sr=sr, providers=providers)[0]
+    return score_batch([audio], metrics, refs=refs, sr=sr, providers=providers, ref_sr=ref_sr)[0]

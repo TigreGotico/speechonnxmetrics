@@ -51,8 +51,9 @@ speaker_similarity(deg, deg_sr, ref=ref, ref_sr=ref_sr)
 
 `SpeakerSimilarity` is the reusable form. It loads its embedder on the first call.
 
-`dir(speechonnxmetrics.speaker)` lists all five public names, including
-`SpeakerSimilarity` and `speaker_similarity`, so tab completion finds them.
+With the `speaker` extra, `dir(speechonnxmetrics.speaker)` lists all five public names,
+so tab completion finds them. Without the extra, it omits `SpeakerSimilarity` and
+`speaker_similarity`, which cannot load.
 
 ## Further reading
 

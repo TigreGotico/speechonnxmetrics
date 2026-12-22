@@ -24,8 +24,8 @@ print(s.score_batch([deg, deg], ["stoi"], refs=[ref, ref]))  # [{'stoi': 0.66200
 ## `score` and `score_batch`
 
 ```python
-score(audio, metrics, ref=None, sr=None, providers=None) -> dict[str, Any]
-score_batch(audios, metrics, refs=None, sr=None, providers=None) -> list[dict[str, Any]]
+score(audio, metrics, ref=None, sr=None, providers=None, ref_sr=None) -> dict[str, Any]
+score_batch(audios, metrics, refs=None, sr=None, providers=None, ref_sr=None) -> list[dict[str, Any]]
 ```
 
 `score` calls `score_batch` with one item and returns its result.
@@ -35,6 +35,8 @@ score_batch(audios, metrics, refs=None, sr=None, providers=None) -> list[dict[st
   An empty list, a duplicate name or the name of a text metric raises `ValueError`.
 - `ref` and `refs`: the reference audio. An intrusive metric needs it. `refs` has the
   same length as `audios`.
+- `ref_sr`: the sample rate of a raw reference array. The default is `sr`. Set it when
+  the two arrays have different rates. An audio file states its own rate.
 - `providers`: the onnxruntime execution providers for this call. See
   [GPU inference](#gpu-inference).
 
