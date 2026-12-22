@@ -7,16 +7,18 @@ verify: python -m pytest -q test/test_docs.py -k "docs/models.md"
 see: metric-guides/README.md
 -->
 
-This page lists each ONNX model that the package downloads, and its licence. Each model lives in its own
+This page lists each ONNX model that the package downloads, and its licence. A model lives in a
 HuggingFace repo under the `TigreGotico` org and is fetched on first use into
-`$XDG_DATA_HOME/speechonnxmetrics/hf`. Constructing a metric downloads nothing. The
+`$XDG_DATA_HOME/speechonnxmetrics/hf`. PLCMOS comes from a URL of its upstream repository, into
+`$XDG_DATA_HOME/speechonnxmetrics/url`. Constructing a metric downloads nothing. The
 session, and therefore the download, is created lazily on the first call.
 
-Every `ModelEntry` is pinned to an immutable commit SHA (`revision=`), not a branch, so
-an upstream update to a model repo can never silently change scores already in use.
+Every `ModelEntry` is pinned to an immutable commit SHA (`revision=`), not a branch, or to
+the SHA-256 of the file at its URL (`sha256=`), so an upstream update can never silently
+change scores already in use.
 Bumping a pin is a deliberate, reviewed code change in its own commit. Each `OnnxMetric`
 instance exposes its exact provenance through the `.model_info` property (`repo_id`,
-`filename`, `revision`), so downstream evaluators can record which judge weights
+`filename`, `revision`, or `url`, `sha256`), so downstream evaluators can record which judge weights
 produced each score.
 
 ## Licence at a glance
@@ -25,7 +27,7 @@ Licences differ per model, so check this before selecting metrics.
 
 | licence | metrics | what it means for you |
 |---|---|---|
-| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
+| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
 | **Apache-2.0** | `lect_fidelity` with `wav2vec2_espeak` | Commercial use permitted. |
@@ -48,6 +50,7 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `utmos` | `TigreGotico/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
 | `utmost` | `TigreGotico/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
 | `nisqa` | `TigreGotico/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each 1-5 |
+| `plcmos` | none: URL | [`plcmos_v2.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v2.onnx) | SHA-256 `c0ad3fc64ef9682b4749c0e96636b41c73b4b30bd123b9348feea06a96895286` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | single MOS for packet loss concealment, 1-5 |
 
 NISQA and UTMOST live in their own HF repos because their weights are NonCommercial. UTMOST predicts several outputs upstream (emotion
 similarity, valence, arousal, dominance, emotion category). The exported graph keeps only
@@ -72,6 +75,9 @@ Unused DNSMOS sub-models are mirrored for completeness but are not wired to a me
   Improvement Challenge*.
 * UTMOS: T. Saeki, D. Xin, W. Nakata, T. Koshinaka, S. Takamichi, *UTMOS:
   UTokyo-SaruLab System for VoiceMOS Challenge 2022*, Interspeech 2022.
+* PLCMOS: L. Diener, M. Purin, S. Sootla, A. Saabas, R. Aichner, R. Cutler, *PLCMOS: a
+  data-driven non-intrusive metric for the evaluation of packet loss concealment
+  algorithms*, Interspeech 2023.
 * NISQA: G. Mittag, B. Naderi, A. Chehadi, S. Möller, *NISQA: A Deep CNN-Self-Attention
   Model for Multidimensional Speech Quality Prediction with Crowdsourced Datasets*,
   Interspeech 2021.
@@ -84,8 +90,8 @@ Omitting it yields plausible-looking but wrong numbers. SIGMOS and UTMOS need no
 UTMOS carries its affine rescale inside the exported graph.
 
 Long audio is handled per model. DNSMOS scores 9.01 s windows at a 1 s hop and averages,
-tiling audio shorter than one window. SIGMOS and UTMOS score the whole utterance in one
-pass. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop and
+tiling audio shorter than one window. SIGMOS, UTMOS and PLCMOS score the whole utterance
+in one pass. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop and
 pools them inside the graph, so audio shorter than 15 mel frames is rejected rather
 than padded.
 

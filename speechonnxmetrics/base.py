@@ -143,8 +143,8 @@ class OnnxMetric(abc.ABC):
     @property
     def model_info(self) -> dict[str, str | None]:
         """Provenance of the backing ONNX model: ``repo_id``, ``filename`` and the
-        pinned ``revision``, or ``url`` and ``sha256`` for a model from a URL. Downstream evaluators can record this per prediction row
-        so a judge's exact weights are always reproducible from a result set alone."""
+        pinned ``revision``, or ``url`` and ``sha256`` for a model from a URL.
+        Downstream evaluators can record this per prediction row so a judge's exact weights are always reproducible from a result set alone."""
         if self.model.url:
             return {"url": self.model.url, "sha256": self.model.sha256}
         return {
@@ -211,6 +211,10 @@ class OnnxMetric(abc.ABC):
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
         """Turn a mono float32 array at ``sr`` into an ONNX input feed."""
 
+    def _run(self, feed: dict[str, np.ndarray]) -> list[Any]:
+        """Run the session on ``feed``. A model that needs several runs overrides this."""
+        return self.session.run(None, feed)
+
     @abc.abstractmethod
     def _postprocess(self, outputs: list[np.ndarray]) -> Score:
         """Turn raw ONNX outputs into a score (a float, or a dict for multi-head models)."""
@@ -234,6 +238,5 @@ class OnnxMetric(abc.ABC):
         audio, out_sr = self._load(deg, sr)
         if not self.intrusive and audio.size and np.max(np.abs(audio)) < SILENCE_PEAK:
             raise SilentAudioError(f"metric {self.name!r} cannot rate digital silence")
-        feed = self._frontend(audio, out_sr)
-        outputs = self.session.run(None, feed)
+        outputs = self._run(self._frontend(audio, out_sr))
         return self._postprocess(outputs)

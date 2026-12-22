@@ -107,6 +107,7 @@ mel_l1       audio  True       False
 mer          text   True       False
 msd          audio  True       False
 nisqa        audio  False      True
+plcmos       audio  False      True
 sdr          audio  True       False
 si_sdr       audio  True       False
 sigmos       audio  False      True

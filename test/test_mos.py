@@ -115,7 +115,7 @@ def test_model_info_exposes_provenance():
 # ------------------------------------------------------------------ #
 # registration and construction
 # ------------------------------------------------------------------ #
-@pytest.mark.parametrize("name", ["dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa"])
+@pytest.mark.parametrize("name", ["dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa", "plcmos"])
 def test_registered_as_download_backed_audio_metrics(name: str) -> None:
     entry = registry.get(name)
     assert entry.kind == "audio"

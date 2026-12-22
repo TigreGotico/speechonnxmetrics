@@ -132,7 +132,7 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
-- The metrics with `requires_download=True` download a model: the five MOS
+- The metrics with `requires_download=True` download a model: the seven MOS
   predictors. The intrusive and text metrics never download.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
   `url` and `sha256`. Record
