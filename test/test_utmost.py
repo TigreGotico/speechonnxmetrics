@@ -33,7 +33,7 @@ def test_registered_as_a_noncommercial_download_backed_metric() -> None:
     assert entry.range == (1.0, 5.0) and entry.higher_is_better
     assert "NonCommercial" in entry.description
     assert UTMOST().model.license == "CC-BY-NC-4.0"
-    assert UTMOST().model.hf_repo == "TigreGotico/utmost-onnx"
+    assert UTMOST().model.hf_repo == "OpenVoiceOS-Model-Exports/utmost-onnx"
     assert len(UTMOST().model.revision) == 40
 
 

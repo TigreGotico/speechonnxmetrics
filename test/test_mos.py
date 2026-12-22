@@ -104,7 +104,7 @@ def test_model_info_exposes_provenance():
     metric = UTMOS()
     info = metric.model_info
     assert info == {
-        "repo_id": "TigreGotico/utmos-onnx",
+        "repo_id": "OpenVoiceOS-Model-Exports/utmos-onnx",
         "filename": "utmos22_strong.onnx",
         "revision": metric.model.revision,
     }

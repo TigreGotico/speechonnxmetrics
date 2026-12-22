@@ -21,7 +21,7 @@ import numpy as np
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 SR = 16000
-HF_REPO = "TigreGotico/utmost-onnx"
+HF_REPO = "OpenVoiceOS-Model-Exports/utmost-onnx"
 HF_REVISION = "0fb5d7e3328531ff8f06c3b7f1963974fcb24840"
 
 #: One WavLM frame needs 400 samples; shorter audio is zero-padded up to it.

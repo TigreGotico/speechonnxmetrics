@@ -559,7 +559,7 @@ def test_inventory_restriction_decodes_only_the_lects_phones():
 def test_construction_loads_no_model_and_allosaurus_is_the_default():
     scorer = LectFidelity(LECTS)
     assert isinstance(scorer.backend, AllosaurusBackend) and scorer.backend._session is None
-    assert scorer.backend.model_info["repo_id"] == "TigreGotico/allosaurus-onnx"
+    assert scorer.backend.model_info["repo_id"] == "OpenVoiceOS-Model-Exports/allosaurus-onnx"
     assert scorer.provider.name == "orthography2ipa"
     assert scorer.calibration is not None and scorer.calibration.backend == "allosaurus"
 
