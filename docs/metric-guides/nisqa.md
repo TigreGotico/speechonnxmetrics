@@ -4,7 +4,7 @@ covers: what nisqa predicts, its range, its licence, when to use it and its call
 source: speechonnxmetrics/mos/nisqa.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/nisqa.md"
-see: stoi-estoi.md
+see: plcmos.md
 -->
 
 NISQA predicts the overall quality of a clip and four quality dimensions, without a
@@ -71,4 +71,4 @@ Mittag, Naderi, Chehadi, Möller, *NISQA*, Interspeech 2021. [Models and
 licences](../models.md) gives the licence terms.
 
 ---
-[← UTMOST](utmost.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← UTMOST](utmost.md) · [Home](../index.md) · [PLCMOS →](plcmos.md)

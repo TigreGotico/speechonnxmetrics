@@ -87,11 +87,14 @@ class Metric(Protocol):
 
 @dataclass
 class ModelEntry:
-    """Describes one ONNX model backing a metric — resolution + provenance."""
+    """Describes one ONNX model backing a metric — resolution + provenance.
+
+    A model comes from ``hf_file`` in ``hf_repo`` at ``revision``, or from ``url`` with the
+    content that ``sha256`` pins."""
 
     alias: str
-    hf_repo: str
-    hf_file: str
+    hf_repo: str = ""
+    hf_file: str = ""
     revision: str | None = None
     license: str = ""
     #: native sample rate the model expects; input is resampled to this.
@@ -100,6 +103,8 @@ class ModelEntry:
     description: str = ""
     #: model-specific extra fields (frontend params, output layout, …).
     extra: dict[str, Any] = field(default_factory=dict)
+    url: str = ""
+    sha256: str | None = None
 
 
 class OnnxMetric(abc.ABC):
@@ -138,8 +143,10 @@ class OnnxMetric(abc.ABC):
     @property
     def model_info(self) -> dict[str, str | None]:
         """Provenance of the backing ONNX model: ``repo_id``, ``filename`` and the
-        pinned ``revision``. Downstream evaluators can record this per prediction row
-        so a judge's exact weights are always reproducible from a result set alone."""
+        pinned ``revision``, or ``url`` and ``sha256`` for a model from a URL.
+        Downstream evaluators can record this per prediction row so a judge's exact weights are always reproducible from a result set alone."""
+        if self.model.url:
+            return {"url": self.model.url, "sha256": self.model.sha256}
         return {
             "repo_id": self.model.hf_repo,
             "filename": self.model.hf_file,
@@ -167,10 +174,11 @@ class OnnxMetric(abc.ABC):
         requested = list(self.providers) if self.providers is not None else _env_providers()
         providers = _resolve_providers(requested, ort.get_available_providers())
         path = resolve(
-            self.model.hf_file,
+            self.model.url or self.model.hf_file,
             hf_repo=self.model.hf_repo,
             revision=self.model.revision,
             cache_dir=self.cache_dir,
+            sha256=self.model.sha256,
         )
         return ort.InferenceSession(path, providers=providers)
 
@@ -203,6 +211,10 @@ class OnnxMetric(abc.ABC):
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
         """Turn a mono float32 array at ``sr`` into an ONNX input feed."""
 
+    def _run(self, feed: dict[str, np.ndarray]) -> list[Any]:
+        """Run the session on ``feed``. A model that needs several runs overrides this."""
+        return self.session.run(None, feed)
+
     @abc.abstractmethod
     def _postprocess(self, outputs: list[np.ndarray]) -> Score:
         """Turn raw ONNX outputs into a score (a float, or a dict for multi-head models)."""
@@ -226,6 +238,5 @@ class OnnxMetric(abc.ABC):
         audio, out_sr = self._load(deg, sr)
         if not self.intrusive and audio.size and np.max(np.abs(audio)) < SILENCE_PEAK:
             raise SilentAudioError(f"metric {self.name!r} cannot rate digital silence")
-        feed = self._frontend(audio, out_sr)
-        outputs = self.session.run(None, feed)
+        outputs = self._run(self._frontend(audio, out_sr))
         return self._postprocess(outputs)

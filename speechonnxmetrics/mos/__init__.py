@@ -1,4 +1,4 @@
-"""No-reference MOS metrics: DNSMOS (P.835 and P.808), SIGMOS (P.804), UTMOS, UTMOST and NISQA.
+"""No-reference MOS metrics: DNSMOS (P.835 and P.808), SIGMOS (P.804), UTMOS, UTMOST, NISQA and PLCMOS.
 
 Each metric is an :class:`~speechonnxmetrics.base.OnnxMetric` subclass, so importing
 this module builds no inference session and touches neither disk nor network — the
@@ -12,8 +12,9 @@ from __future__ import annotations
 
 from speechonnxmetrics.mos.dnsmos import DNSMOS, DNSMOSP808
 from speechonnxmetrics.mos.nisqa import NISQA
+from speechonnxmetrics.mos.plcmos import PLCMOS
 from speechonnxmetrics.mos.sigmos import SIGMOS
 from speechonnxmetrics.mos.utmos import UTMOS
 from speechonnxmetrics.mos.utmost import UTMOST
 
-__all__ = ["DNSMOS", "DNSMOSP808", "NISQA", "SIGMOS", "UTMOS", "UTMOST"]
+__all__ = ["DNSMOS", "DNSMOSP808", "NISQA", "PLCMOS", "SIGMOS", "UTMOS", "UTMOST"]

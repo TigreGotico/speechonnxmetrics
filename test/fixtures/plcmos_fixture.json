@@ -1,0 +1,7 @@
+{
+  "test/fixtures/audio/demo/source.wav": 4.8326822280883786,
+  "test/fixtures/audio/demo/reference_aria.wav": 4.738343556722005,
+  "test/fixtures/audio/demo/reference_sonia.wav": 4.720215606689453,
+  "test/fixtures/audio/demo/bicodec__aria.wav": 4.205710697174072,
+  "test/fixtures/audio/utmost_librispeech.wav": 4.359379164377848
+}

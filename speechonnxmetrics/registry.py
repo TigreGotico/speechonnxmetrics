@@ -136,6 +136,7 @@ _MOS_SPECS: list[tuple[str, Any, str]] = [
         mos.NISQA(),
         "NISQA-v2 five-dimension quality prediction (1-5); NonCommercial weights",
     ),
+    ("plcmos", mos.PLCMOS(), "PLCMOS v2 packet loss concealment MOS (1-5)"),
 ]
 
 for _name, _metric, _desc in _MOS_SPECS:
