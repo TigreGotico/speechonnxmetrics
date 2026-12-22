@@ -12,6 +12,7 @@ import json
 import math
 import os
 import re
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -135,3 +136,21 @@ def test_examples_have_no_absolute_home_paths() -> None:
         if "/home/" in line
     ]
     assert not hits, "\n".join(hits)
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#53")
+def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> None:
+    import speechonnxmetrics as s
+    from speechonnxmetrics import speaker
+
+    demo = ROOT / "test" / "fixtures" / "audio" / "demo"
+    expected = s.score(demo / "chatterbox__aria.wav", ["mcd"], ref=demo / "source.wav")["mcd"]
+    score = s.score
+    # Constants replace the two metrics that download a model.
+    monkeypatch.setattr(speaker, "speaker_similarity", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        s, "score", lambda audio, metrics, **kw: {"utmos": 0.0} if metrics == ["utmos"] else score(audio, metrics, **kw)
+    )
+    runpy.run_path(str(ROOT / "examples" / "tutorials" / "06_voice_conversion.py"))
+    row = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("chatterbox"))
+    assert float(row.split()[-2]) == pytest.approx(expected, abs=0.01)
