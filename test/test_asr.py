@@ -212,6 +212,16 @@ def test_expand_contractions():
     assert expand_contractions("I can't won't don't") == "I cannot will not do not"
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#45")
+def test_strict_expands_curly_contractions():
+    assert STRICT("it\u2019s can\u2019t") == "it is cannot"
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/speechonnxmetrics#45")
+def test_basic_composed_equals_decomposed():
+    assert wer("caf\u00e9", "cafe\u0301", normalizer=BASIC) == 0.0
+
+
 def test_strip_filler_words():
     assert strip_filler_words("um so uh this is like the plan") == "so this is like the plan"
 
