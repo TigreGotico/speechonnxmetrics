@@ -11,7 +11,10 @@ import speechonnxmetrics.registry as registry
 
 def test_known_audio_metrics_registered():
     names = {e.name for e in registry.list_metrics(kind="audio")}
-    assert {"stoi", "estoi", "si_sdr", "sdr", "snr", "mcd", "log_f0_rmse", "vuv_error", "lsd", "msd", "mel_l1"} <= names
+    assert {
+        "stoi", "estoi", "visqol_speech", "visqol_audio", "si_sdr", "sdr", "snr", "mcd", "log_f0_rmse", "vuv_error",
+        "lsd", "msd", "mel_l1",
+    } <= names
 
 
 def test_known_text_metrics_registered():
@@ -38,6 +41,7 @@ def test_list_metrics_filters_by_requires_download():
     assert {e.name for e in registry.list_metrics(requires_download=True)} == {
         "dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa",
         "plcmos", "audiobox_aesthetics",
+        "scoreq", "scoreq_synthetic", "scoreq_ref", "scoreq_ref_synthetic",
     }
 
 

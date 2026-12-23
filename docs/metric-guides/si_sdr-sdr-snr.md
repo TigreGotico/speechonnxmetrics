@@ -64,4 +64,4 @@ Vincent, Gribonval, Févotte, *Performance Measurement in Blind Audio Source
 Separation*, IEEE TASLP 2006.
 
 ---
-[← STOI and ESTOI](stoi-estoi.md) · [Home](../index.md) · [MCD →](mcd.md)
+[← ViSQOL](visqol.md) · [Home](../index.md) · [MCD →](mcd.md)

@@ -1,0 +1,132 @@
+{
+ "scoreq": [
+  {
+   "deg": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 4.7621259689331055
+  },
+  {
+   "deg": "test/fixtures/audio/demo/bicodec__aria.wav",
+   "score": 4.220711708068848
+  },
+  {
+   "deg": "test/fixtures/audio/utmost_librispeech.wav",
+   "score": 3.980556011199951
+  },
+  {
+   "deg": "test/fixtures/audio/lect/pt-PT_0.wav",
+   "score": 3.489623546600342
+  }
+ ],
+ "scoreq_synthetic": [
+  {
+   "deg": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 4.759793281555176
+  },
+  {
+   "deg": "test/fixtures/audio/demo/bicodec__aria.wav",
+   "score": 3.3607969284057617
+  },
+  {
+   "deg": "test/fixtures/audio/utmost_librispeech.wav",
+   "score": 3.945676326751709
+  },
+  {
+   "deg": "test/fixtures/audio/lect/pt-PT_0.wav",
+   "score": 2.702960729598999
+  }
+ ],
+ "scoreq_ref": [
+  {
+   "deg": "test/fixtures/audio/demo/bicodec__aria.wav",
+   "ref": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 0.4266766607761383
+  },
+  {
+   "deg": "test/fixtures/audio/demo/reference_aria.wav",
+   "ref": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 0.0
+  },
+  {
+   "deg": "test/fixtures/audio/utmost_librispeech.wav",
+   "ref": "test/fixtures/audio/demo/reference_sonia.wav",
+   "score": 0.5562105178833008
+  },
+  {
+   "deg": "test/fixtures/audio/lect/pt-PT_0.wav",
+   "ref": "test/fixtures/audio/demo/reference_sonia.wav",
+   "score": 0.8329851031303406
+  },
+  {
+   "deg": "silence",
+   "ref": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 1.2391138076782227
+  },
+  {
+   "deg": "test/fixtures/audio/demo/bicodec__aria.wav",
+   "ref": "silence",
+   "score": 1.1955103874206543
+  }
+ ],
+ "scoreq_ref_synthetic": [
+  {
+   "deg": "test/fixtures/audio/demo/bicodec__aria.wav",
+   "ref": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 0.5810174942016602
+  },
+  {
+   "deg": "test/fixtures/audio/demo/reference_aria.wav",
+   "ref": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 0.0
+  },
+  {
+   "deg": "test/fixtures/audio/utmost_librispeech.wav",
+   "ref": "test/fixtures/audio/demo/reference_sonia.wav",
+   "score": 0.6008889675140381
+  },
+  {
+   "deg": "test/fixtures/audio/lect/pt-PT_0.wav",
+   "ref": "test/fixtures/audio/demo/reference_sonia.wav",
+   "score": 0.8432675004005432
+  },
+  {
+   "deg": "silence",
+   "ref": "test/fixtures/audio/demo/reference_aria.wav",
+   "score": 1.2221043109893799
+  },
+  {
+   "deg": "test/fixtures/audio/demo/bicodec__aria.wav",
+   "ref": "silence",
+   "score": 1.0491999387741089
+  }
+ ],
+ "other_rates": {
+  "scoreq": {
+   "8000": 2.574981212615967,
+   "10000": 2.996400833129883,
+   "22050": 2.660478353500366,
+   "44100": 2.8403024673461914,
+   "48000": 2.841844320297241
+  },
+  "scoreq_synthetic": {
+   "8000": 1.4803035259246826,
+   "10000": 1.7695804834365845,
+   "22050": 1.9611785411834717,
+   "44100": 2.1501381397247314,
+   "48000": 1.9997119903564453
+  },
+  "scoreq_ref": {
+   "8000": 0.9475945830345154,
+   "10000": 0.8819161057472229,
+   "22050": 0.8934578895568848,
+   "44100": 0.8647412657737732,
+   "48000": 0.892201840877533
+  },
+  "scoreq_ref_synthetic": {
+   "8000": 1.1597474813461304,
+   "10000": 0.957881510257721,
+   "22050": 0.8189786672592163,
+   "44100": 0.8584867715835571,
+   "48000": 0.9106449484825134
+  }
+ }
+}

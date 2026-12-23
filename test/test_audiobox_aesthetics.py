@@ -20,17 +20,10 @@ from speechonnxmetrics.mos.audiobox_aesthetics import WINDOW, windows
 
 FIXTURES = Path(__file__).parent / "fixtures"
 sys.path.insert(0, str(FIXTURES))
-from generate_audiobox_aesthetics_fixture import ramp, stereo  # noqa: E402
+from generate_audiobox_aesthetics_fixture import RATES, ramp, speech_at, stereo  # noqa: E402
 
 REFERENCE = json.loads((FIXTURES / "audiobox_aesthetics_fixture.json").read_text())
 SCORES = REFERENCE["scores"]
-#: 10 kHz and 24 kHz. Meta's package resamples with another filter, so the scores differ more.
-RESAMPLED = [
-    "test/fixtures/audio/source.wav",
-    "test/fixtures/audio/facodec_aria.wav",
-    "test/fixtures/audio/demo/chatterbox__aria.wav",
-]
-NATIVE = sorted(SCORES.keys() - set(RESAMPLED))
 
 
 class StubSession:
@@ -84,6 +77,17 @@ def test_audio_at_another_rate_is_resampled_to_16_khz() -> None:
     assert session.feeds[0]["mask"].sum() == 16000
 
 
+@pytest.mark.parametrize("rate", RATES)
+def test_the_resampler_is_the_one_of_the_reference_package(rate: int) -> None:
+    # The 16 kHz clips come from torchaudio's Resample transform. The functional form, which
+    # Meta's package calls, stays within 5e-5 of it. The Kaiser preset differs by 0.009 or more.
+    clips = np.load(FIXTURES / "scoreq_resample_reference.npz")
+    want = clips[f"b16_{rate}"]
+    metric, session = stubbed([[1, 2, 3, 4]])
+    metric(clips[f"b_{rate}"], rate)
+    np.testing.assert_allclose(session.feeds[0]["wav"][0, : want.size], want, rtol=0, atol=5e-5)
+
+
 def test_stereo_audio_is_averaged() -> None:
     metric, session = stubbed([[1, 2, 3, 4]])
     metric(np.tile(np.float32([0.25, 0.5]), (16000, 1)), 16000)
@@ -134,19 +138,14 @@ def test_registered_with_a_model_pinned_to_a_commit() -> None:
     }
 
 
-def parity(name: str, tolerance: float) -> None:
-    metric = registry.get("audiobox_aesthetics").fn
-    got = metric(stereo(), 16000) if name == "stereo" else metric(str(FIXTURES.parent.parent / name), None)
-    assert got == pytest.approx({axis.lower(): value for axis, value in SCORES[name].items()}, abs=tolerance)
+SIGNALS = {"stereo": lambda: (stereo(), 16000)} | {
+    f"speech at {rate} Hz": lambda rate=rate: (speech_at(rate), rate) for rate in RATES
+}
 
 
 @pytest.mark.models
-@pytest.mark.parametrize("name", NATIVE)
+@pytest.mark.parametrize("name", sorted(SCORES))
 def test_parity_with_the_reference_package(name: str) -> None:
-    parity(name, 1e-4)
-
-
-@pytest.mark.models
-@pytest.mark.parametrize("name", RESAMPLED)
-def test_resampled_clips_stay_close_to_the_reference_package(name: str) -> None:
-    parity(name, 0.25)
+    audio, sr = SIGNALS[name]() if name in SIGNALS else (str(FIXTURES.parent.parent / name), None)
+    want = {axis.lower(): value for axis, value in SCORES[name].items()}
+    assert registry.get("audiobox_aesthetics").fn(audio, sr) == pytest.approx(want, abs=5e-5)

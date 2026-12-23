@@ -5,7 +5,8 @@ The oracle is the unmodified ``audiobox_aesthetics`` package 0.0.4 of
 ``facebookresearch/audiobox-aesthetics`` (CC BY 4.0) with the safetensors weights of
 ``facebook/audiobox-aesthetics``, in float32 on the CPU.
 
-- ``scores``: the scores of each clip and of the stereo signal of :func:`stereo`.
+- ``scores``: the scores of each clip, of the stereo signal of :func:`stereo` and of the
+  signals of :func:`speech_at`.
 - ``windows``: for each length of :data:`LENGTHS`, the number of real samples in each window
   that ``make_inference_batch`` cuts from :func:`ramp`, and the SHA-256 of the windows.
 - ``pooling``: the scores of each window of one clip, before the weighted mean.
@@ -33,6 +34,7 @@ CLIPS = [
     "demo/chatterbox__aria.wav",  # 24 kHz, 10.04 s: the second window holds 40 ms
 ]
 POOLED_CLIP = "demo/source.wav"
+RATES = [8000, 22050, 44100, 48000]
 LENGTHS = [1, 16000, 160000, 160001, 400000]
 
 
@@ -47,6 +49,13 @@ def stereo() -> np.ndarray:
 
     sides = [sf.read(HERE / "audio" / "demo" / f"reference_{v}.wav", dtype="float32")[0] for v in ("aria", "sonia")]
     return np.stack([side[:48000] for side in sides], axis=1)
+
+
+def speech_at(rate: int) -> np.ndarray:
+    """Two seconds of a 16 kHz speech clip, played at ``rate``."""
+    import soundfile as sf
+
+    return sf.read(HERE / "audio" / "demo" / "reference_aria.wav", dtype="float32")[0][: 2 * rate]
 
 
 def main() -> None:
@@ -80,6 +89,8 @@ def main() -> None:
             )
             pooling = {"clip": f"test/fixtures/audio/{clip}", "windows": rows.tolist()}
     scores["stereo"] = predict(stereo(), 16000)
+    for rate in RATES:
+        scores[f"speech at {rate} Hz"] = predict(speech_at(rate), rate)
 
     windows = {}
     for n_samples in LENGTHS:

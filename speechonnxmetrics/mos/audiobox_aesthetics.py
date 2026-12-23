@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import hann_resample
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 HF_REPO = "jenyasn/audiobox-aesthetics-onnx"
@@ -52,6 +53,7 @@ class AudioboxAesthetics(OnnxMetric):
     intrusive = False
     range = (1.0, 10.0)
     higher_is_better = True
+    resampler = staticmethod(hann_resample)  # as upstream resamples
 
     def __init__(self, **kwargs: object) -> None:
         entry = ModelEntry(

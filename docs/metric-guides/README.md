@@ -20,8 +20,10 @@ measures, its range and direction, when to use it, and the call in this library.
 | No-reference MOS | [UTMOST](utmost.md) | Quality MOS for emotional speech, with NonCommercial weights |
 | No-reference MOS | [NISQA](nisqa.md) | Overall quality and four dimensions, with NonCommercial weights |
 | No-reference MOS | [PLCMOS](plcmos.md) | Quality MOS for packet loss concealment |
+| MOS or distance | [SCOREQ](scoreq.md) | Quality with or without a clean reference, with NonCommercial weights |
 | No-reference aesthetics | [Audiobox-Aesthetics](audiobox-aesthetics.md) | Enjoyment, usefulness, complexity and production quality, not a MOS |
 | Intrusive | [STOI and ESTOI](stoi-estoi.md) | Intelligibility |
+| Intrusive | [ViSQOL](visqol.md) | Quality MOS against a reference, for speech and for audio |
 | Intrusive | [SI-SDR, SDR and SNR](si_sdr-sdr-snr.md) | Signal fidelity in dB |
 | Intrusive | [MCD](mcd.md) | Mel-cepstral distortion for TTS and voice conversion |
 | Intrusive | [Pitch](pitch.md) | Log-F0 RMSE and voiced/unvoiced error |

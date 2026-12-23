@@ -53,9 +53,8 @@ forbid commercial use. See [models.md](models.md).
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
 `utmos` and `nisqa`, and 2e-3 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
 with Microsoft's `plc_mos.py` to 1e-6. `test/test_audiobox_aesthetics.py` compares
-`audiobox_aesthetics` with Meta's package to 1e-4 at 16 kHz, and to 0.25 on speech at
-other rates. These tests download the models and carry the
-`models` mark.
+`audiobox_aesthetics` with Meta's package to 5e-5, at rates from 8 to 48 kHz. These tests download the models
+and carry the `models` mark.
 
 Papers:
 
@@ -76,9 +75,31 @@ Papers:
 - NISQA: Mittag, Naderi, Chehadi, Möller, *NISQA: A Deep CNN-Self-Attention Model for
   Multidimensional Speech Quality Prediction with Crowdsourced Datasets*, Interspeech 2021.
 
+## SCOREQ
+
+Guide: [scoreq](metric-guides/scoreq.md).
+
+Each metric downloads an ONNX file of 378 MB from Zenodo on the first call. The native
+rate is 16 kHz mono.
+
+| metric | range | ↑better | reference | output |
+|---|---|---|---|---|
+| `scoreq` | unbounded, MOS scale 1-5 | yes | none | MOS, natural speech |
+| `scoreq_synthetic` | unbounded, MOS scale 1-5 | yes | none | MOS, synthetic speech |
+| `scoreq_ref` | 0-2 | no | any clean speech | embedding distance, natural speech |
+| `scoreq_ref_synthetic` | 0-2 | no | any clean speech | embedding distance, synthetic speech |
+
+**Licence:** the SCOREQ weights are CC BY-NC 4.0 (NonCommercial). The code is MIT.
+
+**Parity:** `test/test_scoreq.py` compares the four metrics with `scoreq` 1.0.1 on clips
+at 8, 10, 16, 22.05, 44.1 and 48 kHz, to 1e-5. These tests carry the `models` mark.
+
+Paper: Ragano, Skoglund, Hines, *SCOREQ: Speech Quality Assessment with Contrastive
+Regression*, NeurIPS 2024.
+
 ## Intrusive (reference-based)
 
-Guides: [stoi + estoi](metric-guides/stoi-estoi.md) · [si_sdr + sdr + snr](metric-guides/si_sdr-sdr-snr.md) · [mcd](metric-guides/mcd.md) · [log_f0_rmse + vuv_error](metric-guides/pitch.md) · [lsd + msd + mel_l1](metric-guides/spectral.md).
+Guides: [stoi + estoi](metric-guides/stoi-estoi.md) · [visqol](metric-guides/visqol.md) · [si_sdr + sdr + snr](metric-guides/si_sdr-sdr-snr.md) · [mcd](metric-guides/mcd.md) · [log_f0_rmse + vuv_error](metric-guides/pitch.md) · [lsd + msd + mel_l1](metric-guides/spectral.md).
 
 Pure-numpy signal metrics that compare a degraded signal against a clean reference. No
 download is needed. Each requires `ref=` (`intrusive=True`). Calling without a reference
@@ -90,6 +111,8 @@ policy is shared in `speechonnxmetrics.intrusive._common`. Unscorable inputs rai
 |---|---|---|---|
 | `stoi` | 0-1 | yes | short-time objective intelligibility (analysis resampled to 10 kHz) |
 | `estoi` | -1 to 1, about 0 to 1 in practice | yes | extended STOI, correlation over spectral envelopes |
+| `visqol_speech` | 1-5 | yes | ViSQOL speech quality MOS (resampled to 16 kHz) |
+| `visqol_audio` | 1-5 | yes | ViSQOL audio quality MOS (resampled to 48 kHz) |
 | `si_sdr` | dB | yes | scale-invariant signal-to-distortion ratio |
 | `sdr` | dB | yes | signal-to-distortion ratio |
 | `snr` | dB | yes | signal-to-noise ratio |
@@ -101,7 +124,9 @@ policy is shared in `speechonnxmetrics.intrusive._common`. Unscorable inputs rai
 | `mel_l1` | unbounded | no | L1 distance on log-mel spectrograms |
 
 **Parity:** `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
-fixture of `pystoi` outputs, to 1e-4 and 3e-4.
+fixture of `pystoi` outputs, to 1e-4 and 3e-4. `test/test_visqol.py` compares the ViSQOL
+metrics with a committed fixture of `google/visqol` outputs, to 1e-8, and to 1e-4 for the
+lattice mapping of `visqol_speech`.
 
 Papers:
 
@@ -109,6 +134,9 @@ Papers:
   Weighted Noisy Speech*, IEEE TASLP 2011, and Jensen & Taal, *An Algorithm for
   Predicting the Intelligibility of Speech Masked by Modulated Noise Maskers*, IEEE/ACM
   TASLP 2016.
+- ViSQOL: Hines, Skoglund, Kokaram, Harte, *ViSQOL: an objective speech quality model*,
+  EURASIP JASMP 2015, and Chinen, Lim, Skoglund, Gureev, O'Gorman, Hines, *ViSQOL v3: An
+  Open Source Production Ready Objective Speech and Audio Metric*, QoMEX 2020.
 - SI-SDR: Le Roux et al., *SDR - Half-Baked or Well Done?*, ICASSP 2019.
 - MCD: Kubichek, *Mel-Cepstral Distance Measure for Objective Speech Quality
   Assessment*, IEEE PACRIM 1993.

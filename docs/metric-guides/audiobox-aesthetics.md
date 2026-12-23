@@ -1,7 +1,7 @@
 # Audiobox-Aesthetics
 <!-- agent-hint
 covers: what Audiobox-Aesthetics predicts, its range and direction, its windows, its licence, when to use it and its call
-source: speechonnxmetrics/mos/audiobox_aesthetics.py
+source: speechonnxmetrics/mos/audiobox_aesthetics.py, speechonnxmetrics/_dsp/resample.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/audiobox-aesthetics.md"
 see: stoi-estoi.md
@@ -56,13 +56,10 @@ three windows. The model holds most of it, and the peak depends on the machine: 
 
 ## Agreement with Meta's package
 
-For 16 kHz audio the scores agree with Meta's package to 2e-5. The check covers speech from
-30 ms to 25 s, stereo, noise and a low level.
-
-At other sample rates the scores differ by up to 0.23 on speech and 0.27 on white noise in
-the check, because the resamplers differ. Meta's package uses the default resampler of torchaudio, and
-this package uses its own sharper filter for all metrics. With the audio that
-torchaudio resamples as the input, the scores agree to 2e-5.
+The scores agree with Meta's package to 2e-5 at each sample rate of the check. The check
+covers speech from 30 ms to 25 s, stereo, noise and a low level at 16 kHz, and speech and
+noise at 8, 10, 22.05, 24, 44.1 and 48 kHz. The metric resamples as Meta's package does, with
+the default filter of torchaudio.
 
 ## When to use it
 
@@ -91,4 +88,4 @@ s.score("test/fixtures/audio/source.wav", ["audiobox_aesthetics"])
 ```
 
 ---
-[← PLCMOS](plcmos.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← SCOREQ](scoreq.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)

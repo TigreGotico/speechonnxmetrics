@@ -23,7 +23,7 @@ requires-python = ">=3.11"
 keywords = [
     "speech evaluation", "mos", "utmos", "utmost", "nisqa", "dnsmos", "sigmos", "plcmos",
     "packet loss concealment",
-    "stoi", "si-sdr", "mcd", "wer", "cer", "speaker similarity", "onnx",
+    "stoi", "visqol", "si-sdr", "mcd", "wer", "cer", "speaker similarity", "onnx",
     "dialect", "accent", "phone recognition",
 ]
 dependencies = [

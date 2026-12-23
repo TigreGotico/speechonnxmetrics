@@ -21,6 +21,9 @@ from speechonnxmetrics.lect_fidelity.identification import (
 
 BACKEND = ArabicAlignerBackend()
 TABLE = shipped_table("arbtok", "arabic_aligner")
+# The rows that the tests read, from the dataset TigreGotico/arabic-stem-lexicon (CC BY 4.0)
+# at the commit that arbtok pins: key, stem, count, count of the second stem.
+STEM_LEXICON = "قال\tقَال\t190185\t3\nكلام\tكَلَام\t14915\t88\nجميل\tجَمِيل\t392\t0\n"
 EGYPTIAN = set(TABLE.groups["Egyptian"])
 
 
@@ -248,8 +251,29 @@ def test_an_unknown_symbol_raises():
         LectIdentifier(table=TABLE).score_readings(_log_probs(["ɡ"] * 12), WORDS, readings)
 
 
-def test_arbtok_marks_the_sentence_once_and_each_lect_reads_it():
+@pytest.fixture
+def local_stem_lexicon(monkeypatch, tmp_path):
+    """arbtok reads ``STEM_LEXICON`` and does not download the dataset."""
     pytest.importorskip("arbtok")
+    from arbtok import diacritize, lexicon
+
+    from speechonnxmetrics.lect_fidelity import providers
+
+    def resolve_source(source, revision=None):
+        assert source == lexicon.DEFAULT_LEXICON, f"a test must run without the network, and arbtok opens {source}"
+        return path
+
+    path = tmp_path / "ar-stems.tsv"
+    path.write_text(STEM_LEXICON, encoding="utf-8")
+    monkeypatch.setattr(lexicon, "resolve_source", resolve_source)
+    monkeypatch.setattr(diacritize, "_BY_LECT", {})  # the diacritizers that hold a loaded lexicon
+    providers._vocalize.cache_clear()
+    yield
+    providers._vocalize.cache_clear()
+
+
+@pytest.mark.usefixtures("local_stem_lexicon")
+def test_arbtok_marks_the_sentence_once_and_each_lect_reads_it():
     from speechonnxmetrics.lect_fidelity.providers import ArbtokProvider
 
     words, readings = ArbtokProvider().readings("قال الرجل كلام جميل", ["ar", "ar-EG", "aeb-TN"])
@@ -295,8 +319,8 @@ def test_arabic_words(text, words):
     assert _arabic_words(text) == words
 
 
+@pytest.mark.usefixtures("local_stem_lexicon")
 def test_arbtok_splits_words_at_punctuation_and_reads_presentation_forms():
-    pytest.importorskip("arbtok")
     from speechonnxmetrics.lect_fidelity.providers import ArbtokProvider
 
     provider = ArbtokProvider()

@@ -93,6 +93,8 @@ def _wrap_intrusive(fn: AudioFn, *, higher_is_better: bool, range_: tuple[float,
 _INTRUSIVE_SPECS: list[tuple[str, AudioFn, bool, tuple[float, float] | None]] = [
     ("stoi", intrusive.stoi, True, (0.0, 1.0)),
     ("estoi", intrusive.estoi, True, (-1.0, 1.0)),
+    ("visqol_speech", intrusive.visqol_speech, True, (1.0, 5.0)),
+    ("visqol_audio", intrusive.visqol_audio, True, (1.0, 5.0)),
     ("si_sdr", intrusive.si_sdr, True, None),
     ("sdr", intrusive.sdr, True, None),
     ("snr", intrusive.snr, True, None),
@@ -155,6 +157,26 @@ for _name, _metric, _desc in _MOS_SPECS:
             range=_metric.range,
             higher_is_better=True,
             description=_desc,
+        )
+    )
+
+# SCOREQ: the reference forms are intrusive, and they download a model. NonCommercial weights.
+for _metric, _desc in [
+    (mos.SCOREQ(), "SCOREQ MOS, natural speech"),
+    (mos.SCOREQSynthetic(), "SCOREQ MOS, synthetic speech"),
+    (mos.SCOREQRef(), "SCOREQ distance to clean speech, natural"),
+    (mos.SCOREQRefSynthetic(), "SCOREQ distance to clean speech, synthetic"),
+]:
+    register(
+        RegistryEntry(
+            name=_metric.name,
+            kind="audio",
+            intrusive=_metric.intrusive,
+            requires_download=True,
+            fn=_metric,
+            range=_metric.range,
+            higher_is_better=_metric.higher_is_better,
+            description=f"{_desc}; NonCommercial weights",
         )
     )
 

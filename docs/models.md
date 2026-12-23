@@ -1,25 +1,27 @@
 # Models and licences
 <!-- agent-hint
-covers: each ONNX model the package downloads, its Hugging Face repo, pinned revision, licence and post-processing
+covers: each ONNX model the package downloads, where it comes from, its pin, licence and post-processing
 source: speechonnxmetrics/mos/, speechonnxmetrics/lect_fidelity/backends.py, conversion/
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "docs/models.md"
 see: metric-guides/README.md
 -->
 
-This page lists each ONNX model that the package downloads, and its licence. A model lives in its own
-Hugging Face repo under the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner
-(`TigreGotico`) and Audiobox-Aesthetics (`jenyasn`, a third party), and is fetched on first use into
-`$XDG_DATA_HOME/speechonnxmetrics/hf`. PLCMOS comes from a URL of its upstream repository, into
-`$XDG_DATA_HOME/speechonnxmetrics/url`. Constructing a metric downloads nothing. The
-session, and therefore the download, is created lazily on the first call.
+This page lists each ONNX model that the package downloads, and its licence. PLCMOS comes from a
+URL of its upstream repository and the SCOREQ files come from Zenodo. These go into
+`$XDG_DATA_HOME/speechonnxmetrics/url`. Each other model lives in its own Hugging Face repo under
+the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner (`TigreGotico`) and
+Audiobox-Aesthetics (`jenyasn`, a third party), and goes into
+`$XDG_DATA_HOME/speechonnxmetrics/hf`. The package fetches a model on first use. Constructing a
+metric downloads nothing. The session, and therefore the download, is created lazily on the first
+call.
 
 Every `ModelEntry` is pinned to an immutable commit SHA (`revision=`), not a branch, or to
 the SHA-256 of the file at its URL (`sha256=`), so an upstream update can never silently
 change scores already in use.
 Bumping a pin is a deliberate, reviewed code change in its own commit. Each `OnnxMetric`
 instance exposes its exact provenance through the `.model_info` property (`repo_id`,
-`filename`, `revision`, or `url`, `sha256`), so downstream evaluators can record which judge weights
+`filename` and `revision`, or `url` and `sha256`), so downstream evaluators can record which judge weights
 produced each score.
 
 ## Licence at a glance
@@ -32,11 +34,12 @@ Licences differ per model, so check this before selecting metrics.
 | **CC BY 4.0** | `audiobox_aesthetics` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
+| **CC BY-NC 4.0, NonCommercial** | `scoreq`, `scoreq_synthetic`, `scoreq_ref`, `scoreq_ref_synthetic` | **Commercial use is forbidden.** Attribution is required. Only the SCOREQ *weights* are NC. Its code is MIT. |
 | **Apache-2.0** | `lect_fidelity` with `wav2vec2_espeak` | Commercial use permitted. |
 | **GPL-3.0** | `lect_fidelity` with `allosaurus`, the default backend | Commercial use permitted. Distribution of the weights, or of a work that includes them, carries the GPL obligations. |
 
-The package itself is Apache-2.0. Only NISQA, UTMOST and the Arabic phone aligner carry
-NonCommercial terms. The
+The package itself is Apache-2.0. Only NISQA, UTMOST, SCOREQ and the Arabic phone
+aligner carry NonCommercial terms. The
 collection "speechonnxmetrics models" of the `TigreGotico` Hugging Face org groups the
 models. This package makes no choice for you. It exposes the
 metric and states the terms, and selecting it is the downstream user's call.
@@ -118,6 +121,20 @@ the weights that Meta published, and the scores agree with Meta's package
 ([measured agreement](metric-guides/audiobox-aesthetics.md#agreement-with-metas-package)). The file has the
 SHA-256 `ff86086d28f9a3a259c4cd26c39f0b069e20582ba5e8c4e072de0a8e54e7a3cf`.
 
+## SCOREQ
+
+The authors publish these files in [Zenodo record 15739280](https://zenodo.org/records/15739280),
+with **weights CC BY-NC 4.0 (NonCommercial)**. The code of
+[`alessandroragano/scoreq`](https://github.com/alessandroragano/scoreq) is MIT. Each file
+is 378 MB, 1.5 GB for the four. The input is 16 kHz mono.
+
+| metric | file | pinned SHA-256 | output |
+|---|---|---|---|
+| `scoreq` | [`adapt_nr_telephone.onnx`](https://zenodo.org/records/15739280/files/adapt_nr_telephone.onnx) | `d493ba8acfe37d0aa0acceb85a41f22405fc4b9a5101359a6363d919307300b4` | MOS |
+| `scoreq_synthetic` | [`adapt_nr_synthetic.onnx`](https://zenodo.org/records/15739280/files/adapt_nr_synthetic.onnx) | `4be95ad8e3bd9091dcf3bfbbfa747216e53db8db44b1caade5125c99383c02e0` | MOS |
+| `scoreq_ref` | [`fixed_nmr_telephone.onnx`](https://zenodo.org/records/15739280/files/fixed_nmr_telephone.onnx) | `899c9959bf48b38d99fdd5227b31182ca9d8253b14b61edd2725eca779a55b49` | 768-value embedding |
+| `scoreq_ref_synthetic` | [`fixed_nmr_synthetic.onnx`](https://zenodo.org/records/15739280/files/fixed_nmr_synthetic.onnx) | `39cb2151cfda6212550361da4a6739f17b7dc01e03576345b97483617611ea90` | 768-value embedding |
+
 ## Phone recognisers for lect fidelity
 
 `speechonnxmetrics.lect_fidelity` reads realised phones with one of three CTC phone
@@ -165,6 +182,20 @@ UTMOSv2 is not offered, for a technical reason rather than a licensing one: its 
 score is an average over five folds times five random 3 s crops, so any single-fold
 single-crop export would be a different estimator rather than an approximation of the
 published numbers.
+
+## Model files inside the package
+
+ViSQOL needs no ONNX graph and no download. Its two model files are in
+`speechonnxmetrics/data/`, with the content that
+[`google/visqol`](https://github.com/google/visqol) has at commit
+`a1598b143e73441b19d7ca054f55cd8f920565bf`. Their licence is Apache-2.0, and
+`visqol_NOTICE.txt` and `visqol_LICENSE.txt` in the same folder hold the attribution and the
+full licence text.
+
+| metric | file | size | content |
+|---|---|---|---|
+| `visqol_speech` | `visqol_speech_lattice.npz` | 564 KB | TensorFlow Lattice ensemble |
+| `visqol_audio` | `visqol_audio_svr.txt.gz` | 52 KB | libsvm support vector regression |
 
 ## Reproducing the UTMOS export
 
