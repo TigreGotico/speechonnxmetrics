@@ -123,6 +123,15 @@ def test_an_example_cannot_use_the_network(url: str) -> None:
     assert "example.org" in run.stderr
 
 
+@pytest.mark.xfail(strict=True, reason="the pattern accepts any ref")
+def test_an_example_cannot_read_another_ref() -> None:
+    url = "https://raw.githubusercontent.com/TigreGotico/speechonnxmetrics/deadbeef/README.md"
+    code = f"from test_docs import go_offline; go_offline(); import urllib.request; urllib.request.urlopen({url!r})"
+    run = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "test", capture_output=True, text=True)
+    assert run.returncode == 1, "the working tree was served for the ref deadbeef"
+    assert "names the ref 'deadbeef'" in run.stderr
+
+
 @pytest.mark.parametrize("path", PAGES, ids=page_id)
 def test_links(path: Path) -> None:
     text = re.sub(r"```.*?```|<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.S)
