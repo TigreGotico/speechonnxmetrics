@@ -192,3 +192,27 @@ def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> Non
     runpy.run_path(str(ROOT / "examples" / "tutorials" / "06_voice_conversion.py"))
     row = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("chatterbox"))
     assert float(row.split()[-2]) == pytest.approx(expected, abs=0.01)
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/speechonnxmetrics#66")
+def test_tutorial_06_measures_every_mcd_at_one_rate(monkeypatch) -> None:
+    import speechonnxmetrics as s
+    from speechonnxmetrics import speaker
+    from speechonnxmetrics.intrusive import cepstral
+
+    rates = []
+    score, mel_cepstra = s.score, cepstral._mel_cepstra
+
+    def record_rate(audio, sr, *args):
+        rates.append(sr)
+        return mel_cepstra(audio, sr, *args)
+
+    # Constants replace the two metrics that download a model.
+    monkeypatch.setattr(speaker, "speaker_similarity", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        s, "score", lambda audio, metrics, **kw: {"utmos": 0.0} if metrics == ["utmos"] else score(audio, metrics, **kw)
+    )
+    monkeypatch.setattr(cepstral, "_mel_cepstra", record_rate)
+    runpy.run_path(str(ROOT / "examples" / "tutorials" / "06_voice_conversion.py"))
+    assert len(rates) == 4  # source and conversion, for two systems
+    assert len(set(rates)) == 1, rates

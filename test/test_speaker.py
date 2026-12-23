@@ -5,6 +5,7 @@ import sys
 import numpy as np
 import pytest
 
+import speechonnxmetrics
 from speechonnxmetrics.speaker import (
     SpeakerSimilarity,
     eer,
@@ -178,6 +179,16 @@ def test_missing_speakeronnx_raises_actionable_import_error(monkeypatch):
 
     with pytest.raises(ImportError, match=r"pip install speechonnxmetrics\[speaker\]"):
         from speechonnxmetrics.speaker import SpeakerSimilarity  # noqa: F401
+
+
+@pytest.mark.xfail(strict=True, reason="TigreGotico/speechonnxmetrics#67")
+def test_import_error_test_restores_the_speaker_module():
+    before = speechonnxmetrics.speaker
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        test_missing_speakeronnx_raises_actionable_import_error(monkeypatch)
+    after = speechonnxmetrics.speaker
+    speechonnxmetrics.speaker = before
+    assert after is sys.modules["speechonnxmetrics.speaker"]
 
 
 def test_verification_metrics_import_without_speakeronnx():
