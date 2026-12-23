@@ -78,6 +78,7 @@ def fbank(
     waveform: np.ndarray, sample_rate: float, win_length: int, hop_length: int,
     num_mel_bins: int, dither: float = 0.0, *, window: str = "hamming",
     low_freq: float = _LOW_FREQ, high_freq: float = 0.0, floor: float = _EPS32,
+    floor_zeros_only: bool = False,
 ) -> np.ndarray:
     """Log-mel filterbank ``[frames, num_mel_bins]`` matching ``kaldi.fbank``.
 
@@ -85,7 +86,9 @@ def fbank(
     converts). Frames are snipped to those that fit entirely, per ``snip_edges=True``.
     ``window`` is ``"hamming"`` (the default of this function) or ``"povey"`` (the Kaldi
     default); ``low_freq``/``high_freq`` bound the mel banks as in :func:`mel_banks`.
-    ``floor`` is the smallest energy before the log, float32 epsilon as in Kaldi.
+    ``floor`` is the smallest energy before the log, float32 epsilon as in Kaldi. With
+    ``floor_zeros_only``, ``floor`` replaces an energy of exactly zero, and a smaller non-zero
+    energy stays.
     """
     x = np.asarray(waveform, dtype=np.float64).reshape(-1)
     padded_window = 1
@@ -112,7 +115,9 @@ def fbank(
     banks = np.pad(
         mel_banks(num_mel_bins, padded_window, sample_rate, low_freq, high_freq), ((0, 0), (0, 1))
     )
-    return np.log(np.maximum(power @ banks.T, floor)).astype(np.float32)
+    energy = power @ banks.T
+    energy = np.where(energy == 0, floor, energy) if floor_zeros_only else np.maximum(energy, floor)
+    return np.log(energy).astype(np.float32)
 
 
 def deltas(features: np.ndarray, win_length: int = 5) -> np.ndarray:

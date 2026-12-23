@@ -8,8 +8,8 @@ Test data, all public:
   graphs with the recognisers' input and output shapes, written by
   ``fixtures/generate_tiny_backends.py``; they exercise each backend's whole path
   without the real models;
-* ``fixtures/allosaurus_features_reference.npz`` holds Allosaurus's own MFCC frontend
-  on one clip, written by ``fixtures/generate_allosaurus_features.py``;
+* ``fixtures/allosaurus_features_reference.npz`` holds Allosaurus's own audio and MFCC frontend
+  on one clip, written by ``fixtures/generate_allosaurus_reference.py``;
 * ``fixtures/backend_units.json`` is the golden IPA of every output unit of both
   recognisers;
 * the twelve clips in ``fixtures/audio/lect`` are synthesised by
@@ -31,7 +31,7 @@ import numpy as np
 import pytest
 
 from speechonnxmetrics._dsp.audio import load_audio
-from speechonnxmetrics._dsp.resample import kaiser_resample
+from speechonnxmetrics._dsp.resample import kaiser_resample, resampy_resample
 from speechonnxmetrics.lect_fidelity import (
     SITE_CLASSES,
     AllosaurusBackend,
@@ -511,13 +511,6 @@ def test_ctc_greedy_merges_repeats_and_drops_blanks():
     assert ctc_greedy(logits) == [2, 2, 3, 1]
 
 
-def test_allosaurus_features_match_allosaurus():
-    ref = np.load(FIXTURES / "allosaurus_features_reference.npz")
-    feats = allosaurus_features(ref["pcm"].astype(np.float32) / 32768.0)
-    assert feats.shape == ref["feats"].shape
-    assert np.abs(feats - ref["feats"]).max() < 1e-3
-
-
 def _tiny_weights(name):
     rng = np.random.default_rng(20261009)
     if name == "allosaurus":
@@ -529,7 +522,7 @@ def test_allosaurus_backend_path_on_a_tiny_graph():
     backend = AllosaurusBackend(model=str(FIXTURES / "tiny_allosaurus.onnx"))
     clip = str(CLIPS / "pt-PT_0.wav")
     x, sr = load_audio(clip)
-    feats = allosaurus_features(to_pcm16(kaiser_resample(x, sr, 8000)))
+    feats = allosaurus_features(resampy_resample(to_pcm16(x), sr, 8000))
     units = ctc_greedy((feats @ _tiny_weights("allosaurus"))[None])
     assert units and backend.raw(clip) == [AllosaurusBackend.symbols[u] for u in units]
     want = segment("".join(AllosaurusBackend.table.get(AllosaurusBackend.symbols[u], "") + " " for u in units))
@@ -635,8 +628,8 @@ def _levenshtein(a, b) -> int:
 
 @pytest.mark.models
 def test_allosaurus_onnx_matches_allosaurus_through_the_default_path():
-    # the reference phones are Allosaurus's own on each clip resampled to 8 kHz by this
-    # package and stored as 16-bit PCM; the backend is called the way users call it
+    # the reference phones are Allosaurus's own on each clip, with its own reader and
+    # resample; the backend is called the way users call it
     reference = json.loads((FIXTURES / "allosaurus_reference.json").read_text())
     backend = _allosaurus()
     errors = total = 0

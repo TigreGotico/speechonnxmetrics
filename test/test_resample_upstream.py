@@ -10,25 +10,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from speechonnxmetrics._dsp.resample import oct_resample
 from speechonnxmetrics.intrusive.stoi import estoi, stoi
 from speechonnxmetrics.lect_fidelity.backends import AllosaurusBackend, allosaurus_features
 
 FIXTURES = Path(__file__).parent / "fixtures"
-XFAIL = pytest.mark.xfail(strict=True, reason="differs from the upstream code")
 RATES = [8000, 16000, 22050, 44100, 48000]
 
 
-@XFAIL
 @pytest.mark.parametrize("rate", RATES)
 def test_stoi_gets_the_audio_of_pystoi(rate) -> None:
     data = np.load(FIXTURES / "stoi_resample_reference.npz")
-    from speechonnxmetrics._dsp.resample import oct_resample
-
     audio = oct_resample(data[f"clean_{rate}"].astype(np.float32) / 32768.0, rate, 10000)
     np.testing.assert_allclose(audio, data[f"clean10_{rate}"], rtol=0, atol=1e-6)
 
 
-@XFAIL
 @pytest.mark.parametrize("rate", RATES)
 def test_stoi_and_estoi_match_pystoi_at_other_rates(rate) -> None:
     data = np.load(FIXTURES / "stoi_resample_reference.npz")
@@ -37,7 +33,6 @@ def test_stoi_and_estoi_match_pystoi_at_other_rates(rate) -> None:
     np.testing.assert_allclose(got, data[f"scores_{rate}"], rtol=0, atol=1e-5)
 
 
-@XFAIL
 def test_allosaurus_gets_the_audio_of_allosaurus() -> None:
     ref = np.load(FIXTURES / "allosaurus_features_reference.npz")
     audio, sr = AllosaurusBackend()._load(ref["pcm"].astype(np.float32) / 32768.0, int(ref["rate"]))

@@ -58,6 +58,10 @@ with Microsoft's `plc_mos.py` to 1e-4. `test/test_utmos_resample.py` compares `u
 5e-5, at rates from 8 to 48 kHz. These tests download the models and carry the `models`
 mark.
 
+`plcmos`, `visqol_speech`, `visqol_audio` and the `wav2vec2_espeak` recogniser have a
+reference that takes one rate only. This package resamples a clip at another rate, so no
+reference value exists for it.
+
 ### DNSMOS and SIGMOS: the reference and older values
 
 The reference of `dnsmos` and `dnsmos_p808` is `dnsmos_local.py` of microsoft/DNS-Challenge
@@ -164,7 +168,8 @@ policy is shared in `speechonnxmetrics.intrusive._common`. Unscorable inputs rai
 | `msd` | dB | no | mel-spectral distortion |
 | `mel_l1` | unbounded | no | L1 distance on log-mel spectrograms |
 
-**Parity:** `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
+**Parity:** `test/test_resample_upstream.py` compares `stoi` and `estoi` with `pystoi` at 8,
+16, 22.05, 44.1 and 48 kHz. `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
 fixture of `pystoi` outputs, to 1e-4 and 3e-4. `test/test_visqol.py` compares the ViSQOL
 metrics with a committed fixture of `google/visqol` outputs, to 1e-8, and to 1e-4 for the
 lattice mapping of `visqol_speech`.

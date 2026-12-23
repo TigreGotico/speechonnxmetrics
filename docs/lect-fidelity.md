@@ -105,6 +105,10 @@ clip gives no posterior, because a clip of a few seconds holds too few sites.
 
 ## Results on real speech
 
+The `allosaurus` figures below and the shipped calibration come from the audio of an older
+release, which resamples in another way; see [Models](models.md) for the size of the
+difference in the phones.
+
 The calibration and the main measurement use one corpus that holds both lects, so the
 corpus cannot be what separates them. The corpus is the CLUL corpus "Spoken
 Portuguese: Geographical and Social Varieties": sentence clips of interviews recorded
