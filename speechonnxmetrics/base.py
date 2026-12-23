@@ -108,13 +108,13 @@ class ModelEntry:
     #: native sample rate the model expects; input is resampled to this.
     #: ``None`` means the model is rate-adaptive and audio is passed through untouched.
     sample_rate: int | None = 16000
-    #: the preset that brings audio to ``sample_rate``, as the reference implementation does
-    resampler: Resampler = kaiser_resample
     description: str = ""
     #: model-specific extra fields (frontend params, output layout, …).
     extra: dict[str, Any] = field(default_factory=dict)
     url: str = ""
     sha256: str | None = None
+    #: the preset that brings audio to ``sample_rate``, as the reference implementation does
+    resampler: Resampler = kaiser_resample
 
 
 class OnnxMetric(abc.ABC):

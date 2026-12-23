@@ -52,7 +52,7 @@ forbid commercial use. See [models.md](models.md).
 **Parity:** `test/test_mos.py` compares each predictor with its reference
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
 `utmos` and `nisqa`, and 2e-3 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
-with Microsoft's `plc_mos.py` to 1e-6. `test/test_utmos_resample.py` compares `utmos` and
+with Microsoft's `plc_mos.py` to 1e-4. `test/test_utmos_resample.py` compares `utmos` and
 `utmost` with their torch models on clips at 8, 22.05 and 48 kHz to 1e-4.
 `test/test_audiobox_aesthetics.py` compares `audiobox_aesthetics` with Meta's package to
 5e-5, at rates from 8 to 48 kHz. These tests download the models and carry the `models`
