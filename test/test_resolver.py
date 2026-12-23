@@ -54,10 +54,7 @@ def _files(folder) -> list[str]:
     return [name for _, _, names in os.walk(folder) for name in names]
 
 
-@pytest.mark.parametrize("fault", [
-    "short", "reset", "stall",
-    pytest.param("empty", marks=pytest.mark.xfail(strict=True, reason="no size to compare with")),
-])
+@pytest.mark.parametrize("fault", ["short", "reset", "stall", "empty"])
 def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, server, fault):
     monkeypatch.setattr(resolver, "TIMEOUT", 1)
     server.fault = fault
@@ -79,7 +76,6 @@ def test_a_complete_download_is_fetched_once(tmp_path, server):
     assert len(server.requests) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="an empty file passes for a cached model")
 def test_an_empty_cached_file_is_downloaded_again(tmp_path, server):
     path = download_url(server.url, str(tmp_path))
     open(path, "wb").close()  # what a cut connection left when the response went straight to the path
