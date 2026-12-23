@@ -180,8 +180,12 @@ ways:
 
 The package keeps only the providers that `onnxruntime.get_available_providers()`
 lists. When the list does not hold `CPUExecutionProvider`, the package adds it at
-the end. A provider that is not
-available does not raise an error.
+the end.
+
+A provider that is not available, for example a misspelled name, does not raise an
+error. The package drops it and gives a `RuntimeWarning` when it builds the session.
+The warning names the dropped provider and the available providers. This applies to
+`providers=` and to `SPEECHONNXMETRICS_PROVIDERS`.
 
 ---
 [← Choosing metrics](choosing.md) · [Home](index.md) · [CLI →](cli.md)
