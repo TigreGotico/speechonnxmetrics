@@ -52,11 +52,15 @@ forbid commercial use. See [models.md](models.md).
 **Parity:** `test/test_mos.py` compares each predictor with its reference
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
 `utmos` and `nisqa`, and 5e-4 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
-with Microsoft's `plc_mos.py` to 1e-6. `test/test_utmos_resample.py` compares `utmos` and
+with Microsoft's `plc_mos.py` to 1e-4. `test/test_utmos_resample.py` compares `utmos` and
 `utmost` with their torch models on clips at 8, 22.05 and 48 kHz to 1e-4.
 `test/test_audiobox_aesthetics.py` compares `audiobox_aesthetics` with Meta's package to
 5e-5, at rates from 8 to 48 kHz. These tests download the models and carry the `models`
 mark.
+
+`plcmos`, `visqol_speech`, `visqol_audio` and the `wav2vec2_espeak` recogniser have a
+reference that takes one rate only. This package resamples a clip at another rate, so no
+reference value exists for it.
 
 ### DNSMOS and SIGMOS: the reference and older values
 
@@ -168,7 +172,8 @@ policy is shared in `speechonnxmetrics.intrusive._common`. Unscorable inputs rai
 | `msd` | dB | no | mel-spectral distortion |
 | `mel_l1` | unbounded | no | L1 distance on log-mel spectrograms |
 
-**Parity:** `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
+**Parity:** `test/test_resample_upstream.py` compares `stoi` and `estoi` with `pystoi` at 8,
+16, 22.05, 44.1 and 48 kHz. `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
 fixture of `pystoi` outputs, to 1e-4 and 3e-4. `test/test_visqol.py` compares the ViSQOL
 metrics with a committed fixture of `google/visqol` outputs, to 1e-8, and to 1e-4 for the
 lattice mapping of `visqol_speech`.

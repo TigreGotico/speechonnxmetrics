@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import oct_resample
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.intrusive._common import AudioLike, IntrusiveMetricError, check_finite_nonzero, load_pair
 
@@ -120,7 +121,7 @@ def _segments(x: np.ndarray, n_seg: int) -> np.ndarray:
 
 
 def _band_matrices(deg: AudioLike, sr: int, ref: AudioLike, ref_sr: int | None) -> tuple[np.ndarray, np.ndarray]:
-    deg_a, ref_a, _ = load_pair(deg, sr, ref, ref_sr, target_sr=_FS)
+    deg_a, ref_a, _ = load_pair(deg, sr, ref, ref_sr, target_sr=_FS, resampler=oct_resample)
     check_finite_nonzero(ref_a, deg_a)
     ref_sil, deg_sil = _remove_silent_frames(ref_a, deg_a)
     if ref_sil.size < _N_FRAME or deg_sil.size < _N_FRAME:
