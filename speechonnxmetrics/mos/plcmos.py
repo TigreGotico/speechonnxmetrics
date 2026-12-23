@@ -6,7 +6,7 @@ algorithms", Interspeech 2023 (arXiv:2305.15127). The weights and the reference 
 ``PLCMOS/plc_mos.py``, are Microsoft's, in ``microsoft/PLC-Challenge`` under the MIT licence.
 
 Each published model is one version, and the scores of two versions are not comparable.
-``v0``, ``v1_intrusive`` also take a reference signal. A v2 model also takes a "rater embedding":
+``v0`` and ``v1_intrusive`` also take a reference signal. A v2 model also takes a "rater embedding":
 the reference draws 15 random embeddings from NumPy's generator seeded with 23 and returns the
 mean of the 15 scores.
 
@@ -38,6 +38,8 @@ class _Model(NamedTuple):
     intrusive: bool
     rater_embed: bool
     description: str
+    #: the limit that ``plc_mos.py`` sets; ``None``: it sets none
+    max_frames: int | None = None
 
 
 MODELS = {
@@ -52,6 +54,8 @@ MODELS = {
     "v1_intrusive": _Model(
         "plcmos_v1_intrusive.onnx", "748d2c08694d46aff31668c00c5182b0338d5441edafb1092cb8ecdfd71d286e",
         True, False, "PLCMOS v1 packet loss concealment MOS with a reference",
+        # the graph reads the first 768 frames; upstream's assertion takes the wrong length
+        max_frames=768,
     ),
     "v2_val": _Model(
         "plcmos_v2_val.onnx", "f8c39410fac44789dc0a197cf807b19ec87eb16e45aa2abeaaad4138a26564f1",
@@ -95,9 +99,11 @@ class PLCMOS(OnnxMetric):
     The metric is named ``plcmos``, or ``plcmos_<version>`` when ``version`` is given. ``v0``
     and ``v1_intrusive`` need ``ref=``, which need not have the length of the clip.
 
-    The whole clip is scored in one pass, without windows or a length limit. A v2 version
-    raises ``ValueError`` for audio shorter than 1281 samples at 16 kHz, and each version for
-    empty audio.
+    The whole clip is scored in one pass, without windows. ``v1_intrusive`` raises ``ValueError``
+    for a clip or a reference above 768 frames (196352 samples at 16 kHz, 12.272 s); the other
+    versions have no upper limit. A v2 version raises ``ValueError`` for audio shorter than 1281
+    samples at 16 kHz, and each version for empty audio. The versions with a reference score
+    digital silence, and the others refuse it.
     """
 
     range = (1.0, 5.0)
@@ -110,6 +116,7 @@ class PLCMOS(OnnxMetric):
         self.name = f"plcmos_{version}" if version else "plcmos"
         self.intrusive = model.intrusive
         self._rater_embed = model.rater_embed
+        self._max_frames = model.max_frames
         entry = ModelEntry(
             alias=self.name,
             url=URL + model.filename,
@@ -137,6 +144,10 @@ class PLCMOS(OnnxMetric):
         minimum = MIN_SAMPLES if self._rater_embed else 1
         if audio.size < minimum:
             raise ValueError(f"{self.name} needs at least {minimum} samples at 16 kHz, got {audio.size}")
+        if self._max_frames is not None and audio.size > (most := (self._max_frames - 1) * HOP):
+            raise ValueError(
+                f"{self.name} takes at most {most} samples at 16 kHz ({most / SR:.3f} s), got {audio.size}"
+            )
         feed = {"degraded_audio": features(audio)[np.newaxis, np.newaxis]}
         if self._rater_embed:
             embeds = np.random.RandomState(EMBED_SEED).normal(size=(EMBED_ROUNDS, 64))

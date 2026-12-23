@@ -3,7 +3,9 @@
 
 The oracle is the unmodified code and checkpoints of ``gabrielmittag/NISQA`` at commit
 ``fe84f0f252abec382b24367d5b22498a7ce34dbb``. The fixture holds the score of each clip for each
-of the three checkpoints, and the package versions of the run.
+of the three checkpoints, and the package versions of the run. It also holds the scores of
+:func:`long_clip`, 70 s, which upstream refuses with the ``ms_max_segments`` of its checkpoints;
+for it, the script raises that setting.
 
 Usage, in an environment with ``torch``, ``librosa``, ``pandas``, ``scipy``, ``matplotlib``,
 ``PyYAML``, ``tqdm`` and ``soundfile``::
@@ -15,6 +17,7 @@ import hashlib
 import json
 import platform
 import sys
+import tempfile
 from importlib.metadata import version
 from pathlib import Path
 
@@ -34,34 +37,55 @@ CLIPS = [
 ]
 
 
+def long_clip():
+    """The 16 kHz clips of ``CLIPS``, one after the other and repeated, cut to 70 s."""
+    import numpy as np
+    import soundfile as sf
+
+    parts = []
+    for clip in CLIPS:
+        audio, sr = sf.read(HERE / "audio" / clip, dtype="float32")
+        assert audio.ndim == 1, clip
+        if sr == 16000:
+            parts.append(audio)
+    x = np.concatenate(parts)
+    return np.tile(x, -(-70 * 16000 // x.size))[: 70 * 16000]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--upstream", required=True, type=Path)
     args = ap.parse_args()
 
     sys.path.insert(0, str(args.upstream))
+    import soundfile as sf
     from nisqa.NISQA_model import nisqaModel
 
-    scores = {}
-    for name, (filename, want) in CHECKPOINTS.items():
-        path = args.upstream / "weights" / filename
-        if hashlib.sha256(path.read_bytes()).hexdigest() != want:
-            raise SystemExit(f"{path} is not the pinned checkpoint")
-        scores[name] = {}
-        for clip in CLIPS:
-            frame = nisqaModel({
-                "mode": "predict_file", "pretrained_model": str(path), "deg": str(HERE / "audio" / clip),
-                "output_dir": None, "ms_channel": None, "tr_bs_val": 1, "tr_num_workers": 0,
-                "tr_parallel": False,
-            }).predict()
-            columns = [c for c in frame.columns if c.endswith("_pred")]
-            scores[name][f"test/fixtures/audio/{clip}"] = {c[: -len("_pred")]: float(frame[c].iloc[0]) for c in columns}
+    def predict(checkpoint, wav, **settings):
+        frame = nisqaModel({
+            "mode": "predict_file", "pretrained_model": str(checkpoint), "deg": str(wav),
+            "output_dir": None, "ms_channel": None, "tr_bs_val": 1, "tr_num_workers": 0,
+            "tr_parallel": False, **settings,
+        }).predict()
+        return {c[: -len("_pred")]: float(frame[c].iloc[0]) for c in frame.columns if c.endswith("_pred")}
+
+    scores, long_scores = {}, {}
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "long.wav"
+        sf.write(wav, long_clip(), 16000, subtype="FLOAT")
+        for name, (filename, want) in CHECKPOINTS.items():
+            path = args.upstream / "weights" / filename
+            if hashlib.sha256(path.read_bytes()).hexdigest() != want:
+                raise SystemExit(f"{path} is not the pinned checkpoint")
+            scores[name] = {f"test/fixtures/audio/{c}": predict(path, HERE / "audio" / c) for c in CLIPS}
+            long_scores[name] = predict(path, wav, ms_max_segments=20000)
     fixture = {
         "versions": {
             "python": platform.python_version(),
             **{p: version(p) for p in ("torch", "librosa", "numpy")},
         },
         "scores": scores,
+        "long_clip": long_scores,
     }
     (HERE / "nisqa_versions_fixture.json").write_text(json.dumps(fixture, indent=2) + "\n")
     print(json.dumps(fixture, indent=2))

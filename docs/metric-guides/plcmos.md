@@ -44,8 +44,13 @@ The range is 1 to 5, and higher is better. `plcmos` returns a float. The native 
 
 - A v2 model needs 7 frames. Audio shorter than 1281 samples at 16 kHz (80 ms) raises
   `ValueError`. The reference script also fails on such audio.
-- The model scores the whole clip in one pass, with no windows and no length limit, as
-  the reference does. Memory grows with the length. On a CPU, a process that scored a
+- The model scores the whole clip in one pass, with no windows. `plc_mos.py` sets a limit of
+  768 frames for the v1 model with a reference and none for v0, v1 without a reference and v2.
+  Its check never fires, and the v1 graph reads only the first 768 frames. So
+  `plcmos_v1_intrusive` raises `ValueError` for a clip or a reference above 196352 samples at
+  16 kHz (12.272 s).
+- The versions with a reference score digital silence, and the others refuse it.
+- Memory grows with the length. On a CPU, a process that scored a
   60 s clip reached about 0.5 GB, and one that scored a 300 s clip reached about 1.3 GB.
 
 ## When to use it

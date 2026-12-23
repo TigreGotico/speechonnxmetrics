@@ -172,6 +172,32 @@ def test_the_shortest_clip_of_a_version(version: str, minimum: int) -> None:
         metric(np.full(minimum - 1, 0.1, dtype=np.float32), 16000)
 
 
+@pytest.mark.parametrize("long_one", ["clip", "reference"])
+def test_v1_intrusive_refuses_more_than_768_frames(long_one: str) -> None:
+    metric, session = stubbed("v1_intrusive")
+    fits, too_long = np.full(196352, 0.1, dtype=np.float32), np.full(196353, 0.1, dtype=np.float32)
+    metric(fits, 16000, ref=fits)
+    assert session.feeds[0]["degraded_audio"].shape == (1, 1, 768, 257)
+    deg, ref = (too_long, fits) if long_one == "clip" else (fits, too_long)
+    with pytest.raises(ValueError, match="at most 196352 samples at 16 kHz \\(12.272 s\\)"):
+        metric(deg, 16000, ref=ref)
+    assert len(session.feeds) == 1
+
+
+@pytest.mark.parametrize("version", ["v0", "v1", "v2_val", "v2"])
+def test_the_other_versions_take_more_than_768_frames(version: str) -> None:
+    metric, session = stubbed(version)
+    long = np.full(196353, 0.1, dtype=np.float32)
+    metric(long, 16000, ref=long)
+    assert session.feeds[0]["degraded_audio"].shape == (1, 1, 769, 257)
+
+
+@pytest.mark.parametrize("version", ["v0", "v1_intrusive"])
+def test_a_version_with_a_reference_scores_digital_silence(version: str) -> None:
+    metric, session = stubbed(version)
+    assert metric(np.zeros(16000, dtype=np.float32), 16000, ref=signal()) == 1.0
+
+
 def test_digital_silence_has_the_features_of_the_reference_script() -> None:
     # logpow_dns fills -80 dB when each bin is zero, and stft_transform divides by 20
     np.testing.assert_array_equal(features(np.zeros(16000)), np.float32(-8 * np.log(10) / 20))

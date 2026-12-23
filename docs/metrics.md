@@ -59,12 +59,23 @@ versions are not comparable.** Report the name with each score, and compare syst
 
 By default, `plc_mos.py` adds the v1 score without a reference to the v1 score with one and
 halves the sum, and it halves the v0 score. `plcmos_v1_intrusive` and `plcmos_v0` give the
-score of the model alone, as `run(..., combined=False)` does.
+score of the model alone, as `run(..., combined=False)` does. The versions with a reference
+score digital silence, and the others refuse it.
+
+Upstream's default setting, `ms_max_segments`, refuses a clip above about 52 s for `nisqa_dim`
+and `nisqa_mos_only` and above 60 s for `nisqa_tts`. This package scores such a clip, and the
+score equals that of upstream with the setting raised. The clips of the
+[NISQA Corpus](https://github.com/gabrielmittag/NISQA/wiki/NISQA-Corpus), part of the training
+data of NISQA v2, are 6 to 12 s long. A score of a long clip is outside what the model saw.
+
+`plcmos_v1_intrusive` reads at most 768 frames. It raises `ValueError` for a clip or a reference
+above 196352 samples at 16 kHz (12.272 s).
 
 Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop.
-SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass. NISQA pools 15-frame mel
+SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass, and `plcmos_v1_intrusive` refuses
+more than 12.272 s. NISQA pools 15-frame mel
 patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
-it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
+it. The v2 PLCMOS models reject audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
 windows without overlap, pads the last one behind a mask, and weights each window by its
 real samples.
 

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,10 @@ from speechonnxmetrics import registry
 from speechonnxmetrics.mos import NISQA
 
 FIXTURES = Path(__file__).parent / "fixtures"
-SCORES = json.loads((FIXTURES / "nisqa_versions_fixture.json").read_text())["scores"]
+FIXTURE = json.loads((FIXTURES / "nisqa_versions_fixture.json").read_text())
+SCORES = FIXTURE["scores"]
+sys.path.insert(0, str(FIXTURES))
+from generate_nisqa_versions_fixture import long_clip  # noqa: E402
 
 
 class StubSession:
@@ -49,16 +53,14 @@ def test_each_version_segments_as_its_checkpoint_says(version, segments, width, 
     assert session.feeds[0].shape == (1, segments, 1, 48, 15)
 
 
-@pytest.mark.parametrize("version,hop,limit", [("mos_only", 4, 1300), ("tts", 1, 6000)])
-def test_a_clip_above_ms_max_segments_is_refused(version: str, hop: int, limit: int) -> None:
+@pytest.mark.parametrize("version,hop,limit", [("dim", 4, 1300), ("mos_only", 4, 1300), ("tts", 1, 6000)])
+def test_a_clip_above_ms_max_segments_is_scored(version: str, hop: int, limit: int) -> None:
     metric = NISQA(version)
-    metric._session = session = StubSession(1)
-    # limit * hop windows fit, and one more window is too many
-    frames = limit * hop + 14
-    assert metric(_noise((frames - 1) * 80), 8000) == 3.0
-    with pytest.raises(ValueError, match=f"at most {limit}"):
-        metric(_noise(frames * 80), 8000)
-    assert len(session.feeds) == 1
+    metric._session = session = StubSession(5 if version == "dim" else 1)
+    # one window more than upstream's default setting takes
+    frames = limit * hop + 15
+    metric(_noise((frames - 1) * 80), 8000)
+    assert session.feeds[0].shape[1] == limit + 1
 
 
 @pytest.mark.parametrize("version", ["dim", "mos_only", "tts"])
@@ -76,6 +78,14 @@ def test_the_unsuffixed_name_is_the_five_dimension_model() -> None:
 def test_an_unknown_version_is_refused() -> None:
     with pytest.raises(ValueError, match="unknown NISQA version 'v3'"):
         NISQA("v3")
+
+
+@pytest.mark.models
+@pytest.mark.parametrize("version", ["dim", "mos_only", "tts"])
+def test_parity_with_upstream_above_its_default_limit(version: str) -> None:
+    got = NISQA(version)(long_clip(), 16000)
+    want = FIXTURE["long_clip"][version]
+    assert got == pytest.approx(want if version == "dim" else want["mos"], abs=1e-4)
 
 
 @pytest.mark.models

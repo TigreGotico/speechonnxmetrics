@@ -126,8 +126,9 @@ UTMOS carries its affine rescale inside the exported graph.
 
 Long audio is handled per model. DNSMOS scores 9.01 s windows at a 1 s hop and averages,
 tiling audio shorter than one window. SIGMOS, UTMOS and PLCMOS score the whole utterance
-in one pass. Audiobox-Aesthetics scores 10 s windows without overlap and averages them by
-their real samples. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop and
+in one pass, and `plcmos_v1_intrusive` refuses more than 12.272 s. Audiobox-Aesthetics scores 10 s windows without overlap and averages them by
+their real samples. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop
+(`nisqa_tts`: 1 frame) and
 pools them inside the graph, so audio shorter than 15 mel frames is rejected rather
 than padded.
 

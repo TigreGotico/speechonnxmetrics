@@ -64,17 +64,15 @@ class _Model(NamedTuple):
     revision: str
     fmax: float
     seg_hop: int
-    #: ``ms_max_segments``; upstream refuses a longer clip. ``None``: no limit here.
-    max_segments: int | None
     description: str
 
 
 MODELS = {
-    "dim": _Model("nisqa.onnx", HF_REVISION, FMAX, SEG_HOP, None, "NISQA-v2 five-dimension quality predictor"),
+    "dim": _Model("nisqa.onnx", HF_REVISION, FMAX, SEG_HOP, "NISQA-v2 five-dimension quality predictor"),
     "mos_only": _Model(
-        "nisqa_mos_only.onnx", HF_REVISION_HEADS, FMAX, SEG_HOP, 1300, "NISQA-v2 overall quality MOS"
+        "nisqa_mos_only.onnx", HF_REVISION_HEADS, FMAX, SEG_HOP, "NISQA-v2 overall quality MOS"
     ),
-    "tts": _Model("nisqa_tts.onnx", HF_REVISION_HEADS, 8000.0, 1, 6000, "NISQA-TTS naturalness of synthetic speech"),
+    "tts": _Model("nisqa_tts.onnx", HF_REVISION_HEADS, 8000.0, 1, "NISQA-TTS naturalness of synthetic speech"),
 }
 
 
@@ -127,8 +125,8 @@ class NISQA(OnnxMetric):
     named ``nisqa``, or ``nisqa_<version>`` when ``version`` is given.
 
     ``dim`` returns ``mos``, ``noi``, ``dis``, ``col`` and ``loud``; the other two return one
-    float. ``mos_only`` and ``tts`` refuse a clip that upstream refuses as too long (about
-    52 s and 60 s).
+    float. A clip of any length is scored. Upstream's default ``ms_max_segments`` refuses one
+    above about 52 s (``dim``, ``mos_only``) or 60 s (``tts``).
 
     The nominal scale is 1 to 5, but the models do not limit their output to it and
     nothing here clamps: ``dim`` gives measured values from 0.57 to 5.03.
@@ -161,9 +159,6 @@ class NISQA(OnnxMetric):
 
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
         segments = segment(melspec(audio, sr, self._model.fmax), self._model.seg_hop)
-        limit = self._model.max_segments
-        if limit is not None and len(segments) > limit:
-            raise ValueError(f"audio too long for {self.name}: {len(segments)} segments, at most {limit}")
         return {"segments": segments[None]}
 
     def _postprocess(self, outputs: list[np.ndarray]) -> Score:
