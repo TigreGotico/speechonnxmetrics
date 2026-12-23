@@ -19,7 +19,11 @@ from __future__ import annotations
 import numpy as np
 
 from speechonnxmetrics._dsp.mel import mel_filterbank
-from speechonnxmetrics._dsp.resample import Resampler, kaiser_best_022_resample, kaiser_best_resample
+from speechonnxmetrics._dsp.resample import (
+    Resampler,
+    kaiser_best_022_resample,
+    kaiser_best_resample,
+)
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
@@ -73,8 +77,8 @@ def segment(audio: np.ndarray) -> np.ndarray:
 
 
 #: ``resampy=``: the release whose ``kaiser_best`` filter resamples. 0.4.3 is what an install
-#: of DNS-Challenge's requirements takes; 0.2.2 is an older release that ``librosa`` 0.8.1 also
-#: accepts.
+#: of ``librosa`` 0.8.1, the version that DNS-Challenge pins, takes; 0.2.2 is an older release
+#: that it also accepts.
 _RESAMPLERS = {"0.4.3": kaiser_best_resample, "0.2.2": kaiser_best_022_resample}
 
 

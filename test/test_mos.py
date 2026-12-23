@@ -402,6 +402,8 @@ def test_parity_against_reference_implementations(key: str) -> None:
     for dim, want in expected["dnsmos_personalized"].items():
         assert dnsmos[dim] == pytest.approx(want, abs=TOL["dnsmos"])
 
+    assert DNSMOS()(str(path), None) == pytest.approx(expected["dnsmos"], abs=TOL["dnsmos"])
+
     assert DNSMOSP808()(str(path), None) == pytest.approx(
         expected["dnsmos_p808"], abs=TOL["dnsmos_p808"]
     )

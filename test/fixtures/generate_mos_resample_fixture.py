@@ -6,8 +6,9 @@ The code is ``DNSMOS/dnsmos_local.py`` of microsoft/DNS-Challenge at commit 785a
 ``sigmos.py`` of microsoft/SIG-Challenge (the copy beside the model, equal to commit
 bf45251), with the model files that the package pins. DNS-Challenge pins ``librosa==0.8.1``
 and ``numpy==1.22.4``. It pins no ``resampy``, and an install takes 0.4.3. Its whole
-``requirements.txt`` does not resolve (``soundfile==0.9.0`` is below what ``librosa`` 0.8.1
-asks for), so the environment here takes a later ``soundfile``. SIG-Challenge pins nothing:
+``requirements.txt`` does not install (``soundfile==0.9.0`` is below what ``librosa`` 0.8.1
+asks for, and ``torch==2.13.0`` conflicts with ``torchvision==0.11.1``), so the environment
+here takes a later ``soundfile`` and no torch. SIG-Challenge pins nothing:
 ``sigmos.py`` resamples with the FFT method of ``librosa``, which is ``scipy.signal.resample``.
 Run from the repository root in an environment of its own::
 
@@ -47,6 +48,7 @@ FILES = {
     SIGMOS_MODEL: SIGMOS + SIGMOS_MODEL,
     "model_v8.onnx": DNSMOS + "model_v8.onnx",
     "personalized.onnx": DNSMOS + "personalized/pdnsmos_sig_bak_ovr.onnx",
+    "sig_bak_ovr.onnx": DNSMOS + "sig_bak_ovr.onnx",
 }
 #: rates of the stored clips; each model resamples the ones that are not its own
 RATES = [8000, 16000, 22050, 48000]
@@ -95,6 +97,16 @@ def newer_grid_filterbank() -> np.ndarray:
         librosa.filters.fft_frequencies = old
 
 
+def triplet(got: dict) -> dict:
+    return {k: float(got[k.upper()]) for k in ("bak", "ovrl", "sig")}
+
+
+def dnsmos_values(dnsmos, work: Path, keys: list[str]) -> dict[str, dict]:
+    """The P.835 scores of the model that is not personalized."""
+    scorer = dnsmos.ComputeScore(str(work / "sig_bak_ovr.onnx"), str(work / "model_v8.onnx"))
+    return {key: triplet(scorer(str(clip_path(key)), 16000, False)) for key in keys}
+
+
 def resampy022_values() -> None:
     """With resampy 0.2.2: its resample of the clips and the DNSMOS values of the clips that
     are not at 16 kHz."""
@@ -107,7 +119,7 @@ def resampy022_values() -> None:
     np.savez_compressed(FIXTURES / "mos_resample_reference.npz", **stored)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        for name in ("dnsmos_local.py", "model_v8.onnx", "personalized.onnx"):
+        for name in ("dnsmos_local.py", "model_v8.onnx", "personalized.onnx", "sig_bak_ovr.onnx"):
             urllib.request.urlretrieve(FILES[name], work / name)
         dnsmos = load("dnsmos_local", work / "dnsmos_local.py")
         scorer = dnsmos.ComputeScore(str(work / "personalized.onnx"), str(work / "model_v8.onnx"))
@@ -117,8 +129,13 @@ def resampy022_values() -> None:
             got = scorer(str(clip_path(key)), 16000, True)
             entry["dnsmos_resampy022"] = {
                 "p808": float(got["P808_MOS"]),
-                "personalized": {k: float(got[k.upper()]) for k in ("bak", "ovrl", "sig")},
+                "personalized": triplet(got),
             }
+        del scorer
+        gc.collect()
+        keys = [k for k, v in fixture.items() if "dnsmos_resampy022" in v]
+        for key, value in dnsmos_values(dnsmos, work, keys).items():
+            fixture[key]["dnsmos_resampy022"]["default"] = value
     (FIXTURES / "mos_fixture.json").write_text(json.dumps(fixture, indent=2, sort_keys=True) + "\n")
     print(f"librosa {librosa.__version__}, resampy {sys.modules['resampy'].__version__}")
 
@@ -138,11 +155,14 @@ def main() -> None:
         for key, entry in fixture.items():
             got = scorer(str(clip_path(key)), 16000, True)
             entry["dnsmos_p808"] = float(got["P808_MOS"])
-            entry["dnsmos_personalized"] = {k: float(got[k.upper()]) for k in ("bak", "ovrl", "sig")}
+            entry["dnsmos_personalized"] = triplet(got)
         audio = arrays["clip_16000"].astype(np.float64) / 32768.0
         arrays["p808_features16"] = scorer.audio_melspec(audio=audio).astype(np.float32)
         np.savez_compressed(FIXTURES / "mos_resample_reference.npz", **arrays)
         del scorer
+        gc.collect()
+        for key, value in dnsmos_values(dnsmos, work, list(fixture)).items():
+            fixture[key]["dnsmos"] = value
         gc.collect()
 
         sigmos = load("sigmos", work / "sigmos.py").SigMOS(model_dir=str(work))
