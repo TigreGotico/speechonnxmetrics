@@ -39,7 +39,8 @@ base class.
 | `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
 | `audiobox_aesthetics` | 16 kHz mono | dict `ce`, `cu`, `pc`, `pq` | enjoyment, usefulness, complexity and production quality, nominally 1-10. Not a MOS. A higher `pc` is more complex, not better |
 
-Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop.
+Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop, and
+loses some of them as its script does: see [Long clips](#long-clips).
 SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass. NISQA pools 15-frame mel
 patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
 it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
@@ -71,6 +72,17 @@ microsoft/SIG-Challenge. The package computes what these scripts compute:
 - A SIGMOS input at another rate than 48 kHz goes through the FFT method of `librosa`.
 - The P.808 features are those of `librosa` 0.8.1: reflect padding, and FFT bins on an even
   grid up to 8 kHz. These are most likely the features of the model training.
+
+#### Long clips
+
+By default, DNSMOS does not score seconds 15 to 24 of a long clip, because the script of
+Microsoft loses these windows. Its float expressions make the windows that start at 7 s to
+23 s one sample short, and it skips them. It does the same at 119 s to 122 s. A clip of less
+than 33 s has no later window, so nothing after second 15 counts. A clip of 8.5 to 9 s is
+affected too, because the script repeats it. The `speechmos` package does the same.
+
+To score each full window, pass `all_windows=True` to `DNSMOS` or `DNSMOSP808`. These
+values are not the values of the script.
 
 A score from an older release, which resamples with `kaiser_resample` and makes other P.808
 features, can differ. So can a score from the `speechmos` package with a current `librosa`,

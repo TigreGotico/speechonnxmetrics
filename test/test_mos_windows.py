@@ -26,14 +26,12 @@ def _starts(windows: np.ndarray) -> list[int]:
     return [int(w[0]) // 16000 for w in windows]
 
 
-@pytest.mark.xfail(strict=True, reason="DNSMOS scores windows that dnsmos_local.py loses")
 def test_the_default_windows_are_the_ones_of_the_upstream_script() -> None:
     # float rounding makes the windows that start at 7 s to 23 s one sample short there
     x = np.arange(36 * 16000, dtype=np.float32)
     assert _starts(segment(x)) == [0, 1, 2, 3, 4, 5, 6, 24, 25, 26]
 
 
-@pytest.mark.xfail(strict=True, reason="DNSMOS scores windows that dnsmos_local.py loses")
 @pytest.mark.parametrize("seconds, count", [(16.5, 8), (17.5, 9), (36, 27)])
 def test_all_windows_takes_each_full_window(seconds, count) -> None:
     x = np.arange(int(seconds * 16000), dtype=np.float32)
@@ -42,7 +40,6 @@ def test_all_windows_takes_each_full_window(seconds, count) -> None:
     assert _starts(windows) == list(range(count))
 
 
-@pytest.mark.xfail(strict=True, reason="DNSMOS scores windows that dnsmos_local.py loses")
 @pytest.mark.models
 @pytest.mark.parametrize("key, rate, resampy", [
     ("16000", 16000, "0.4.3"), ("8000", 8000, "0.4.3"), ("8000_resampy022", 8000, "0.2.2"),
@@ -56,7 +53,6 @@ def test_a_long_clip_scores_as_upstream(key, rate, resampy) -> None:
     assert got == pytest.approx(want["personalized"], abs=1e-5)
 
 
-@pytest.mark.xfail(strict=True, reason="DNSMOS scores windows that dnsmos_local.py loses")
 @pytest.mark.models
 def test_all_windows_gives_the_mean_over_each_window() -> None:
     clip = long_clip().astype(np.float32) / 32768.0
