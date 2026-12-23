@@ -40,8 +40,9 @@ ESTOI correlates full spectral envelopes over short segments.
 STOI is about 0 to 1. ESTOI is a correlation from -1 to 1, and is about 0 to 1 in practice. Higher is better for both. The analysis runs at 10 kHz, and the
 package resamples the input. Both are intrusive, so pass `ref=`.
 For another rate than 10 kHz, the package resamples as `pystoi` does, with the resampler of
-Octave. An older release uses `kaiser_resample`. Its values differ by up to 0.0017 for STOI
-and 0.0069 for ESTOI on 6 clips at 8, 16, 22.05 and 48 kHz. At 10 kHz they are equal.
+Octave. An older release uses `kaiser_resample`. On 6 clips with noise, its values differ by
+up to 0.002 for STOI and 0.011 for ESTOI at 8 kHz, and by up to 0.001 and 0.002 at 16 to
+48 kHz. At 10 kHz they are equal.
 `test/test_resample_upstream.py` compares both metrics with `pystoi` at 8 to 48 kHz.
 `test/test_intrusive.py` compares both with a committed fixture of `pystoi` outputs.
 
