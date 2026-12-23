@@ -23,6 +23,7 @@ to "I am building X, what do I report?" Ranges and exact call shapes are in
 | **Voice conversion (VC)** | `speaker_similarity`, `utmos`, `mcd` | `dnsmos` | similarity+MCD yes |
 | **Automatic speech recognition (ASR)** | `wer`, `cer` | `mer`, `wil`/`wip` | text reference |
 | **Source separation** | `si_sdr` | `sdr`, `stoi` | yes |
+| **Expressive speech, music or sound generation** | `audiobox_aesthetics` | `utmos` (speech) | no |
 | **Packet loss concealment** | `plcmos` | `stoi` (if clean ref) | STOI yes, MOS no |
 | **Speaker verification** | `eer`, `min_dcf` | n/a | scores+labels |
 | **Vocoder / neural codec resynthesis** | `visqol_speech`, `mcd`, `stoi` | `si_sdr`, `mel_l1`, `lsd` | yes |
@@ -84,6 +85,13 @@ separation (see the SI-SDR guide). It is scale-invariant, so a system is not rew
 punished for the arbitrary gain of its output. That makes it the right choice when comparing
 separators.
 
+### Speech, music and sound: aesthetics
+**Audiobox-Aesthetics** rates enjoyment, usefulness, complexity and production quality from
+1 to 10, and it learned from speech, music and sound. Use it to rank the output of
+generators, or to filter a corpus. It is not a MOS, and it measures neither
+intelligibility nor similarity. Its complexity score counts the components of a scene, so a
+high value is not better. See the [guide](metric-guides/audiobox-aesthetics.md).
+
 ### Speaker verification: a detection problem
 Here each trial is "same speaker or not?" and you have a score per trial plus a genuine or
 impostor label. **EER** (equal error rate) is the single easy-to-read summary. **minDCF**
@@ -114,7 +122,8 @@ what the field reports when the application cares more about one error type.
 - **NISQA (CC BY-NC-SA 4.0), UTMOST and SCOREQ (both CC BY-NC 4.0) weights are
   NonCommercial.** Every other metric is safe for commercial use. If yours is commercial,
   drop `nisqa`, `utmost` and the `scoreq` metrics and lean on UTMOS/DNSMOS/SIGMOS. See
-  [models.md](models.md).
+  [models.md](models.md). Audiobox-Aesthetics (CC BY 4.0) permits commercial use and requires
+  attribution to Meta.
 
 ---
 [← Concepts](concepts.md) · [Home](index.md) · [Usage →](usage.md)

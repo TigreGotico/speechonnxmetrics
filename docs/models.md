@@ -10,7 +10,8 @@ see: metric-guides/README.md
 This page lists each ONNX model that the package downloads, and its licence. PLCMOS comes from a
 URL of its upstream repository and the SCOREQ files come from Zenodo. These go into
 `$XDG_DATA_HOME/speechonnxmetrics/url`. Each other model lives in its own Hugging Face repo under
-the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner (`TigreGotico`), and goes into
+the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner (`TigreGotico`) and
+Audiobox-Aesthetics (`jenyasn`, a third party), and goes into
 `$XDG_DATA_HOME/speechonnxmetrics/hf`. The package fetches a model on first use. Constructing a
 metric downloads nothing. The session, and therefore the download, is created lazily on the first
 call.
@@ -30,6 +31,7 @@ Licences differ per model, so check this before selecting metrics.
 | licence | metrics | what it means for you |
 |---|---|---|
 | **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
+| **CC BY 4.0** | `audiobox_aesthetics` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
 | **CC BY-NC 4.0, NonCommercial** | `scoreq`, `scoreq_synthetic`, `scoreq_ref`, `scoreq_ref_synthetic` | **Commercial use is forbidden.** Attribution is required. Only the SCOREQ *weights* are NC. Its code is MIT. |
@@ -54,6 +56,7 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `utmost` | `OpenVoiceOS-Model-Exports/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
 | `nisqa` | `OpenVoiceOS-Model-Exports/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each on a nominal 1-5 scale. [Values can fall outside it](metric-guides/nisqa.md#range-and-direction) |
 | `plcmos` | none: URL | [`plcmos_v2.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v2.onnx) | SHA-256 `c0ad3fc64ef9682b4749c0e96636b41c73b4b30bd123b9348feea06a96895286` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | single MOS for packet loss concealment, 1-5 |
+| `audiobox_aesthetics` | `jenyasn/audiobox-aesthetics-onnx` | `audiobox-aesthetics.onnx` | `ef5cfe4f19a7c77987fc855b75a3b9017731e4db` | CC BY 4.0 | [`facebook/audiobox-aesthetics`](https://huggingface.co/facebook/audiobox-aesthetics), exported by a third party | 16 kHz | `ce`, `cu`, `pc`, `pq`, each on a nominal 1-10 scale. Not a MOS |
 
 NISQA and UTMOST live in their own HF repos because their weights are NonCommercial. UTMOST predicts several outputs upstream (emotion
 similarity, valence, arousal, dominance, emotion category). The exported graph keeps only
@@ -81,6 +84,8 @@ Unused DNSMOS sub-models are mirrored for completeness but are not wired to a me
 * PLCMOS: L. Diener, M. Purin, S. Sootla, A. Saabas, R. Aichner, R. Cutler, *PLCMOS: a
   data-driven non-intrusive metric for the evaluation of packet loss concealment
   algorithms*, Interspeech 2023.
+* Audiobox-Aesthetics: A. Tjandra, Y.-C. Wu, B. Guo et al., *Meta Audiobox Aesthetics:
+  Unified Automatic Quality Assessment for Speech, Music, and Sound*, arXiv:2502.05139.
 * NISQA: G. Mittag, B. Naderi, A. Chehadi, S. Möller, *NISQA: A Deep CNN-Self-Attention
   Model for Multidimensional Speech Quality Prediction with Crowdsourced Datasets*,
   Interspeech 2021.
@@ -94,9 +99,27 @@ UTMOS carries its affine rescale inside the exported graph.
 
 Long audio is handled per model. DNSMOS scores 9.01 s windows at a 1 s hop and averages,
 tiling audio shorter than one window. SIGMOS, UTMOS and PLCMOS score the whole utterance
-in one pass. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop and
+in one pass. Audiobox-Aesthetics scores 10 s windows without overlap and averages them by
+their real samples. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop and
 pools them inside the graph, so audio shorter than 15 mel frames is rejected rather
 than padded.
+
+## Audiobox-Aesthetics
+
+Attribution: "Audiobox-Aesthetics" by Meta: Andros Tjandra, Yi-Chiao Wu, Baishan Guo, John
+Hoffman, Brian Ellis, Apoorv Vyas, Bowen Shi, Sanyuan Chen, Matt Le, Nick Zacharov,
+Carleigh Wood, Ann Lee and Wei-Ning Hsu. The
+[code](https://github.com/facebookresearch/audiobox-aesthetics) and the
+[weights](https://huggingface.co/facebook/audiobox-aesthetics) are under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Parts of the code come from
+[WavLM](https://github.com/microsoft/unilm/tree/master/wavlm) (Microsoft, MIT).
+
+The change to the original is a conversion to ONNX. The Hugging Face user `jenyasn`
+published it under the same licence, with the export script. Neither Meta nor this project
+made the file. The weights in the file are equal to
+the weights that Meta published, and the scores agree with Meta's package
+([measured agreement](metric-guides/audiobox-aesthetics.md#agreement-with-metas-package)). The file has the
+SHA-256 `ff86086d28f9a3a259c4cd26c39f0b069e20582ba5e8c4e072de0a8e54e7a3cf`.
 
 ## SCOREQ
 

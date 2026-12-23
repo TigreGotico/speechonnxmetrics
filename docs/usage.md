@@ -76,6 +76,7 @@ metric that gives several values adds a dotted name for each:
 
 | Metric | Keys |
 | :--- | :--- |
+| `audiobox_aesthetics` | `audiobox_aesthetics.ce`, `audiobox_aesthetics.cu`, `audiobox_aesthetics.pc`, `audiobox_aesthetics.pq` |
 | `dnsmos` | `dnsmos.sig`, `dnsmos.bak`, `dnsmos.ovrl` |
 | `nisqa` | `nisqa.mos`, `nisqa.noi`, `nisqa.dis`, `nisqa.col`, `nisqa.loud` |
 | `sigmos` | `sigmos.col`, `sigmos.disc`, `sigmos.loud`, `sigmos.noise`, `sigmos.reverb`, `sigmos.sig`, `sigmos.ovrl` |
@@ -155,7 +156,7 @@ the window, so a new preset is one call of it.
 
 ## Model cache and offline use
 
-The import opens no network connection. A MOS metric downloads nothing when you make
+The import opens no network connection. A no-reference metric downloads nothing when you make
 it. It makes its onnxruntime session, and downloads the model, on its first call.
 
 - The weights go in the Hugging Face cache layout under
@@ -167,9 +168,9 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
-- The metrics with `requires_download=True` download a model: the seven MOS predictors and
-  the four SCOREQ metrics. The other intrusive metrics and the text metrics never download.
-  Each SCOREQ file is 378 MB.
+- The metrics with `requires_download=True` download a model: the seven MOS predictors,
+  the four SCOREQ metrics and `audiobox_aesthetics`. The other intrusive metrics and the text metrics never download.
+  Each SCOREQ file is 378 MB, and the Audiobox-Aesthetics file is 416 MB.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
   `url` and `sha256`. Record
   it next to a score to name the weights that made it.
