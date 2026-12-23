@@ -4,17 +4,20 @@ upstream's P.808 features of the 16 kHz clip and the filterbank of the newer fre
 
 The code is ``DNSMOS/dnsmos_local.py`` of microsoft/DNS-Challenge at commit 785ab12 and
 ``sigmos.py`` of microsoft/SIG-Challenge (the copy beside the model, equal to commit
-bf45251), with the model files that the package pins. DNS-Challenge pins ``librosa==0.8.1``,
-which asks for ``resampy>=0.2.2``. The script takes ``resampy`` 0.2.2, the release of that
-time. This is a choice: a fresh install resolves to a later ``resampy`` with another filter.
+bf45251), with the model files that the package pins. DNS-Challenge pins ``librosa==0.8.1``
+and ``numpy==1.22.4``. It pins no ``resampy``, and an install takes 0.4.3. Its whole
+``requirements.txt`` does not resolve (``soundfile==0.9.0`` is below what ``librosa`` 0.8.1
+asks for), so the environment here takes a later ``soundfile``. SIG-Challenge pins nothing:
+``sigmos.py`` resamples with the FFT method of ``librosa``, which is ``scipy.signal.resample``.
 Run from the repository root in an environment of its own::
 
     uv venv -p 3.9 /tmp/mos && uv pip install -p /tmp/mos/bin/python librosa==0.8.1 \\
-        resampy==0.2.2 numpy==1.22.4 numba==0.56.4 'setuptools<70' scipy==1.10.1 \\
+        resampy==0.4.3 numpy==1.22.4 numba==0.56.4 'setuptools<70' scipy==1.10.1 \\
         soundfile==0.12.1 onnxruntime==1.19.2 pandas==2.0.3 tqdm
     /tmp/mos/bin/python test/fixtures/generate_mos_resample_fixture.py
 
-The script downloads the code and the models, and loads one model at a time.
+The script downloads the code and the models, and loads one model at a time. Run it again
+with ``resampy==0.2.2`` in the environment for the values of that version.
 """
 from __future__ import annotations
 
@@ -92,6 +95,34 @@ def newer_grid_filterbank() -> np.ndarray:
         librosa.filters.fft_frequencies = old
 
 
+def resampy022_values() -> None:
+    """With resampy 0.2.2: its resample of the clips and the DNSMOS values of the clips that
+    are not at 16 kHz."""
+    fixture = json.loads((FIXTURES / "mos_fixture.json").read_text())
+    stored = dict(np.load(FIXTURES / "mos_resample_reference.npz"))
+    for rate in RATES:
+        if rate != 16000:
+            x = stored[f"clip_{rate}"].astype(np.float64) / 32768.0
+            stored[f"kaiser022_16_{rate}"] = librosa.resample(x, rate, 16000).astype(np.float32)
+    np.savez_compressed(FIXTURES / "mos_resample_reference.npz", **stored)
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for name in ("dnsmos_local.py", "model_v8.onnx", "personalized.onnx"):
+            urllib.request.urlretrieve(FILES[name], work / name)
+        dnsmos = load("dnsmos_local", work / "dnsmos_local.py")
+        scorer = dnsmos.ComputeScore(str(work / "personalized.onnx"), str(work / "model_v8.onnx"))
+        for key, entry in fixture.items():
+            if sf.info(str(clip_path(key))).samplerate == 16000:
+                continue
+            got = scorer(str(clip_path(key)), 16000, True)
+            entry["dnsmos_resampy022"] = {
+                "p808": float(got["P808_MOS"]),
+                "personalized": {k: float(got[k.upper()]) for k in ("bak", "ovrl", "sig")},
+            }
+    (FIXTURES / "mos_fixture.json").write_text(json.dumps(fixture, indent=2, sort_keys=True) + "\n")
+    print(f"librosa {librosa.__version__}, resampy {sys.modules['resampy'].__version__}")
+
+
 def main() -> None:
     fixture = json.loads((FIXTURES / "mos_fixture.json").read_text())
     arrays = resample_reference()
@@ -130,4 +161,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import resampy
+
+    resampy022_values() if resampy.__version__ == "0.2.2" else main()

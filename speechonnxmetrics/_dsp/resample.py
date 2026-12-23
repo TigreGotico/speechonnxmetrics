@@ -104,35 +104,39 @@ def hann_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
     return sinc_resample(x, orig_sr, new_sr, lowpass_filter_width=6, rolloff=0.99, beta=None)
 
 
-#: the ``kaiser_best`` filter of resampy 0.2.2: zero crossings, table entries per crossing
-#: (``precision`` 9), rolloff and Kaiser beta
-_ZEROS, _PER_ZERO = 64, 2 ** 9
-_ROLLOFF, _BETA = 0.9475937167399596, 14.769656459379492
-
-
 def kaiser_best_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
-    """``librosa.resample`` of librosa 0.8.1, which runs ``kaiser_best`` of resampy 0.2.2
-    (64 zero crossings, precision 9, beta 14.769656459379492, rolloff 0.9475937167399596).
+    """``librosa.resample`` of librosa 0.8.1 with its default, ``kaiser_best`` of resampy 0.4.3
+    (50 zero crossings, precision 13, beta 12.98458524704001, rolloff 0.9173473712608761).
+    librosa 0.8.1 asks for ``resampy>=0.2.2``, and an install takes 0.4.3."""
+    return _librosa_kaiser_best(x, orig_sr, new_sr, 50, 2 ** 13, 0.9173473712608761, 12.98458524704001)
 
-    resampy reads its filter from a table and, when it resamples down, cuts the table step to
-    an integer. The kernel here reads the same table the same way. librosa 0.8.1 asks for
-    ``resampy>=0.2.2``, so 0.2.2, the release of its time, is a choice.
 
-    resampy adds up its output times in floating point and the kernel uses the exact times, so
-    a few samples differ: by up to 3e-5 on the clip of the test, by up to 8.5e-4 on white
-    noise, and the drift grows with the length of the clip."""
+def kaiser_best_022_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
+    """:func:`kaiser_best_resample` with the filter of resampy 0.2.2 (64 zero crossings,
+    precision 9, beta 14.769656459379492, rolloff 0.9475937167399596). resampy 0.2.2 adds up
+    its output times in floating point and the kernel uses the exact times, so a few samples
+    can differ: by up to 8.5e-4 on white noise, and the drift grows with the clip length."""
+    return _librosa_kaiser_best(x, orig_sr, new_sr, 64, 2 ** 9, 0.9475937167399596, 14.769656459379492)
+
+
+def _librosa_kaiser_best(
+    x: np.ndarray, orig_sr: int, new_sr: int, zeros: int, per_zero: int, rolloff: float, beta: float
+) -> np.ndarray:
+    """A Kaiser-windowed sinc read from a table of ``per_zero`` entries per zero crossing, as
+    resampy reads it: resampling down, it cuts the table step to an integer. librosa pads
+    resampy's ``int(n * ratio)`` samples with zeros to the ceiling."""
     if orig_sr == new_sr or x.size == 0:
         return x.astype(np.float32, copy=False)
     ratio = float(new_sr) / orig_sr
     g = math.gcd(int(orig_sr), int(new_sr))
     orig, new = int(orig_sr) // g, int(new_sr) // g
 
-    n = _PER_ZERO * _ZEROS
-    table = _ROLLOFF * np.sinc(_ROLLOFF * np.linspace(0, _ZEROS, n + 1)) * np.kaiser(2 * n + 1, _BETA)[n:]
+    n = per_zero * zeros
+    table = rolloff * np.sinc(rolloff * np.linspace(0, zeros, n + 1)) * np.kaiser(2 * n + 1, beta)[n:]
     scale = min(1.0, ratio)
     table *= scale
     delta = np.append(np.diff(table), 0.0)
-    step = int(scale * _PER_ZERO)
+    step = int(scale * per_zero)
 
     width = table.size // step
     kernel = np.zeros((new, 2 * width + orig))
@@ -141,7 +145,7 @@ def kaiser_best_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray
         frac = scale * rest / new
         # the taps at and before the output time, then the taps after it
         for part, first, direction in ((frac, sample, -1), (scale - frac, sample + 1, 1)):
-            position = part * _PER_ZERO
+            position = part * per_zero
             offset = int(position)
             index = offset + step * np.arange((table.size - offset) // step)
             columns = width + first + direction * np.arange(index.size)

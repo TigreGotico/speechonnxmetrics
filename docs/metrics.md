@@ -64,30 +64,29 @@ The reference of `dnsmos` and `dnsmos_p808` is `dnsmos_local.py` of microsoft/DN
 with `librosa` 0.8.1, the version that it pins. The reference of `sigmos` is `sigmos.py` of
 microsoft/SIG-Challenge. The package computes what these scripts compute:
 
-- A DNSMOS input at another rate than 16 kHz goes through `kaiser_best` of `resampy` 0.2.2.
-  `librosa` 0.8.1 asks for `resampy>=0.2.2`, so this release, the one of its time, is a
-  choice. A fresh install of the script takes a later `resampy` with another filter, and its
-  scores differ by up to 0.076 for `dnsmos` (0.095 personalized) and 0.11 for `dnsmos_p808`
-  on the 6 clips.
+- A DNSMOS input at another rate than 16 kHz goes through `kaiser_best` of `resampy` 0.4.3,
+  which an install of `librosa` 0.8.1 takes.
 - A SIGMOS input at another rate than 48 kHz goes through the FFT method of `librosa`.
 - The P.808 features are those of `librosa` 0.8.1: reflect padding, and FFT bins on an even
   grid up to 8 kHz. These are most likely the features of the model training.
 
 A score from an older release, which resamples with `kaiser_resample` and makes other P.808
-features, can differ. So can a score from the `speechmos` package
-with a current `librosa`, which resamples with `soxr_hq` and makes other P.808 features.
-The table gives the largest difference that we measured on 6 clips, converted to each rate.
+features, can differ. So can a score from the `speechmos` package with a current `librosa`,
+which resamples with `soxr_hq` and makes other P.808 features, and a score from the script
+with `resampy` 0.2.2, which has another filter. `DNSMOS(resampy="0.2.2")` and
+`DNSMOSP808(resampy="0.2.2")` compute that last one. The table gives the largest difference that
+we measured on 6 clips, converted to each rate.
 
-| metric | clip rate | from an older release | from `speechmos` |
-| :--- | :--- | ---: | ---: |
-| `dnsmos_p808` | 16 kHz | 0.068 | 0.068 |
-| `dnsmos_p808` | 8, 10, 22.05, 48 kHz | 0.22 | 0.22 |
-| `dnsmos` | 16 kHz | 0 | 0 |
-| `dnsmos` | 8, 10, 22.05, 48 kHz | 0.039 | 0.017 |
-| `dnsmos`, personalized | 8, 10, 22.05, 48 kHz | 0.10 | 0.060 |
-| `sigmos` | 16 kHz | 1.26 | not in `speechmos` |
-| `sigmos` | 8, 10, 22.05 kHz | 0.95 | not in `speechmos` |
-| `sigmos` | 48 kHz | 0 | not in `speechmos` |
+| metric | clip rate | from an older release | from `speechmos` | from `resampy` 0.2.2 |
+| :--- | :--- | ---: | ---: | ---: |
+| `dnsmos_p808` | 16 kHz | 0.068 | 0.068 | 0 |
+| `dnsmos_p808` | 8, 10, 22.05, 48 kHz | 0.19 | 0.19 | 0.11 |
+| `dnsmos` | 16 kHz | 0 | 0 | 0 |
+| `dnsmos` | 8, 10, 22.05, 48 kHz | 0.037 | 0.087 | 0.076 |
+| `dnsmos`, personalized | 8, 10, 22.05, 48 kHz | 0.10 | 0.13 | 0.095 |
+| `sigmos` | 16 kHz | 1.26 | not in `speechmos` | not used |
+| `sigmos` | 8, 10, 22.05 kHz | 0.95 | not in `speechmos` | not used |
+| `sigmos` | 48 kHz | 0 | not in `speechmos` | not used |
 
 Do not compare a DNSMOS or SIGMOS value with a value from an older release without a new run.
 

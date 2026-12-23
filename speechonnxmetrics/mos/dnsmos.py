@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 
 from speechonnxmetrics._dsp.mel import mel_filterbank
-from speechonnxmetrics._dsp.resample import kaiser_best_resample
+from speechonnxmetrics._dsp.resample import Resampler, kaiser_best_022_resample, kaiser_best_resample
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
@@ -70,6 +70,18 @@ def segment(audio: np.ndarray) -> np.ndarray:
     return np.stack(windows).astype(np.float32)
 
 
+#: ``resampy=``: the release whose ``kaiser_best`` filter resamples. 0.4.3 is what an install
+#: of DNS-Challenge's requirements takes; 0.2.2 is an older release that ``librosa`` 0.8.1 also
+#: accepts.
+_RESAMPLERS = {"0.4.3": kaiser_best_resample, "0.2.2": kaiser_best_022_resample}
+
+
+def _resampler(resampy: str) -> Resampler:
+    if resampy not in _RESAMPLERS:
+        raise ValueError(f"resampy must be one of {sorted(_RESAMPLERS)}, got {resampy!r}")
+    return _RESAMPLERS[resampy]
+
+
 class DNSMOS(OnnxMetric):
     """P.835 DNSMOS: speech quality (``sig``), background intrusiveness (``bak``) and
     overall quality (``ovrl``), each on the 1-5 MOS scale.
@@ -83,7 +95,7 @@ class DNSMOS(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, personalized: bool = False, **kwargs: object) -> None:
+    def __init__(self, personalized: bool = False, *, resampy: str = "0.4.3", **kwargs: object) -> None:
         entry = ModelEntry(
             alias="dnsmos_personalized" if personalized else "dnsmos",
             hf_repo=HF_REPO,
@@ -94,7 +106,7 @@ class DNSMOS(OnnxMetric):
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
-            resampler=kaiser_best_resample,
+            resampler=_resampler(resampy),
             description="DNSMOS P.835 sig/bak/ovrl predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
@@ -130,7 +142,7 @@ class DNSMOSP808(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, **kwargs: object) -> None:
+    def __init__(self, *, resampy: str = "0.4.3", **kwargs: object) -> None:
         entry = ModelEntry(
             alias="dnsmos_p808",
             hf_repo=HF_REPO,
@@ -138,7 +150,7 @@ class DNSMOSP808(OnnxMetric):
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
-            resampler=kaiser_best_resample,
+            resampler=_resampler(resampy),
             description="DNSMOS P.808 MOS predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
