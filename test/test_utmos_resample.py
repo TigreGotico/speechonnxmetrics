@@ -19,7 +19,6 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RESAMPLES = FIXTURES / "utmos_resample_reference.npz"
 SCORES = FIXTURES / "utmos_resample_fixture.json"
 RATES = [8000, 22050, 48000]
-XFAIL = pytest.mark.xfail(strict=True, reason="UTMOS and UTMOST use the Kaiser preset")
 
 
 class _Session:
@@ -28,7 +27,6 @@ class _Session:
         return [np.array([3.0], dtype=np.float32)]
 
 
-@XFAIL
 @pytest.mark.parametrize("rate", RATES)
 @pytest.mark.parametrize("cls", [UTMOS, UTMOST], ids=lambda c: c.name)
 def test_the_model_gets_the_upstream_audio(cls, rate) -> None:
@@ -40,7 +38,6 @@ def test_the_model_gets_the_upstream_audio(cls, rate) -> None:
     np.testing.assert_allclose(metric._session.wave[0], data[f"hann16_{rate}"], rtol=0, atol=5e-5)
 
 
-@XFAIL
 @pytest.mark.models
 @pytest.mark.parametrize(
     "cls",

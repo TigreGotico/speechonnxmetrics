@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import hann_resample
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 SR = 16000
@@ -44,6 +45,7 @@ class UTMOS(OnnxMetric):
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
+            resampler=hann_resample,
             description="UTMOS22 strong-learner naturalness MOS predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

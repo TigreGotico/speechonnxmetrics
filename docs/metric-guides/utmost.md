@@ -1,7 +1,7 @@
 # UTMOST
 <!-- agent-hint
 covers: what UTMOST predicts, its range, its licence, when to use it and its call
-source: speechonnxmetrics/mos/utmost.py, conversion/export_utmost.py
+source: speechonnxmetrics/mos/utmost.py, speechonnxmetrics/_dsp/resample.py, test/fixtures/generate_utmos_resample_fixture.py, conversion/export_utmost.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/utmost.md"
 see: nisqa.md
@@ -31,6 +31,11 @@ The range is 1 to 5, and higher is better. `utmost` returns a float. The native 
 is 16 kHz mono, and the package resamples the input. The graph scores the central 8 s
 of longer audio, as upstream does, and the whole clip when it is shorter. The package
 zero-pads audio of fewer than 400 samples up to 400.
+
+For another rate than 16 kHz, the package resamples as upstream does, with the default
+arguments of `torchaudio.functional.resample` (a Hann window). The resampler changes the
+score. On 7 clips, the package default `kaiser_resample` in its place moves the score by
+up to 0.047 at 8 kHz, and by at most 0.014 at 22 kHz and above.
 
 ## When to use it
 
