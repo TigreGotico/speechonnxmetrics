@@ -19,6 +19,14 @@ Interspeech 2021). One overall MOS does not show why the quality is low. So NISQ
 predicts noisiness, coloration, discontinuity and loudness. Its training data is large
 crowdsourced sets of telephone and network degradations. This package uses NISQA-v2.
 
+## Versions
+
+Upstream publishes three models. `nisqa` and `nisqa_dim` are the five-score model that this
+page describes. `nisqa_mos_only` gives the overall quality alone. `nisqa_tts` rates the
+naturalness of synthetic speech: use it for a text-to-speech or voice conversion system. Upstream
+trained it for that, and the other two for transmitted speech. Scores of two versions are not
+comparable. [Model versions](../metrics.md#model-versions) lists them.
+
 ## Range and direction
 
 The nominal scale of each score is 1 to 5, and higher is better. The model does not

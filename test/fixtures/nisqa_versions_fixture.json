@@ -1,0 +1,81 @@
+{
+  "versions": {
+    "python": "3.12.13",
+    "torch": "2.16.0+cpu",
+    "librosa": "1.0.1",
+    "numpy": "2.5.5"
+  },
+  "scores": {
+    "dim": {
+      "test/fixtures/audio/demo/source.wav": {
+        "mos": 5.03139591217041,
+        "noi": 4.640688419342041,
+        "dis": 4.934624671936035,
+        "col": 4.595348834991455,
+        "loud": 4.746901512145996
+      },
+      "test/fixtures/audio/demo/reference_aria.wav": {
+        "mos": 4.936228275299072,
+        "noi": 4.649664402008057,
+        "dis": 4.7818708419799805,
+        "col": 4.475202560424805,
+        "loud": 4.703546524047852
+      },
+      "test/fixtures/audio/demo/bicodec__aria.wav": {
+        "mos": 4.3187642097473145,
+        "noi": 4.479809284210205,
+        "dis": 4.316080570220947,
+        "col": 4.093015670776367,
+        "loud": 3.7214195728302
+      },
+      "test/fixtures/audio/demo/chatterbox__sonia.wav": {
+        "mos": 4.937736511230469,
+        "noi": 4.528290271759033,
+        "dis": 4.758922576904297,
+        "col": 4.437878608703613,
+        "loud": 4.441926002502441
+      },
+      "test/fixtures/audio/utmost_librispeech.wav": {
+        "mos": 2.6779699325561523,
+        "noi": 3.244389295578003,
+        "dis": 3.370607376098633,
+        "col": 3.020220994949341,
+        "loud": 2.4596126079559326
+      }
+    },
+    "mos_only": {
+      "test/fixtures/audio/demo/source.wav": {
+        "mos": 5.087296009063721
+      },
+      "test/fixtures/audio/demo/reference_aria.wav": {
+        "mos": 4.992128372192383
+      },
+      "test/fixtures/audio/demo/bicodec__aria.wav": {
+        "mos": 4.374664306640625
+      },
+      "test/fixtures/audio/demo/chatterbox__sonia.wav": {
+        "mos": 4.993636608123779
+      },
+      "test/fixtures/audio/utmost_librispeech.wav": {
+        "mos": 2.733870506286621
+      }
+    },
+    "tts": {
+      "test/fixtures/audio/demo/source.wav": {
+        "mos": 4.297231197357178
+      },
+      "test/fixtures/audio/demo/reference_aria.wav": {
+        "mos": 4.482630729675293
+      },
+      "test/fixtures/audio/demo/bicodec__aria.wav": {
+        "mos": 4.282531261444092
+      },
+      "test/fixtures/audio/demo/chatterbox__sonia.wav": {
+        "mos": 4.056818008422852
+      },
+      "test/fixtures/audio/utmost_librispeech.wav": {
+        "mos": 3.6649844646453857
+      }
+    }
+  }
+}

@@ -79,6 +79,7 @@ metric that gives several values adds a dotted name for each:
 | `audiobox_aesthetics` | `audiobox_aesthetics.ce`, `audiobox_aesthetics.cu`, `audiobox_aesthetics.pc`, `audiobox_aesthetics.pq` |
 | `dnsmos` | `dnsmos.sig`, `dnsmos.bak`, `dnsmos.ovrl` |
 | `nisqa` | `nisqa.mos`, `nisqa.noi`, `nisqa.dis`, `nisqa.col`, `nisqa.loud` |
+| `nisqa_dim` | `nisqa_dim.mos`, `nisqa_dim.noi`, `nisqa_dim.dis`, `nisqa_dim.col`, `nisqa_dim.loud` |
 | `sigmos` | `sigmos.col`, `sigmos.disc`, `sigmos.loud`, `sigmos.noise`, `sigmos.reverb`, `sigmos.sig`, `sigmos.ovrl` |
 
 ## Text metrics
