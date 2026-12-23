@@ -164,6 +164,8 @@ def test_missing_speakeronnx_raises_actionable_import_error(monkeypatch):
     for mod in list(sys.modules):
         if mod == "speakeronnx" or mod.startswith("speakeronnx."):
             monkeypatch.delitem(sys.modules, mod, raising=False)
+    # A new import also rebinds the package attribute, which delitem does not restore.
+    monkeypatch.setattr(speechonnxmetrics, "speaker", speechonnxmetrics.speaker)
     for mod in list(sys.modules):
         if mod == "speechonnxmetrics.speaker" or mod.startswith("speechonnxmetrics.speaker."):
             monkeypatch.delitem(sys.modules, mod, raising=False)
@@ -181,7 +183,6 @@ def test_missing_speakeronnx_raises_actionable_import_error(monkeypatch):
         from speechonnxmetrics.speaker import SpeakerSimilarity  # noqa: F401
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/speechonnxmetrics#67")
 def test_import_error_test_restores_the_speaker_module():
     before = speechonnxmetrics.speaker
     with pytest.MonkeyPatch.context() as monkeypatch:

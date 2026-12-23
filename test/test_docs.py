@@ -180,9 +180,12 @@ def test_examples_have_no_absolute_home_paths() -> None:
 def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> None:
     import speechonnxmetrics as s
     from speechonnxmetrics import speaker
+    from speechonnxmetrics._dsp.audio import load_audio
 
     demo = ROOT / "test" / "fixtures" / "audio" / "demo"
-    expected = s.score(demo / "chatterbox__aria.wav", ["mcd"], ref=demo / "source.wav")["mcd"]
+    source, sr = load_audio(demo / "source.wav")
+    conv, _ = load_audio(demo / "chatterbox__aria.wav", target_sr=sr)
+    expected = s.score(conv, ["mcd"], ref=source, sr=sr)["mcd"]
     score = s.score
     # Constants replace the two metrics that download a model.
     monkeypatch.setattr(speaker, "speaker_similarity", lambda *args, **kwargs: 0.0)
@@ -194,7 +197,6 @@ def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> Non
     assert float(row.split()[-2]) == pytest.approx(expected, abs=0.01)
 
 
-@pytest.mark.xfail(strict=True, reason="TigreGotico/speechonnxmetrics#66")
 def test_tutorial_06_measures_every_mcd_at_one_rate(monkeypatch) -> None:
     import speechonnxmetrics as s
     from speechonnxmetrics import speaker
