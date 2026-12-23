@@ -10,6 +10,7 @@ import pytest
 
 import speechonnxmetrics.registry as registry
 from speechonnxmetrics import SilentAudioError, score, score_batch
+from speechonnxmetrics._dsp.audio import AudioLoadError
 from speechonnxmetrics.base import ModelEntry, OnnxMetric
 
 FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "audio")
@@ -143,6 +144,32 @@ def test_score_batch_reports_a_silent_clip_as_invalid(register_fake, tmp_path):
     assert results[0]["fake_counting"] == pytest.approx(0.42)
     assert results[1]["fake_counting"] is None
     assert "digital silence" in results[1]["_errors"]["fake_counting"]
+
+
+@pytest.mark.xfail(strict=True, raises=pytest.fail.Exception, reason="score() returns None and _errors")
+@pytest.mark.parametrize("case, error", [
+    ("undecodable", AudioLoadError),
+    ("silent", SilentAudioError),
+    ("metric_fails", RuntimeError),
+])
+def test_score_raises_what_score_batch_records(register_fake, tmp_path, case, error):
+    # the first clip that reaches the metric succeeds, and the second one fails
+    metric = _CountingMetric(fail_on={2} if case == "metric_fails" else None)
+    register_fake(registry.RegistryEntry(name="fake_counting", kind="audio", intrusive=False, requires_download=True, fn=metric))
+    bad = SOURCE_WAV
+    if case == "undecodable":
+        bad = tmp_path / "corrupt.wav"
+        bad.write_bytes(b"not audio" * 64)
+        bad = str(bad)
+    elif case == "silent":
+        bad = _write_pcm16(tmp_path / "silent.wav", np.zeros(2 * 16000))
+    rows = score_batch([SOURCE_WAV, bad, SOURCE_WAV], ["fake_counting"])
+    assert [row["fake_counting"] for row in rows] == [pytest.approx(0.42), None, pytest.approx(0.42)]
+    assert list(rows[1]["_errors"]) == ["fake_counting"]
+
+    metric._calls = 1
+    with pytest.raises(error):
+        score(bad, ["fake_counting"])
 
 
 def test_a_clip_at_one_16_bit_step_is_scored(register_fake, tmp_path):
