@@ -23,7 +23,7 @@ from typing import Any, Protocol, Sequence, Union, runtime_checkable
 import numpy as np
 
 from speechonnxmetrics._dsp.audio import load_audio
-from speechonnxmetrics._dsp.resample import kaiser_resample
+from speechonnxmetrics._dsp.resample import Resampler, kaiser_resample
 
 AudioLike = Union[str, Path, bytes, np.ndarray]
 Score = Union[float, dict[str, float]]
@@ -120,6 +120,9 @@ class OnnxMetric(abc.ABC):
     intrusive: bool = False
     range: tuple[float, float] | None = None
     higher_is_better: bool = True
+    #: the preset that brings audio to ``sample_rate``. A metric whose reference
+    #: implementation resamples in another way sets ``staticmethod(<preset>)``.
+    resampler: Resampler = staticmethod(kaiser_resample)
 
     def __init__(
         self,
@@ -226,7 +229,7 @@ class OnnxMetric(abc.ABC):
         target = self.model.sample_rate
         x, out_sr = load_audio(audio, sample_rate=sr)
         if target is not None and out_sr != target:
-            x = kaiser_resample(x, out_sr, target)
+            x = self.resampler(x, out_sr, target)
             out_sr = target
         return x, out_sr
 

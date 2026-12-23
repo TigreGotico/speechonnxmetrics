@@ -1,7 +1,7 @@
 # SCOREQ
 <!-- agent-hint
 covers: what SCOREQ predicts, its four metrics, their range, licence, download size and call
-source: speechonnxmetrics/mos/scoreq.py, test/fixtures/generate_scoreq_fixture.py
+source: speechonnxmetrics/mos/scoreq.py, speechonnxmetrics/_dsp/resample.py, test/fixtures/generate_scoreq_fixture.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/scoreq.md"
 see: nisqa.md
@@ -50,14 +50,12 @@ metrics accept it, as the `scoreq` package does, and
 return a distance that says nothing about quality. On the test clips, a silent clip or a
 silent reference gives 1.0 to 1.3.
 
-## Difference from the `scoreq` package
+## Resampling and the `scoreq` package
 
-On 16 kHz input the scores equal those of `scoreq` 1.0.1 within 1e-5. For another rate,
-this library uses its kaiser resampler and upstream uses the default resampler of
-torchaudio, so the scores differ. The difference is largest below 16 kHz. At 8 kHz,
-`scoreq` on five speech clips differed by 0.02 to 0.15 between upstream and this library.
-The largest case was 2.76 upstream and 2.61 here. `scoreq` fails on 320 samples or fewer. This library
-pads such a clip.
+For another rate than 16 kHz, the package resamples as upstream does, with the default
+arguments of torchaudio's `resample` (a Hann window). At 8, 10, 16, 22.05, 44.1 and
+48 kHz, the scores equal those of `scoreq` 1.0.1 within 1e-5. `scoreq` fails on 320
+samples or fewer. This library pads such a clip.
 
 ## When to use it
 
