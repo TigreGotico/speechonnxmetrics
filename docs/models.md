@@ -30,7 +30,7 @@ Licences differ per model, so check this before selecting metrics.
 
 | licence | metrics | what it means for you |
 |---|---|---|
-| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
+| **MIT** | `dnsmos`, `dnsmos_personalized`, `dnsmos_two_model`, `dnsmos_p808`, `dnsmos_p808_speechmos`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY 4.0** | `audiobox_aesthetics` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
@@ -48,8 +48,9 @@ metric and states the terms, and selecting it is the downstream user's call.
 | metric | HF repo | file | pinned revision | licence | upstream source | rate | output |
 |---|---|---|---|---|---|---|---|
 | `dnsmos` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | [`microsoft/DNS-Challenge`](https://github.com/microsoft/DNS-Challenge) `DNSMOS/` | 16 kHz | `sig`, `bak`, `ovrl`: ITU-T P.835 speech quality, background intrusiveness and overall quality, each 1-5 |
-| `dnsmos` (`personalized=True`) | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | as above, with the personalized score-fitting polynomials |
-| `dnsmos_p808` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
+| `dnsmos_personalized` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | as above, with the personalized score-fitting polynomials |
+| `dnsmos_two_model` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig.onnx`, `bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, the files of DNS-Challenge commit `79c4190` | 16 kHz | `sig` from the first model, `bak` and `ovrl` from the second |
+| `dnsmos_p808` (and `dnsmos_p808_speechmos`) | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
 | `sigmos` | `OpenVoiceOS-Model-Exports/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
 | `utmos` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
 | `utmost` | `OpenVoiceOS-Model-Exports/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
@@ -66,10 +67,6 @@ discontinuity and is wrong.
 
 NISQA is also the only rate-adaptive metric. It never resamples, and derives its 10 ms
 mel hop and 20 ms window from the file's own sample rate, as the reference does.
-
-Unused DNSMOS sub-models are mirrored for completeness but are not wired to a metric:
-`sig.onnx` and `bak_ovr.onnx` are the older two-model P.835 split that
-`sig_bak_ovr.onnx` supersedes.
 
 ### Defining papers
 

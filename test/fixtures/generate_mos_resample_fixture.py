@@ -21,10 +21,13 @@ with ``resampy==0.2.2`` in the environment for the values of that version.
 """
 from __future__ import annotations
 
+import argparse
+import csv
 import gc
 import hashlib
 import importlib.util
 import json
+import shutil
 import sys
 import tempfile
 import urllib.request
@@ -123,6 +126,30 @@ def resampy022_values() -> None:
     print(f"librosa {librosa.__version__}, resampy {sys.modules['resampy'].__version__}")
 
 
+def two_model_values(fixture: dict, work: Path) -> None:
+    """The first release of ``dnsmos_local.py``, unchanged, on the 16 kHz clips. It does not
+    resample, so it gives no reference for the other clips."""
+    base = "https://raw.githubusercontent.com/microsoft/DNS-Challenge/79c4190bf3/DNSMOS/"
+    for name, save in (("dnsmos_local.py", "dnsmos_first.py"), ("sig.onnx", "sig.onnx"), ("bak_ovr.onnx", "bak_ovr.onnx")):
+        urllib.request.urlretrieve(base + name, work / save)
+        print(name, hashlib.sha256((work / save).read_bytes()).hexdigest())
+    clips = work / "clips"
+    clips.mkdir()
+    keys = [k for k in fixture if sf.info(str(clip_path(k))).samplerate == 16000]
+    for i, key in enumerate(keys):
+        shutil.copy(clip_path(key), clips / f"{i}.wav")
+    load("dnsmos_first", work / "dnsmos_first.py").main(argparse.Namespace(
+        sig_model_path=str(work / "sig.onnx"), bak_ovr_model_path=str(work / "bak_ovr.onnx"),
+        testset_dir=str(clips), csv_path=str(work / "first.csv"), input_length=9, run_name="ref",
+    ))
+    with open(work / "first.csv", newline="") as fh:
+        for row in csv.DictReader(fh):
+            key = keys[int(row["filename"].split(".")[0])]
+            fixture[key]["dnsmos_two_model"] = {
+                "sig": float(row["SIG"]), "bak": float(row["BAK"]), "ovrl": float(row["OVR"])
+            }
+
+
 def main() -> None:
     fixture = json.loads((FIXTURES / "mos_fixture.json").read_text())
     arrays = resample_reference()
@@ -144,6 +171,7 @@ def main() -> None:
         np.savez_compressed(FIXTURES / "mos_resample_reference.npz", **arrays)
         del scorer
         gc.collect()
+        two_model_values(fixture, work)
 
         sigmos = load("sigmos", work / "sigmos.py").SigMOS(model_dir=str(work))
         for key, entry in fixture.items():

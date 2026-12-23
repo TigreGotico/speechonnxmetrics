@@ -125,7 +125,10 @@ for _name, _fn, _higher, _range in _INTRUSIVE_SPECS:
 # OnnxMetric never creates its session in __init__.
 _MOS_SPECS: list[tuple[str, Any, str]] = [
     ("dnsmos", mos.DNSMOS(), "DNSMOS P.835 sig/bak/ovrl quality triplet (1-5)"),
+    ("dnsmos_personalized", mos.DNSMOS(version="personalized"), "DNSMOS P.835 for personalized suppression (1-5)"),
+    ("dnsmos_two_model", mos.DNSMOS(version="two_model"), "DNSMOS P.835 of the first release, two models (1-5)"),
     ("dnsmos_p808", mos.DNSMOSP808(), "DNSMOS P.808 crowdsourced-listening MOS (1-5)"),
+    ("dnsmos_p808_speechmos", mos.DNSMOSP808(version="speechmos"), "DNSMOS P.808 as speechmos computes it (1-5)"),
     ("sigmos", mos.SIGMOS(), "SIGMOS P.804 seven-dimension quality prediction (1-5)"),
     ("utmos", mos.UTMOS(), "UTMOS22 naturalness MOS (1-5)"),
     (

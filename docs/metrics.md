@@ -31,7 +31,10 @@ base class.
 | `utmos` | 16 kHz mono | float | UTMOS22 naturalness MOS. Affine rescale baked into the exported graph |
 | `utmost` | 16 kHz mono | float | UTMOST quality MOS (qMOS) for emotional TTS. WavLM-Large. Centre-cropped to 8 s inside the graph |
 | `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side |
+| `dnsmos_personalized` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 for personalized noise suppression |
+| `dnsmos_two_model` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 of the first release. No value for a clip under 2 s |
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
+| `dnsmos_p808_speechmos` | 16 kHz only | float | P.808 as the `speechmos` package computes it |
 | `sigmos` | 48 kHz | dict `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl` | P.804 seven-dimension prediction |
 | `nisqa` | rate-adaptive | dict `mos`, `noi`, `dis`, `col`, `loud` | never resamples. Derives mel hop/window from the file's own rate |
 | `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
@@ -44,7 +47,28 @@ it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetic
 windows without overlap, pads the last one behind a mask, and weights each window by its
 real samples.
 
-**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos`, `plcmos` are MIT. `audiobox_aesthetics` is
+### Which DNSMOS
+
+| purpose | metric |
+| :--- | :--- |
+| Report overall quality, or compare with a result of `dnsmos_local.py` | `dnsmos_p808` and `dnsmos` |
+| Noise suppression that must keep one target speaker | `dnsmos_personalized` |
+| Compare with a result of the first DNSMOS P.835 script | `dnsmos_two_model` |
+| Compare with a result of the `speechmos` package | `dnsmos_p808_speechmos` for P.808, `dnsmos` for P.835 |
+
+The values of two versions are not comparable. Report the metric name with each number.
+
+`dnsmos_p808_speechmos` raises `ValueError` for audio at another rate than 16 kHz.
+`speechmos` refuses such an array. It resamples a file with `soxr`, which this package does
+not have. `dnsmos_two_model` computes what the first script computes with `librosa` 0.8.1.
+That script pins no `librosa` and does not resample. This package resamples another rate as
+it does for `dnsmos`.
+
+The class takes the same choice: `DNSMOS(version="personalized")`,
+`DNSMOS(version="two_model")` and `DNSMOSP808(version="speechmos")`.
+`DNSMOS(personalized=True)` is the personalized version too.
+
+**Licence:** `utmos`, the DNSMOS metrics, `sigmos`, `plcmos` are MIT. `audiobox_aesthetics` is
 CC BY 4.0, with attribution to Meta. **`nisqa` weights are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).

@@ -8,8 +8,9 @@ see: sigmos.md
 -->
 
 DNSMOS predicts the quality of noise-suppressed speech without a reference. This page
-covers two registry metrics: `dnsmos`, the P.835 triplet, and `dnsmos_p808`, one P.808
-score.
+covers the registry metrics of DNSMOS: `dnsmos`, the P.835 triplet, `dnsmos_p808`, one
+P.808 score, and their other versions. [Which DNSMOS](../metrics.md#which-dnsmos) tells them
+apart.
 
 ## History
 

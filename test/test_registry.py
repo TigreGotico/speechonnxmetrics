@@ -39,7 +39,8 @@ def test_list_metrics_filters_by_requires_download():
     assert all(not e.requires_download for e in registry.list_metrics(requires_download=False))
     # the metrics that run an ONNX model; everything else is pure numpy
     assert {e.name for e in registry.list_metrics(requires_download=True)} == {
-        "dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa",
+        "dnsmos", "dnsmos_p808", "dnsmos_personalized", "dnsmos_two_model",
+        "dnsmos_p808_speechmos", "sigmos", "utmos", "utmost", "nisqa",
         "plcmos", "audiobox_aesthetics",
         "scoreq", "scoreq_synthetic", "scoreq_ref", "scoreq_ref_synthetic",
     }

@@ -1,11 +1,23 @@
 """DNSMOS — no-reference speech quality prediction (ITU-T P.835 and P.808).
 
-Two models, two standards, registered as two metrics:
+Each version is a registered metric, and ``version=`` selects the same one:
 
-* :class:`DNSMOS` wraps ``sig_bak_ovr.onnx``, the P.835 model predicting the
-  speech-signal, background-noise and overall quality triplet.
-* :class:`DNSMOSP808` wraps ``model_v8.onnx``, the P.808 model predicting a single
-  crowdsourced-listening MOS.
+=========================  ====================================  =====================
+registered name            class                                 upstream
+=========================  ====================================  =====================
+``dnsmos``                 ``DNSMOS()``                          P.835,
+                                                                 ``sig_bak_ovr.onnx``
+``dnsmos_personalized``    ``DNSMOS(version="personalized")``    P.835, personalized
+``dnsmos_two_model``       ``DNSMOS(version="two_model")``       first P.835 release,
+                                                                 ``sig.onnx`` and
+                                                                 ``bak_ovr.onnx``
+``dnsmos_p808``            ``DNSMOSP808()``                      P.808,
+                                                                 ``model_v8.onnx``
+``dnsmos_p808_speechmos``  ``DNSMOSP808(version="speechmos")``   P.808 of the
+                                                                 ``speechmos`` package
+=========================  ====================================  =====================
+
+Numbers of two versions are not comparable.
 
 Reference: C. K. A. Reddy, V. Gopal and R. Cutler, "DNSMOS: A Non-Intrusive
 Perceptual Objective Speech Quality Metric to Evaluate Noise Suppressors",
@@ -15,6 +27,8 @@ Quality Metric to Evaluate Noise Suppressors", ICASSP 2022.
 Weights are Microsoft's, MIT licensed (``DNS-Challenge/LICENSE-CODE``).
 """
 from __future__ import annotations
+
+from typing import Any
 
 import numpy as np
 
@@ -47,26 +61,30 @@ POLYFIT_PERSONALIZED = {
     "bak": (-0.04976499, 0.44276479, -0.1644611, 0.96883132),
     "ovrl": (-0.00533021, 0.005101, 1.18058466, -0.11236046),
 }
+#: the polynomials of the first release, in ``polyval`` low-order-first order
+POLY_TWO_MODEL = {
+    "sig": (9.651228012789436761e-01, 6.592637550310214145e-01, 7.572372955623894730e-02),
+    "bak": (-3.733460011101781717e+00, 2.700114234092929166e+00, -1.721332907340922813e-01),
+    "ovrl": (8.924546794696789354e-01, 6.609981731940616223e-01, 7.600269530243179694e-02),
+}
 
 
-def segment(audio: np.ndarray) -> np.ndarray:
-    """Split ``audio`` into the ``[N, 144160]`` stack of 9.01 s windows DNSMOS scores.
+def segment(audio: np.ndarray, length: float = INPUT_LENGTH) -> np.ndarray:
+    """Split ``audio`` into the ``[N, length * 16000]`` stack of windows DNSMOS scores.
 
     Audio shorter than one window is repeatedly concatenated with itself until it
-    covers a window; longer audio is cut into 9.01 s windows at a 1 s hop, and a
+    covers a window; longer audio is cut into windows at a 1 s hop, and a
     trailing partial window is dropped. This is the reference segmentation — the
     per-window scores are averaged afterwards.
     """
     x = np.asarray(audio, dtype=np.float32).reshape(-1)
     if x.size == 0:
         raise ValueError("cannot score empty audio")
-    while x.size < WINDOW_SAMPLES:
+    samples = int(length * SR)
+    while x.size < samples:
         x = np.concatenate([x, x])
-    n_hops = int(np.floor(x.size / SR) - INPUT_LENGTH) + 1
-    windows = [
-        x[i * SR: i * SR + WINDOW_SAMPLES] for i in range(n_hops)
-        if x.size - i * SR >= WINDOW_SAMPLES
-    ]
+    n_hops = int(np.floor(x.size / SR) - length) + 1
+    windows = [x[i * SR: i * SR + samples] for i in range(n_hops) if x.size - i * SR >= samples]
     return np.stack(windows).astype(np.float32)
 
 
@@ -82,12 +100,24 @@ def _resampler(resampy: str) -> Resampler:
     return _RESAMPLERS[resampy]
 
 
+def _refuse_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
+    raise ValueError(
+        f"the speechmos version takes {new_sr} Hz audio, not {orig_sr} Hz: speechmos refuses such "
+        "an array and resamples a file with soxr, which this package does not have"
+    )
+
+
 class DNSMOS(OnnxMetric):
     """P.835 DNSMOS: speech quality (``sig``), background intrusiveness (``bak``) and
     overall quality (``ovrl``), each on the 1-5 MOS scale.
 
-    ``personalized=True`` selects the personalized-noise-suppression variant, which
-    has its own weights and its own score-fitting polynomials.
+    ``version`` is ``"default"``, ``"personalized"`` or ``"two_model"``;
+    ``personalized=True`` is ``version="personalized"``.
+
+    ``two_model`` is ``dnsmos_local.py`` of the first release (DNS-Challenge ``79c4190``): one
+    model for ``sig``, one for ``bak`` and ``ovrl``, log power spectra of 9 s windows, and no
+    value for a clip under 2 s. Its features are those of librosa 0.8.1. The script does not
+    resample; this class does, as for the other versions.
     """
 
     name = "dnsmos"
@@ -95,14 +125,26 @@ class DNSMOS(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, personalized: bool = False, *, resampy: str = "0.4.3", **kwargs: object) -> None:
+    def __init__(
+        self, personalized: bool = False, *, version: str = "default", resampy: str = "0.4.3",
+        **kwargs: object,
+    ) -> None:
+        if personalized:
+            if version not in ("default", "personalized"):
+                raise ValueError(f"personalized=True cannot go with version={version!r}")
+            version = "personalized"
+        files = {
+            "default": "sig_bak_ovr.onnx",
+            "personalized": "personalized/pdnsmos_sig_bak_ovr.onnx",
+            "two_model": "sig.onnx",
+        }
+        if version not in files:
+            raise ValueError(f"version must be one of {sorted(files)}, got {version!r}")
+        name = "dnsmos" if version == "default" else f"dnsmos_{version}"
         entry = ModelEntry(
-            alias="dnsmos_personalized" if personalized else "dnsmos",
+            alias=name,
             hf_repo=HF_REPO,
-            hf_file=(
-                "personalized/pdnsmos_sig_bak_ovr.onnx" if personalized
-                else "sig_bak_ovr.onnx"
-            ),
+            hf_file=files[version],
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
@@ -110,19 +152,50 @@ class DNSMOS(OnnxMetric):
             description="DNSMOS P.835 sig/bak/ovrl predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
-        self.personalized = personalized
-        self.name = "dnsmos_personalized" if personalized else "dnsmos"
+        self.version = version
+        self.personalized = version == "personalized"
+        self.name = name
+
+    @property
+    def model_info(self) -> dict[str, str | None]:
+        info = super().model_info
+        if self.version == "two_model":
+            info["filename_bak_ovr"] = "bak_ovr.onnx"
+        return info
+
+    def _create_session(self, hf_file: str = "") -> Any:
+        if self.version != "two_model":
+            return super()._create_session()
+        return super()._create_session(), super()._create_session("bak_ovr.onnx")
 
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
-        return {"input_1": segment(audio)}
+        if self.version != "two_model":
+            return {"input_1": segment(audio)}
+        if audio.size < 2 * SR:
+            raise ValueError("this version of DNSMOS needs at least 2 s of audio")
+        feats = np.stack([_logpowspec(w) for w in segment(audio, 9)])
+        return {"input_1": feats.astype(np.float32)}
+
+    def _run(self, feed: dict[str, np.ndarray]) -> list[Any]:
+        if self.version != "two_model":
+            return super()._run(feed)
+        sig, bak_ovr = self.session
+        return [sig.run(None, feed)[0], bak_ovr.run(None, feed)[0]]
 
     def _postprocess(self, outputs: list[np.ndarray]) -> Score:
-        raw = np.asarray(outputs[0], dtype=np.float64)  # [N, 3] = sig, bak, ovrl
-        coeffs = POLYFIT_PERSONALIZED if self.personalized else POLYFIT
-        scores = {
-            key: float(np.mean(np.polyval(coeffs[key], raw[:, i])))
-            for i, key in enumerate(("sig", "bak", "ovrl"))
-        }
+        if self.version == "two_model":
+            sig, bak_ovr = (np.asarray(o, dtype=np.float64) for o in outputs)
+            scores = {
+                key: float(np.mean(np.polynomial.polynomial.polyval(raw, POLY_TWO_MODEL[key])))
+                for key, raw in (("sig", sig[:, 0]), ("bak", bak_ovr[:, 1]), ("ovrl", bak_ovr[:, 2]))
+            }
+        else:
+            raw = np.asarray(outputs[0], dtype=np.float64)  # [N, 3] = sig, bak, ovrl
+            coeffs = POLYFIT_PERSONALIZED if self.personalized else POLYFIT
+            scores = {
+                key: float(np.mean(np.polyval(coeffs[key], raw[:, i])))
+                for i, key in enumerate(("sig", "bak", "ovrl"))
+            }
         if not all(np.isfinite(v) for v in scores.values()):
             raise ValueError("DNSMOS produced a non-finite score")
         return scores
@@ -135,6 +208,9 @@ class DNSMOSP808(OnnxMetric):
     window (the reference drops the trailing 160 samples so the model sees exactly
     900 frames), power-to-dB referenced to the window maximum and clamped 80 dB
     below it, then affinely mapped to roughly ``[-1, 0]``.
+
+    ``version="speechmos"`` computes the features as the ``speechmos`` package does with a
+    current librosa (zero padding, FFT bins at ``k * sr / n_fft``). It takes 16 kHz audio only.
     """
 
     name = "dnsmos_p808"
@@ -142,22 +218,29 @@ class DNSMOSP808(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, *, resampy: str = "0.4.3", **kwargs: object) -> None:
+    def __init__(self, *, version: str = "default", resampy: str = "0.4.3", **kwargs: object) -> None:
+        if version not in ("default", "speechmos"):
+            raise ValueError(f"version must be one of ['default', 'speechmos'], got {version!r}")
+        if version == "speechmos" and resampy != "0.4.3":
+            raise ValueError("the speechmos version does not resample with resampy")
+        name = "dnsmos_p808" if version == "default" else "dnsmos_p808_speechmos"
         entry = ModelEntry(
-            alias="dnsmos_p808",
+            alias=name,
             hf_repo=HF_REPO,
             hf_file="model_v8.onnx",
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
-            resampler=_resampler(resampy),
+            resampler=_resampler(resampy) if version == "default" else _refuse_resample,
             description="DNSMOS P.808 MOS predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
+        self.version = version
+        self.name = name
 
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
         windows = segment(audio)
-        feats = np.stack([_p808_melspec(w[:-160]) for w in windows])
+        feats = np.stack([_p808_melspec(w[:-160], self.version == "speechmos") for w in windows])
         return {"input_1": feats.astype(np.float32)}
 
     def _postprocess(self, outputs: list[np.ndarray]) -> Score:
@@ -167,11 +250,19 @@ class DNSMOSP808(OnnxMetric):
         return mos
 
 
-def _p808_melspec(window: np.ndarray) -> np.ndarray:
+def _logpowspec(window: np.ndarray) -> np.ndarray:
+    """``[901, 161]`` log power spectrum of a 9 s window, as the first release makes it."""
+    power = np.abs(stft(window, n_fft=320, hop_size=160, win_size=320, pad_mode="reflect")) ** 2.0
+    return np.log10(np.maximum(power, 1e-12)).T
+
+
+def _p808_melspec(window: np.ndarray, speechmos: bool = False) -> np.ndarray:
     """``[900, 120]`` log-mel feature for one P.808 window, via the shared STFT/mel."""
-    # librosa 0.8.1, which upstream pins: reflect padding, and FFT bins spread up to Nyquist
-    power = np.abs(stft(window, n_fft=321, hop_size=160, win_size=321, pad_mode="reflect")) ** 2.0
-    fb = mel_filterbank(SR, 321, 120, norm="slaney", freq_grid_to_nyquist=True)
+    # librosa 0.8.1, which upstream pins: reflect padding, and FFT bins spread up to Nyquist.
+    # A current librosa, as speechmos runs with, pads with zeros and puts the bins at k * sr / n_fft.
+    pad_mode = "constant" if speechmos else "reflect"
+    power = np.abs(stft(window, n_fft=321, hop_size=160, win_size=321, pad_mode=pad_mode)) ** 2.0
+    fb = mel_filterbank(SR, 321, 120, norm="slaney", freq_grid_to_nyquist=not speechmos)
     mel = (fb @ power).astype(np.float32)
     db = 10.0 * np.log10(np.maximum(mel.astype(np.float64), 1e-10))
     db -= 10.0 * np.log10(max(float(mel.max()), 1e-10))
