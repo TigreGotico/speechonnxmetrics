@@ -153,6 +153,9 @@ entry = ModelEntry(alias="mine", hf_repo="me/mine", hf_file="mine.onnx",
 A preset is a function `(x, orig_sr, new_sr)` on mono float32 audio.
 `speechonnxmetrics._dsp.resample.sinc_resample` takes the filter width, the rolloff and
 the window, so a new preset is one call of it.
+`kaiser_best_resample` is `librosa.resample` of librosa 0.8, and `fft_resample` is
+`librosa.resample` with `res_type="fft"`. Take them when your reference implementation
+calls one of these.
 
 ## Model cache and offline use
 

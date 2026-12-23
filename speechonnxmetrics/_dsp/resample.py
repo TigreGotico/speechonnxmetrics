@@ -1,8 +1,9 @@
-"""Windowed-sinc resampling, a pure-numpy port of torchaudio's ``resample``.
+"""Resampling in pure numpy, as the reference implementations of the metrics do it.
 
-Each metric must see the audio that its reference implementation sees, so the window is a
-parameter of one kernel. :func:`kaiser_resample` is torchaudio's ``sinc_interp_kaiser``
-with ``lowpass_filter_width=16``, ``rolloff=0.945`` and ``beta≈14.77``, and the default of
+Each metric must see the audio that its reference implementation sees. :func:`sinc_resample`
+is torchaudio's ``resample``, :func:`kaiser_best_resample` is librosa 0.8's default and
+:func:`fft_resample` is librosa's ``res_type="fft"``. :func:`kaiser_resample` is
+torchaudio's ``sinc_interp_kaiser`` with ``lowpass_filter_width=16``, ``rolloff=0.945`` and ``beta≈14.77``, and the default of
 the package. :func:`hann_resample` is ``torchaudio.transforms.Resample`` with its default
 arguments.
 """
@@ -60,8 +61,16 @@ def sinc_resample(
     kernel, width, orig_freq, new_freq = _sinc_resample_kernel(
         orig_sr, new_sr, g, lowpass_filter_width, rolloff, beta
     )
+    return _polyphase(x, kernel[:, 0, :], width, orig_freq, new_freq)
+
+
+def _polyphase(x: np.ndarray, kernel: np.ndarray, width: int, orig_freq: int, new_freq: int) -> np.ndarray:
+    """Convolve ``x`` with one row of ``kernel`` per output phase, ``ceil(n * new / orig)`` samples.
+
+    The columns of ``kernel`` are the input offsets ``-width`` to ``width + orig_freq - 1`` of a
+    block of ``orig_freq`` samples. The sums run in the dtype of ``kernel``."""
     length = x.shape[0]
-    padded = np.pad(x.astype(np.float32), (width, width + orig_freq))
+    padded = np.pad(x.astype(kernel.dtype), (width, width + orig_freq))
     K = kernel.shape[-1]
     # strided windows: [num_frames, K] with step = orig_freq
     n_frames = (padded.shape[0] - K) // orig_freq + 1
@@ -70,7 +79,7 @@ def sinc_resample(
         strides=(padded.strides[0] * orig_freq, padded.strides[0]),
     )
     # [num_frames, new_freq] = windows @ kernel[c].T, then interleave phases row-major
-    out = windows @ kernel[:, 0, :].T  # (n_frames, new_freq)
+    out = windows @ kernel.T  # (n_frames, new_freq)
     resampled = out.reshape(-1)
     target_len = int(math.ceil(new_freq * length / orig_freq))
     return np.ascontiguousarray(resampled[:target_len], dtype=np.float32)
@@ -93,3 +102,66 @@ def hann_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
     ``torchaudio.functional.resample`` builds the whole kernel in float32, and its output
     differs from this one by less than 3e-5."""
     return sinc_resample(x, orig_sr, new_sr, lowpass_filter_width=6, rolloff=0.99, beta=None)
+
+
+#: the ``kaiser_best`` filter of resampy 0.2.2: zero crossings, table entries per crossing
+#: (``precision`` 9), rolloff and Kaiser beta
+_ZEROS, _PER_ZERO = 64, 2 ** 9
+_ROLLOFF, _BETA = 0.9475937167399596, 14.769656459379492
+
+
+def kaiser_best_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
+    """``librosa.resample`` of librosa 0.8.1, which runs ``kaiser_best`` of resampy 0.2.2
+    (64 zero crossings, precision 9, beta 14.769656459379492, rolloff 0.9475937167399596).
+
+    resampy reads its filter from a table and, when it resamples down, cuts the table step to
+    an integer. The kernel here reads the same table the same way. resampy adds up its output
+    times in floating point and the kernel uses the exact times, so a few samples can differ by
+    up to 3e-5."""
+    if orig_sr == new_sr or x.size == 0:
+        return x.astype(np.float32, copy=False)
+    ratio = float(new_sr) / orig_sr
+    g = math.gcd(int(orig_sr), int(new_sr))
+    orig, new = int(orig_sr) // g, int(new_sr) // g
+
+    n = _PER_ZERO * _ZEROS
+    table = _ROLLOFF * np.sinc(_ROLLOFF * np.linspace(0, _ZEROS, n + 1)) * np.kaiser(2 * n + 1, _BETA)[n:]
+    scale = min(1.0, ratio)
+    table *= scale
+    delta = np.append(np.diff(table), 0.0)
+    step = int(scale * _PER_ZERO)
+
+    width = table.size // step
+    kernel = np.zeros((new, 2 * width + orig))
+    for phase in range(new):
+        sample, rest = divmod(phase * orig, new)
+        frac = scale * rest / new
+        # the taps at and before the output time, then the taps after it
+        for part, first, direction in ((frac, sample, -1), (scale - frac, sample + 1, 1)):
+            position = part * _PER_ZERO
+            offset = int(position)
+            index = offset + step * np.arange((table.size - offset) // step)
+            columns = width + first + direction * np.arange(index.size)
+            kernel[phase, columns] = table[index] + (position - offset) * delta[index]
+
+    out = _polyphase(x, kernel, width, orig, new)
+    # resampy gives int(n * ratio) samples, and librosa pads with zeros to the ceiling
+    out[int(x.size * ratio) :] = 0.0
+    return out
+
+
+def fft_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
+    """``librosa.resample(res_type="fft")``: ``scipy.signal.resample`` to
+    ``ceil(n * new_sr / orig_sr)`` samples. The method treats the clip as periodic."""
+    if orig_sr == new_sr or x.size == 0:
+        return x.astype(np.float32, copy=False)
+    n = x.size
+    num = int(np.ceil(n * (float(new_sr) / orig_sr)))
+    spectrum = np.fft.rfft(x.astype(np.float64))
+    shorter = min(n, num)
+    out = np.zeros(num // 2 + 1, dtype=spectrum.dtype)
+    out[: shorter // 2 + 1] = spectrum[: shorter // 2 + 1]
+    # the Nyquist bin of the shorter length stands for two bins of the longer one
+    if shorter % 2 == 0 and num != n:
+        out[shorter // 2] *= 2.0 if num < n else 0.5
+    return (np.fft.irfft(out, num) * (num / n)).astype(np.float32)
