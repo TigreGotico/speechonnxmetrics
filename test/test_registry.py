@@ -104,10 +104,7 @@ _MODEL_LICENSES = {
     "dnsmos_p808": ("MIT", "yes", _DNSMOS),
     "dnsmos_personalized": ("MIT", "yes", _DNSMOS),
     "dnsmos_p808_speechmos": ("MIT", "yes", _DNSMOS),
-    "dnsmos_two_model": (
-        "CC-BY-4.0", "yes",
-        _GH + "microsoft/DNS-Challenge/blob/79c4190bf3eea228e555a5e181446f4e0b78ba77/README.md",
-    ),
+    "dnsmos_two_model": ("MIT", "yes", _DNSMOS),
     "sigmos": ("MIT", "yes", _GH + "microsoft/SIG-Challenge/blob/bf4525153b6ed998f19d9e79ff1fd00f55dec42b/LICENSE"),
     "utmos": ("MIT", "yes", _GH + "sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/LICENSE"),
     "utmost": ("CC-BY-NC-4.0", "no", _HF + "sarulab-speech/UTMOST/blob/b2c77d39a40a7ff097b2cd722c2be910d69cc818/README.md"),

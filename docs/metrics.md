@@ -42,7 +42,8 @@ base class.
 | `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
 | `audiobox_aesthetics` | 16 kHz mono | dict `ce`, `cu`, `pc`, `pq` | enjoyment, usefulness, complexity and production quality, nominally 1-10. Not a MOS. A higher `pc` is more complex, not better |
 
-Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop.
+Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop, and
+loses some of them as its script does: see [Long clips](#long-clips).
 SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass. NISQA pools 15-frame mel
 patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
 it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
@@ -56,7 +57,7 @@ real samples.
 | Report overall quality, or compare with a result of `dnsmos_local.py` | `dnsmos_p808` and `dnsmos` |
 | Noise suppression that must keep one target speaker | `dnsmos_personalized` |
 | Compare with a result of the first DNSMOS P.835 script | `dnsmos_two_model` |
-| Compare with a result of the `speechmos` package | `dnsmos_p808_speechmos` for P.808, `dnsmos` for P.835 |
+| Compare with a result of the `speechmos` package | `dnsmos_p808_speechmos` for P.808, `dnsmos` or `dnsmos_personalized` for P.835 |
 
 The values of two versions are not comparable. Report the metric name with each number.
 
@@ -68,11 +69,12 @@ it does for `dnsmos`.
 
 The class takes the same choice: `DNSMOS(version="personalized")`,
 `DNSMOS(version="two_model")` and `DNSMOSP808(version="speechmos")`.
-`DNSMOS(personalized=True)` is the personalized version too.
+`DNSMOS(personalized=True)` is the personalized version too. `all_windows=True`, for
+[long clips](#long-clips), goes with each version. It changes nothing for `dnsmos_two_model`,
+whose 9 s windows lose none.
 
-**Licence:** `utmos`, `sigmos`, `plcmos` and the DNSMOS metrics but one are MIT. The files of
-`dnsmos_two_model` are CC BY 4.0, as the README of their release states. `audiobox_aesthetics`
-is CC BY 4.0, with attribution to Meta. **`nisqa` weights are
+**Licence:** `utmos`, the DNSMOS metrics, `sigmos`, `plcmos` are MIT. `audiobox_aesthetics` is
+CC BY 4.0, with attribution to Meta. **`nisqa` weights are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
 
@@ -97,8 +99,29 @@ microsoft/SIG-Challenge. The package computes what these scripts compute:
 - The P.808 features are those of `librosa` 0.8.1: reflect padding, and FFT bins on an even
   grid up to 8 kHz. These are most likely the features of the model training.
 
+#### Memory
+
+Each DNSMOS model runs one window at a time, as its script does, so the memory of the model run
+does not grow with the clip. On a clip of 60 s on one CPU thread, the process peaks at about
+0.3 GB for `dnsmos`, 0.55 GB for `dnsmos_two_model` and 0.2 GB for `dnsmos_p808`. An older
+release runs all windows in one batch: 4 GB for `dnsmos`, 1.5 GB for `dnsmos_p808`.
+
+#### Long clips
+
+By default, DNSMOS does not score seconds 15 to 24 of a long clip, because the script of
+Microsoft loses these windows. Its float expressions make the windows that start at 7 s to
+23 s one sample short, and it skips them. It does the same at 119 s to 122 s. A clip of less
+than 33 s has no later window, so nothing after second 15 counts. A clip that the
+script repeats to 17 s or more is affected too, such as a clip of 8.5 to 9 s. The `speechmos`
+package does the same.
+
+To score each full window, pass `all_windows=True` to `DNSMOS` or `DNSMOSP808`, for each
+version of them. These
+values are not the values of the script.
+
 A score from an older release, which resamples with `kaiser_resample` and makes other P.808
-features, can differ. So can a score from the `speechmos` package with a current `librosa`,
+features, can differ. So can a score from the `speechmos` package with `librosa` 0.9.1 or later (the frequency grid
+is the same in 0.9.1, 0.10.2 and 1.0.1),
 which resamples with `soxr_hq` and makes other P.808 features, and a score from the script
 with `resampy` 0.2.2, which has another filter. `DNSMOS(resampy="0.2.2")` and
 `DNSMOSP808(resampy="0.2.2")` compute that last one. The table gives the largest difference that

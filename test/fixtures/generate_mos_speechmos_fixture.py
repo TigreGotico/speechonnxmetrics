@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from mos_long_clip import long_clip
 from speechmos import dnsmos
 
 FIXTURES = Path(__file__).parent
@@ -29,6 +30,11 @@ def main() -> None:
         if sr == 16000:
             entry["dnsmos_p808_speechmos"] = float(dnsmos.run(audio, sr, verbose=False)["p808_mos"])
     (FIXTURES / "mos_fixture.json").write_text(json.dumps(fixture, indent=2, sort_keys=True) + "\n")
+
+    long = json.loads((FIXTURES / "mos_long_fixture.json").read_text())
+    audio = long_clip().astype(np.float32) / 32768.0
+    long["16000_speechmos"] = float(dnsmos.run(audio, 16000, verbose=False)["p808_mos"])
+    (FIXTURES / "mos_long_fixture.json").write_text(json.dumps(long, indent=2, sort_keys=True) + "\n")
 
     stored = dict(np.load(FIXTURES / "mos_resample_reference.npz"))
     audio = stored["clip_16000"].astype(np.float32) / 32768.0

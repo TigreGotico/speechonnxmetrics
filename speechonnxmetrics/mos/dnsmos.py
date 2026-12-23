@@ -24,7 +24,7 @@ Perceptual Objective Speech Quality Metric to Evaluate Noise Suppressors",
 ICASSP 2021, and "DNSMOS P.835: A Non-Intrusive Perceptual Objective Speech
 Quality Metric to Evaluate Noise Suppressors", ICASSP 2022.
 
-Weights are Microsoft's: MIT, and CC BY 4.0 for the two files of the first release.
+Weights are Microsoft's, MIT licensed (``DNS-Challenge/LICENSE-CODE``).
 """
 from __future__ import annotations
 
@@ -75,21 +75,18 @@ POLY_TWO_MODEL = {
 }
 
 
-#: ``speechmos`` does not ship the files of the first release. The README of that commit
-#: grants CC BY 4.0 for the content of the repository, which is what covers its models.
-TWO_MODEL_LICENSE_URL = (
-    "https://github.com/microsoft/DNS-Challenge/blob/"
-    "79c4190bf3eea228e555a5e181446f4e0b78ba77/README.md"
-)
-
-
-def segment(audio: np.ndarray, length: float = INPUT_LENGTH) -> np.ndarray:
+def segment(audio: np.ndarray, length: float = INPUT_LENGTH, all_windows: bool = False) -> np.ndarray:
     """Split ``audio`` into the ``[N, length * 16000]`` stack of windows DNSMOS scores.
 
     Audio shorter than one window is repeatedly concatenated with itself until it
-    covers a window; longer audio is cut into windows at a 1 s hop, and a
-    trailing partial window is dropped. This is the reference segmentation — the
-    per-window scores are averaged afterwards.
+    covers a window; longer audio is cut at a 1 s hop, and a trailing partial window
+    is dropped. The per-window scores are averaged afterwards.
+
+    By default the windows are the ones of ``dnsmos_local.py``. The float expressions of
+    its 9.01 s windows make those that start at 7 s to 23 s (and at 119 s to 122 s) one
+    sample short, and it skips them: seconds 15 to 24 of a long clip are not scored.
+    ``all_windows=True`` takes each full window. The 9 s windows of the first release
+    lose none.
     """
     x = np.asarray(audio, dtype=np.float32).reshape(-1)
     if x.size == 0:
@@ -97,9 +94,21 @@ def segment(audio: np.ndarray, length: float = INPUT_LENGTH) -> np.ndarray:
     samples = int(length * SR)
     while x.size < samples:
         x = np.concatenate([x, x])
-    n_hops = int(np.floor(x.size / SR) - length) + 1
-    windows = [x[i * SR: i * SR + samples] for i in range(n_hops) if x.size - i * SR >= samples]
+    if all_windows:
+        windows = [x[s : s + samples] for s in range(0, x.size - samples + 1, SR)]
+    else:
+        n_hops = int(np.floor(x.size / SR) - length) + 1
+        # the float expressions of the script, whose rounding drops windows
+        cut = (x[int(i * SR) : int((i + length) * SR)] for i in range(n_hops))
+        windows = [w for w in cut if w.size >= samples]
     return np.stack(windows).astype(np.float32)
+
+
+def _run_each_window(session: Any, feed: dict[str, np.ndarray]) -> np.ndarray:
+    """The output of ``session`` for one window at a time, as the script runs it: the memory
+    of a run grows with its batch."""
+    x = feed["input_1"]
+    return np.concatenate([session.run(None, {"input_1": x[i : i + 1]})[0] for i in range(len(x))])
 
 
 #: ``resampy=``: the release whose ``kaiser_best`` filter resamples. 0.4.3 is what an install
@@ -128,6 +137,9 @@ class DNSMOS(OnnxMetric):
     ``version`` is ``"default"``, ``"personalized"`` or ``"two_model"``;
     ``personalized=True`` is ``version="personalized"``.
 
+    ``all_windows=True`` scores each full window, not only the ones of the upstream script
+    (see :func:`segment`).
+
     ``two_model`` is ``dnsmos_local.py`` of the first release (DNS-Challenge ``79c4190``): one
     model for ``sig``, one for ``bak`` and ``ovrl``, log power spectra of 9 s windows, and no
     value for a clip under 2 s. Its features are those of librosa 0.8.1. The script does not
@@ -141,7 +153,7 @@ class DNSMOS(OnnxMetric):
 
     def __init__(
         self, personalized: bool = False, *, version: str = "default", resampy: str = "0.4.3",
-        **kwargs: object,
+        all_windows: bool = False, **kwargs: object,
     ) -> None:
         if personalized:
             if version not in ("default", "personalized"):
@@ -160,8 +172,8 @@ class DNSMOS(OnnxMetric):
             hf_repo=HF_REPO,
             hf_file=files[version],
             revision=HF_REVISION,
-            license="CC-BY-4.0" if version == "two_model" else "MIT",
-            license_url=TWO_MODEL_LICENSE_URL if version == "two_model" else LICENSE_URL,
+            license="MIT",
+            license_url=LICENSE_URL,
             sample_rate=SR,
             resampler=_resampler(resampy),
             description="DNSMOS P.835 sig/bak/ovrl predictor",
@@ -169,6 +181,7 @@ class DNSMOS(OnnxMetric):
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
         self.version = version
         self.personalized = version == "personalized"
+        self.all_windows = all_windows
         self.name = name
 
     @property
@@ -185,17 +198,16 @@ class DNSMOS(OnnxMetric):
 
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
         if self.version != "two_model":
-            return {"input_1": segment(audio)}
+            return {"input_1": segment(audio, all_windows=self.all_windows)}
         if audio.size < 2 * SR:
             raise ValueError("this version of DNSMOS needs at least 2 s of audio")
-        feats = np.stack([_logpowspec(w) for w in segment(audio, 9)])
+        feats = np.stack([_logpowspec(w) for w in segment(audio, 9, self.all_windows)])
         return {"input_1": feats.astype(np.float32)}
 
     def _run(self, feed: dict[str, np.ndarray]) -> list[Any]:
         if self.version != "two_model":
-            return super()._run(feed)
-        sig, bak_ovr = self.session
-        return [sig.run(None, feed)[0], bak_ovr.run(None, feed)[0]]
+            return [_run_each_window(self.session, feed)]
+        return [_run_each_window(session, feed) for session in self.session]
 
     def _postprocess(self, outputs: list[np.ndarray]) -> Score:
         if self.version == "two_model":
@@ -224,8 +236,12 @@ class DNSMOSP808(OnnxMetric):
     900 frames), power-to-dB referenced to the window maximum and clamped 80 dB
     below it, then affinely mapped to roughly ``[-1, 0]``.
 
-    ``version="speechmos"`` computes the features as the ``speechmos`` package does with a
-    current librosa (zero padding, FFT bins at ``k * sr / n_fft``). It takes 16 kHz audio only.
+    ``version="speechmos"`` computes the features as the ``speechmos`` package does with
+    librosa 0.9.1 or later (zero padding, FFT bins at ``k * sr / n_fft``). It takes 16 kHz
+    audio only.
+
+    ``all_windows=True`` scores each full window, not only the ones of the upstream script
+    (see :func:`segment`). ``speechmos`` loses the same windows.
     """
 
     name = "dnsmos_p808"
@@ -233,7 +249,9 @@ class DNSMOSP808(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, *, version: str = "default", resampy: str = "0.4.3", **kwargs: object) -> None:
+    def __init__(
+        self, *, version: str = "default", resampy: str = "0.4.3", all_windows: bool = False, **kwargs: object
+    ) -> None:
         if version not in ("default", "speechmos"):
             raise ValueError(f"version must be one of ['default', 'speechmos'], got {version!r}")
         if version == "speechmos" and resampy != "0.4.3":
@@ -252,10 +270,14 @@ class DNSMOSP808(OnnxMetric):
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
         self.version = version
+        self.all_windows = all_windows
         self.name = name
 
+    def _run(self, feed: dict[str, np.ndarray]) -> list[Any]:
+        return [_run_each_window(self.session, feed)]
+
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
-        windows = segment(audio)
+        windows = segment(audio, all_windows=self.all_windows)
         feats = np.stack([_p808_melspec(w[:-160], self.version == "speechmos") for w in windows])
         return {"input_1": feats.astype(np.float32)}
 
@@ -275,7 +297,7 @@ def _logpowspec(window: np.ndarray) -> np.ndarray:
 def _p808_melspec(window: np.ndarray, speechmos: bool = False) -> np.ndarray:
     """``[900, 120]`` log-mel feature for one P.808 window, via the shared STFT/mel."""
     # librosa 0.8.1, which upstream pins: reflect padding, and FFT bins spread up to Nyquist.
-    # A current librosa, as speechmos runs with, pads with zeros and puts the bins at k * sr / n_fft.
+    # librosa 0.9.1 or later, as speechmos runs with, pads with zeros and puts the bins at k * sr / n_fft.
     pad_mode = "constant" if speechmos else "reflect"
     power = np.abs(stft(window, n_fft=321, hop_size=160, win_size=321, pad_mode=pad_mode)) ** 2.0
     fb = mel_filterbank(SR, 321, 120, norm="slaney", freq_grid_to_nyquist=not speechmos)

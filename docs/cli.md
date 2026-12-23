@@ -107,7 +107,7 @@ dnsmos                 audio  False      True               MIT              yes
 dnsmos_p808            audio  False      True               MIT              yes
 dnsmos_p808_speechmos  audio  False      True               MIT              yes
 dnsmos_personalized    audio  False      True               MIT              yes
-dnsmos_two_model       audio  False      True               CC-BY-4.0        yes
+dnsmos_two_model       audio  False      True               MIT              yes
 estoi                  audio  True       False              no model         yes
 log_f0_rmse            audio  True       False              no model         yes
 lsd                    audio  True       False              no model         yes
