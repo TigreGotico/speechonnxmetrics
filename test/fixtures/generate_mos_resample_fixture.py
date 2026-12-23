@@ -4,9 +4,10 @@ upstream's P.808 features of the 16 kHz clip and the filterbank of the newer fre
 
 The code is ``DNSMOS/dnsmos_local.py`` of microsoft/DNS-Challenge at commit 785ab12 and
 ``sigmos.py`` of microsoft/SIG-Challenge (the copy beside the model, equal to commit
-bf45251), with the model files that the package pins. DNS-Challenge pins ``librosa==0.8.1``
-and no ``resampy``; ``resampy`` 0.2.2 was the current release of that version's time. Run
-from the repository root in an environment of its own::
+bf45251), with the model files that the package pins. DNS-Challenge pins ``librosa==0.8.1``,
+which asks for ``resampy>=0.2.2``. The script takes ``resampy`` 0.2.2, the release of that
+time. This is a choice: a fresh install resolves to a later ``resampy`` with another filter.
+Run from the repository root in an environment of its own::
 
     uv venv -p 3.9 /tmp/mos && uv pip install -p /tmp/mos/bin/python librosa==0.8.1 \\
         resampy==0.2.2 numpy==1.22.4 numba==0.56.4 'setuptools<70' scipy==1.10.1 \\
@@ -46,6 +47,7 @@ FILES = {
 }
 #: rates of the stored clips; each model resamples the ones that are not its own
 RATES = [8000, 16000, 22050, 48000]
+SIGMOS_HEADS = ["COL", "DISC", "LOUD", "NOISE", "REVERB", "SIG", "OVRL"]
 
 
 def load(name: str, path: Path):
@@ -115,8 +117,13 @@ def main() -> None:
         sigmos = load("sigmos", work / "sigmos.py").SigMOS(model_dir=str(work))
         for key, entry in fixture.items():
             audio, sr = sf.read(clip_path(key))
-            got = sigmos.run(audio.astype(np.float32), sr=sr)
+            # float64, as soundfile gives it and as upstream's example passes it
+            got = sigmos.run(audio, sr=sr)
             entry["sigmos"] = {k[4:].lower(): float(v) for k, v in sorted(got.items())}
+        # a clip at the model's own rate: no resample, so only the features are compared
+        got = sigmos.run(arrays["clip_48000"].astype(np.float64) / 32768.0, sr=48000)
+        arrays["sigmos48"] = np.array([got[f"MOS_{d}"] for d in SIGMOS_HEADS])
+        np.savez_compressed(FIXTURES / "mos_resample_reference.npz", **arrays)
 
     (FIXTURES / "mos_fixture.json").write_text(json.dumps(fixture, indent=2, sort_keys=True) + "\n")
     print(f"{len(fixture)} clips, librosa {librosa.__version__}, resampy {sys.modules['resampy'].__version__}")

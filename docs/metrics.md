@@ -51,7 +51,7 @@ forbid commercial use. See [models.md](models.md).
 
 **Parity:** `test/test_mos.py` compares each predictor with its reference
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
-`utmos` and `nisqa`, and 0.05 for `sigmos` (see below). `test/test_plcmos.py` compares `plcmos`
+`utmos` and `nisqa`, and 5e-4 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
 with Microsoft's `plc_mos.py` to 1e-4. `test/test_utmos_resample.py` compares `utmos` and
 `utmost` with their torch models on clips at 8, 22.05 and 48 kHz to 1e-4.
 `test/test_audiobox_aesthetics.py` compares `audiobox_aesthetics` with Meta's package to
@@ -69,6 +69,10 @@ with `librosa` 0.8.1, the version that it pins. The reference of `sigmos` is `si
 microsoft/SIG-Challenge. The package computes what these scripts compute:
 
 - A DNSMOS input at another rate than 16 kHz goes through `kaiser_best` of `resampy` 0.2.2.
+  `librosa` 0.8.1 asks for `resampy>=0.2.2`, so this release, the one of its time, is a
+  choice. A fresh install of the script takes a later `resampy` with another filter, and its
+  scores differ by up to 0.076 for `dnsmos` (0.095 personalized) and 0.11 for `dnsmos_p808`
+  on the 6 clips.
 - A SIGMOS input at another rate than 48 kHz goes through the FFT method of `librosa`.
 - The P.808 features are those of `librosa` 0.8.1: reflect padding, and FFT bins on an even
   grid up to 8 kHz. These are most likely the features of the model training.
@@ -92,10 +96,11 @@ The table gives the largest difference that we measured on 6 clips, converted to
 Do not compare a DNSMOS or SIGMOS value with a value from an older release without a new run.
 
 **SIGMOS is sensitive to very small changes.** Noise of 1e-7 on the 48 kHz audio, less than
-one step of 16-bit audio, moves a score by up to 0.05. The FFT method leaves the band above
-the input rate almost empty, so rounding decides what the model gets there. The values of
-this package and of `sigmos.py` differ by up to 0.04 on the 6 clips. Do not read a smaller
-difference between two `sigmos` values as a difference in quality.
+one step of 16-bit audio, moves a score by up to 0.05. Do not read a smaller difference
+between two `sigmos` values as a difference in quality. The values of this package and of
+`sigmos.py` agree within 1e-4 on the 6 clips, with `float64` input, as `soundfile` gives it
+and as the example of `sigmos.py` passes it. With `float32` input, `sigmos.py` itself gives
+values that differ by up to 0.07, and they change with the `scipy` version.
 
 **Memory and time for long clips.** The FFT method takes the whole clip at once. For a clip
 of 10 minutes on one CPU core, the resample to 48 kHz takes 2.6 s and 0.7 GB from 16 kHz,

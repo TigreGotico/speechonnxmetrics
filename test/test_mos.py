@@ -30,11 +30,9 @@ AUDIO = FIXTURES / "audio"
 DEMO = AUDIO / "demo"
 
 #: Achieved parity against each reference implementation, with headroom.
-#: DNSMOS/UTMOS are exact to float32. SIGMOS is ill-conditioned: it raises its spectrum
-#: to the power -0.35, and an upsampled clip is almost empty above its own band, so the
-#: rounding of the FFT resample moves a score by up to 0.04. Our features equal the
-#: reference's to 6e-4 in score on the same audio.
-TOL = {"dnsmos": 1e-5, "dnsmos_p808": 1e-5, "sigmos": 5e-2, "utmos": 1e-4}
+#: DNSMOS/UTMOS are exact to float32. SIGMOS raises its spectrum to the power -0.35, which
+#: amplifies rounding in near-silent bins; the measured gap is within 1e-4.
+TOL = {"dnsmos": 1e-5, "dnsmos_p808": 1e-5, "sigmos": 5e-4, "utmos": 1e-4}
 
 #: NISQA agrees with the torch reference to 2.6e-06 through our frontend; 1e-4 leaves
 #: room for float32 ordering differences without hiding a frontend parameter error.
