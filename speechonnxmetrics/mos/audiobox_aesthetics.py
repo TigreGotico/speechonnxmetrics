@@ -53,7 +53,6 @@ class AudioboxAesthetics(OnnxMetric):
     intrusive = False
     range = (1.0, 10.0)
     higher_is_better = True
-    resampler = staticmethod(hann_resample)  # as upstream resamples
 
     def __init__(self, **kwargs: object) -> None:
         entry = ModelEntry(
@@ -63,6 +62,7 @@ class AudioboxAesthetics(OnnxMetric):
             revision=HF_REVISION,
             license="CC BY 4.0",
             sample_rate=SR,
+            resampler=hann_resample,  # as upstream resamples
             description="Audiobox-Aesthetics four-axis aesthetic predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

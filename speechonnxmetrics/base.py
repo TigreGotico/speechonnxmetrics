@@ -108,6 +108,8 @@ class ModelEntry:
     #: native sample rate the model expects; input is resampled to this.
     #: ``None`` means the model is rate-adaptive and audio is passed through untouched.
     sample_rate: int | None = 16000
+    #: the preset that brings audio to ``sample_rate``, as the reference implementation does
+    resampler: Resampler = kaiser_resample
     description: str = ""
     #: model-specific extra fields (frontend params, output layout, …).
     extra: dict[str, Any] = field(default_factory=dict)
@@ -128,9 +130,6 @@ class OnnxMetric(abc.ABC):
     intrusive: bool = False
     range: tuple[float, float] | None = None
     higher_is_better: bool = True
-    #: the preset that brings audio to ``sample_rate``. A metric whose reference
-    #: implementation resamples in another way sets ``staticmethod(<preset>)``.
-    resampler: Resampler = staticmethod(kaiser_resample)
 
     def __init__(
         self,
@@ -237,7 +236,7 @@ class OnnxMetric(abc.ABC):
         target = self.model.sample_rate
         x, out_sr = load_audio(audio, sample_rate=sr)
         if target is not None and out_sr != target:
-            x = self.resampler(x, out_sr, target)
+            x = self.model.resampler(x, out_sr, target)
             out_sr = target
         return x, out_sr
 

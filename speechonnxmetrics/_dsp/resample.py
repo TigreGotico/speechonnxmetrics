@@ -3,7 +3,8 @@
 Each metric must see the audio that its reference implementation sees, so the window is a
 parameter of one kernel. :func:`kaiser_resample` is torchaudio's ``sinc_interp_kaiser``
 with ``lowpass_filter_width=16``, ``rolloff=0.945`` and ``beta≈14.77``, and the default of
-the package. :func:`hann_resample` is torchaudio's ``resample`` with its default arguments.
+the package. :func:`hann_resample` is ``torchaudio.transforms.Resample`` with its default
+arguments.
 """
 from __future__ import annotations
 
@@ -87,5 +88,8 @@ def kaiser_resample(
 
 
 def hann_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
-    """The default arguments of ``torchaudio.functional.resample``."""
+    """``torchaudio.transforms.Resample`` with its default arguments.
+
+    ``torchaudio.functional.resample`` builds the whole kernel in float32, and its output
+    differs from this one by less than 3e-5."""
     return sinc_resample(x, orig_sr, new_sr, lowpass_filter_width=6, rolloff=0.99, beta=None)

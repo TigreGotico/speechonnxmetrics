@@ -37,7 +37,6 @@ _SHA256 = {
 
 class _SCOREQBase(OnnxMetric):
     filename: str
-    resampler = staticmethod(hann_resample)  # as upstream resamples
 
     def __init__(self, **kwargs: object) -> None:
         entry = ModelEntry(
@@ -46,6 +45,7 @@ class _SCOREQBase(OnnxMetric):
             sha256=_SHA256[self.filename],
             license="CC-BY-NC-4.0",
             sample_rate=SR,
+            resampler=hann_resample,
             description="SCOREQ speech quality; NonCommercial weights",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

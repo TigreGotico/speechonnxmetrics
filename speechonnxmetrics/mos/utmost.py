@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import hann_resample
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 SR = 16000
@@ -44,6 +45,7 @@ class UTMOST(OnnxMetric):
             revision=HF_REVISION,
             license="CC-BY-NC-4.0",
             sample_rate=SR,
+            resampler=hann_resample,
             description="UTMOST quality MOS (qMOS) for emotional speech synthesis; NonCommercial weights",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

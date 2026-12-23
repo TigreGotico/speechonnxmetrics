@@ -137,17 +137,17 @@ output to score). The base class makes the session on the first call, resamples 
 `ModelEntry.sample_rate` and downloads the model. The classes in `speechonnxmetrics/mos/`
 are examples, and [`examples/custom_metric.py`](../examples/custom_metric.py) runs one.
 
-The class attribute `resampler` names the function that the base class uses to reach
-`sample_rate`. The default is `kaiser_resample`. When the reference implementation of
-your metric calls torchaudio's `resample` with its default arguments, set the Hann
-preset:
+The `resampler` field of `ModelEntry` names the function that the base class uses to
+reach `sample_rate`. The default is `kaiser_resample`. When the reference implementation
+of your metric calls torchaudio's `Resample` or `resample` with its default arguments, set
+the Hann preset:
 
 ```python
-from speechonnxmetrics import OnnxMetric
+from speechonnxmetrics import ModelEntry
 from speechonnxmetrics._dsp.resample import hann_resample
 
-class MyMetric(OnnxMetric):
-    resampler = staticmethod(hann_resample)
+entry = ModelEntry(alias="mine", hf_repo="me/mine", hf_file="mine.onnx",
+                   sample_rate=16000, resampler=hann_resample)
 ```
 
 A preset is a function `(x, orig_sr, new_sr)` on mono float32 audio.
