@@ -44,6 +44,7 @@ class _SCOREQBase(OnnxMetric):
             url=URL + self.filename,
             sha256=_SHA256[self.filename],
             license="CC-BY-NC-4.0",
+            license_url="https://zenodo.org/records/15739280",
             sample_rate=SR,
             resampler=hann_resample,
             description="SCOREQ speech quality; NonCommercial weights",

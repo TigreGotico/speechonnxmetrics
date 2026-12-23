@@ -87,49 +87,66 @@ $ speechonnxmetrics score test/fixtures/audio/source.wav --metrics utmos --json
 ```
 $ speechonnxmetrics list --help
 usage: speechonnxmetrics list [-h] [--json]
+                              [--commercial-use {yes,no,unknown}]
 
 options:
-  -h, --help  show this help message and exit
-  --json      emit JSON instead of a table
+  -h, --help            show this help message and exit
+  --json                emit JSON instead of a table
+  --commercial-use {yes,no,unknown}
+                        only the metrics whose model licence gives this
+                        answer; the licence of a base model or of training
+                        data is not part of it
 ```
 
 ```
 $ speechonnxmetrics list
-name                  kind   intrusive  requires_download
-audiobox_aesthetics   audio  False      True
-cer                   text   True       False
-dnsmos                audio  False      True
-dnsmos_p808           audio  False      True
-estoi                 audio  True       False
-log_f0_rmse           audio  True       False
-lsd                   audio  True       False
-mcd                   audio  True       False
-mel_l1                audio  True       False
-mer                   text   True       False
-msd                   audio  True       False
-nisqa                 audio  False      True
-plcmos                audio  False      True
-scoreq                audio  False      True
-scoreq_ref            audio  True       True
-scoreq_ref_synthetic  audio  True       True
-scoreq_synthetic      audio  False      True
-sdr                   audio  True       False
-si_sdr                audio  True       False
-sigmos                audio  False      True
-snr                   audio  True       False
-stoi                  audio  True       False
-utmos                 audio  False      True
-utmost                audio  False      True
-visqol_audio          audio  True       False
-visqol_speech         audio  True       False
-vuv_error             audio  True       False
-wer                   text   True       False
-wil                   text   True       False
-wip                   text   True       False
+name                  kind   intrusive  requires_download  license          commercial_use
+audiobox_aesthetics   audio  False      True               CC-BY-4.0        yes
+cer                   text   True       False              no model         yes
+dnsmos                audio  False      True               MIT              yes
+dnsmos_p808           audio  False      True               MIT              yes
+estoi                 audio  True       False              no model         yes
+log_f0_rmse           audio  True       False              no model         yes
+lsd                   audio  True       False              no model         yes
+mcd                   audio  True       False              no model         yes
+mel_l1                audio  True       False              no model         yes
+mer                   text   True       False              no model         yes
+msd                   audio  True       False              no model         yes
+nisqa                 audio  False      True               CC-BY-NC-SA-4.0  no
+plcmos                audio  False      True               MIT              yes
+scoreq                audio  False      True               CC-BY-NC-4.0     no
+scoreq_ref            audio  True       True               CC-BY-NC-4.0     no
+scoreq_ref_synthetic  audio  True       True               CC-BY-NC-4.0     no
+scoreq_synthetic      audio  False      True               CC-BY-NC-4.0     no
+sdr                   audio  True       False              no model         yes
+si_sdr                audio  True       False              no model         yes
+sigmos                audio  False      True               MIT              yes
+snr                   audio  True       False              no model         yes
+stoi                  audio  True       False              no model         yes
+utmos                 audio  False      True               MIT              yes
+utmost                audio  False      True               CC-BY-NC-4.0     no
+visqol_audio          audio  True       False              Apache-2.0       yes
+visqol_speech         audio  True       False              Apache-2.0       yes
+vuv_error             audio  True       False              no model         yes
+wer                   text   True       False              no model         yes
+wil                   text   True       False              no model         yes
+wip                   text   True       False              no model         yes
 ```
 
-`--json` emits the same rows as an array of `{name, kind, intrusive, requires_download}`
-objects.
+`license` is the licence of the model that the metric runs, and `no model` for a metric
+that runs none. `commercial_use` is `yes`, `no` or `unknown`. `--commercial-use yes`
+lists only the metrics whose model permits commercial use. The licence of a base model or of
+training data is not part of these values.
+
+The list holds the metrics of the registry. It does not include
+[speaker similarity](metric-guides/speaker-similarity.md), for which you select the model, or
+the phone recognisers of [lect fidelity](lect-fidelity.md). The default recogniser,
+`allosaurus`, is GPL-3.0, and `arabic_aligner` is CC BY-NC 4.0 (NonCommercial). See
+[models.md](models.md#phone-recognisers-for-lect-fidelity).
+
+`--json` emits the same rows as an array of
+`{name, kind, intrusive, requires_download, license, commercial_use, license_url}`
+objects. `license_url` is the page on which the publisher of the model states the licence.
 
 ---
 [← Usage](usage.md) · [Home](index.md) · [Metrics reference →](metrics.md)

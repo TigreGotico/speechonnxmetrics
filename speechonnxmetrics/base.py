@@ -104,6 +104,7 @@ class ModelEntry:
     hf_repo: str = ""
     hf_file: str = ""
     revision: str | None = None
+    #: SPDX identifier of the licence of the weights
     license: str = ""
     #: native sample rate the model expects; input is resampled to this.
     #: ``None`` means the model is rate-adaptive and audio is passed through untouched.
@@ -113,6 +114,8 @@ class ModelEntry:
     extra: dict[str, Any] = field(default_factory=dict)
     url: str = ""
     sha256: str | None = None
+    #: where the publisher of the model states ``license``
+    license_url: str = ""
     #: the preset that brings audio to ``sample_rate``, as the reference implementation does
     resampler: Resampler = kaiser_resample
 
