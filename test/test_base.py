@@ -201,7 +201,6 @@ def test_unavailable_provider_falls_back_to_cpu_not_crash(monkeypatch):
     assert session.providers == ["CPUExecutionProvider"]
 
 
-@pytest.mark.xfail(strict=True, reason="an unavailable provider is dropped without a warning")
 @pytest.mark.parametrize("source", ["argument", "env"])
 def test_a_dropped_provider_warns_once(monkeypatch, source):
     requested = ["CUDAExecutonProvider", "CPUExecutionProvider"]  # misspelled
