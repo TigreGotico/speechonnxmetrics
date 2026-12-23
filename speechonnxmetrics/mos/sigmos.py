@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import fft_resample
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
@@ -84,6 +85,7 @@ class SIGMOS(OnnxMetric):
             license="MIT",
             license_url="https://github.com/microsoft/SIG-Challenge/blob/bf4525153b6ed998f19d9e79ff1fd00f55dec42b/LICENSE",
             sample_rate=SR,
+            resampler=fft_resample,
             description="SIGMOS P.804 seven-dimension quality predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

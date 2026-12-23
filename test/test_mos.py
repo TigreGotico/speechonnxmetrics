@@ -30,12 +30,9 @@ AUDIO = FIXTURES / "audio"
 DEMO = AUDIO / "demo"
 
 #: Achieved parity against each reference implementation, with headroom.
-#: DNSMOS/UTMOS are exact to float32; SIGMOS is looser because the reference computes
-#: its STFT in float32 and then raises it to the power -0.35, which amplifies rounding
-#: error in near-silent bins by three orders of magnitude. Feeding our session the
-#: reference's own features reproduces its scores to 2.2e-4, so the residual is
-#: reference-side precision, not a frontend difference.
-TOL = {"dnsmos": 1e-5, "dnsmos_p808": 1e-5, "sigmos": 2e-3, "utmos": 1e-4}
+#: DNSMOS/UTMOS are exact to float32. SIGMOS raises its spectrum to the power -0.35, which
+#: amplifies rounding in near-silent bins; the measured gap is within 1e-4.
+TOL = {"dnsmos": 1e-5, "dnsmos_p808": 1e-5, "sigmos": 5e-4, "utmos": 1e-4}
 
 #: NISQA agrees with the torch reference to 2.6e-06 through our frontend; 1e-4 leaves
 #: room for float32 ordering differences without hiding a frontend parameter error.
@@ -394,8 +391,9 @@ with open(FIXTURES / "mos_fixture.json") as _f:
 def test_parity_against_reference_implementations(key: str) -> None:
     """Score real clips through our frontends and compare to the reference values.
 
-    Expected values come from ``speechmos`` (DNSMOS), the released ``sigmos.py``
-    estimator (SIGMOS) and ``torch.hub`` ``tarepan/SpeechMOS`` (UTMOS).
+    Expected DNSMOS and SIGMOS values come from upstream's scripts
+    (``fixtures/generate_mos_resample_fixture.py``), UTMOS from ``torch.hub``
+    ``tarepan/SpeechMOS``.
     """
     path = _clip_path(key)
     expected = PARITY[key]
@@ -403,6 +401,8 @@ def test_parity_against_reference_implementations(key: str) -> None:
     dnsmos = DNSMOS(personalized=True)(str(path), None)
     for dim, want in expected["dnsmos_personalized"].items():
         assert dnsmos[dim] == pytest.approx(want, abs=TOL["dnsmos"])
+
+    assert DNSMOS()(str(path), None) == pytest.approx(expected["dnsmos"], abs=TOL["dnsmos"])
 
     assert DNSMOSP808()(str(path), None) == pytest.approx(
         expected["dnsmos_p808"], abs=TOL["dnsmos_p808"]
