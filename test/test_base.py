@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import threading
+import warnings
 
 import pytest
 
@@ -198,6 +199,33 @@ def test_unavailable_provider_falls_back_to_cpu_not_crash(monkeypatch):
     metric = _ProvidersProbe(providers=["CUDAExecutionProvider"])
     session = _build_session(monkeypatch, metric, ["CPUExecutionProvider"])
     assert session.providers == ["CPUExecutionProvider"]
+
+
+@pytest.mark.xfail(strict=True, reason="an unavailable provider is dropped without a warning")
+@pytest.mark.parametrize("source", ["argument", "env"])
+def test_a_dropped_provider_warns_once(monkeypatch, source):
+    requested = ["CUDAExecutonProvider", "CPUExecutionProvider"]  # misspelled
+    if source == "env":
+        monkeypatch.setenv(PROVIDERS_ENV_VAR, ",".join(requested))
+        metric = _ProvidersProbe()
+    else:
+        monkeypatch.delenv(PROVIDERS_ENV_VAR, raising=False)
+        metric = _ProvidersProbe(providers=requested)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        session = _build_session(monkeypatch, metric, ["CUDAExecutionProvider", "CPUExecutionProvider"])
+    assert session.providers == ["CPUExecutionProvider"]
+    assert [w.category for w in caught] == [RuntimeWarning]
+    message = str(caught[0].message)
+    assert "CUDAExecutonProvider" in message
+    assert "CUDAExecutionProvider, CPUExecutionProvider" in message
+
+
+def test_the_default_providers_give_no_warning(monkeypatch):
+    monkeypatch.delenv(PROVIDERS_ENV_VAR, raising=False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _build_session(monkeypatch, _ProvidersProbe(), ["CPUExecutionProvider"])
 
 
 def test_with_providers_returns_independent_clone():
