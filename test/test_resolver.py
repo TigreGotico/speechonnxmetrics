@@ -98,6 +98,49 @@ def test_a_cached_file_does_not_satisfy_another_checksum(tmp_path, server):
         download_url(server.url, str(tmp_path), sha256="0" * 64)
 
 
+REV = "0" * 40
+
+
+def _linked_repo(tmp_path):
+    """A cache whose folder for ``org/model`` is a symlink to another place."""
+    real = tmp_path / "disk2" / "models--org--model"
+    (real / "blobs").mkdir(parents=True)
+    (real / "snapshots" / REV).mkdir(parents=True)
+    (tmp_path / "hf" / "blobs" / "ab").mkdir(parents=True)
+    repo = tmp_path / "hf" / "models--org--model"
+    repo.symlink_to(real)
+    return repo
+
+
+def _link_to_the_shared_store(repo):
+    """The layout of huggingface_hub: the blob entry is a link, relative to the lexical paths."""
+    store = repo.parent / "blobs" / "ab" / "abcd"
+    store.write_bytes(b"weights")
+    os.symlink(os.path.relpath(store, repo / "blobs"), repo / "blobs" / "etag")
+    pointer = repo / "snapshots" / REV / "m.onnx"
+    os.symlink("../../blobs/etag", pointer)
+    return str(pointer)
+
+
+@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
+def test_a_download_into_a_linked_repo_folder_can_be_read(tmp_path, monkeypatch):
+    repo = _linked_repo(tmp_path)
+    monkeypatch.setattr("huggingface_hub.hf_hub_download",
+                        lambda **kwargs: _link_to_the_shared_store(repo))
+    with open(resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path)), "rb") as f:
+        assert f.read() == b"weights"
+
+
+@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
+def test_a_linked_repo_folder_with_a_broken_blob_loads_offline(tmp_path, monkeypatch):
+    repo = _linked_repo(tmp_path)
+    _link_to_the_shared_store(repo)
+    assert not os.path.exists(repo / "snapshots" / REV / "m.onnx")  # the defect
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
+    with open(resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path)), "rb") as f:
+        assert f.read() == b"weights"
+
+
 MODEL_URL = "https://example.invalid/m.onnx"
 
 
