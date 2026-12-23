@@ -24,6 +24,15 @@ def test_list_json(capsys):
     assert "stoi" in names
 
 
+def test_list_json_shows_the_licence_and_filters_by_commercial_use(capsys):
+    assert main(["list", "--json", "--commercial-use", "no"]) == 0
+    data = {row["name"]: row for row in json.loads(capsys.readouterr().out)}
+    assert set(data) == {"nisqa", "scoreq", "scoreq_ref", "scoreq_ref_synthetic", "scoreq_synthetic", "utmost"}
+    assert data["nisqa"]["license"] == "CC-BY-NC-SA-4.0"
+    assert data["nisqa"]["commercial_use"] == "no"
+    assert data["nisqa"]["license_url"].endswith("/LICENSE_model_weights")
+
+
 def test_score_happy_path_table(capsys):
     rc = main(["score", SOURCE_WAV, "--ref", SOURCE_WAV, "--metrics", "stoi"])
     out = capsys.readouterr().out

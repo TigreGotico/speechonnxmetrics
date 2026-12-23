@@ -29,6 +29,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     list_p = sub.add_parser("list", help="list available metrics")
     list_p.add_argument("--json", action="store_true", help="emit JSON instead of a table")
+    list_p.add_argument(
+        "--commercial-use", choices=("yes", "no", "unknown"),
+        help="only the metrics whose model licence gives this answer",
+    )
     return parser
 
 
@@ -44,21 +48,25 @@ def _print_table(rows: Sequence[tuple[str, ...]], headers: tuple[str, ...]) -> N
 
 
 def _cmd_list(args: argparse.Namespace) -> int:
-    entries = list_metrics()
+    entries = list_metrics(commercial_use=args.commercial_use)
     if args.json:
         print(json.dumps(
             [
                 {
                     "name": e.name, "kind": e.kind, "intrusive": e.intrusive,
-                    "requires_download": e.requires_download,
+                    "requires_download": e.requires_download, "license": e.license,
+                    "commercial_use": e.commercial_use, "license_url": e.license_url,
                 }
                 for e in entries
             ],
             indent=2,
         ))
         return 0
-    rows = [(e.name, e.kind, str(e.intrusive), str(e.requires_download)) for e in entries]
-    _print_table(rows, ("name", "kind", "intrusive", "requires_download"))
+    rows = [
+        (e.name, e.kind, str(e.intrusive), str(e.requires_download), e.license, e.commercial_use)
+        for e in entries
+    ]
+    _print_table(rows, ("name", "kind", "intrusive", "requires_download", "license", "commercial_use"))
     return 0
 
 

@@ -11,7 +11,9 @@ This page is the lookup table for each metric, grouped by family. The
 [metric guides](metric-guides/README.md) explain the history and use of each metric.
 `speechonnxmetrics.list_metrics()` prints the registered set. The ranges and
 directions in the tables match the registry (`RegistryEntry.range` and
-`RegistryEntry.higher_is_better`).
+`RegistryEntry.higher_is_better`). Each entry also has the licence of its model in
+`license`, and `commercial_use` says whether that licence permits commercial use. See
+[models.md](models.md#licence-at-a-glance).
 
 `score()` and `score_batch()` dispatch only `kind="audio"` metrics. `kind="text"`
 metrics (WER/CER/MER/WIL/WIP) compare strings and are called from

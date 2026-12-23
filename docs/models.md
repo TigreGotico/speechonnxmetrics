@@ -28,6 +28,20 @@ produced each score.
 
 Licences differ per model, so check this before selecting metrics.
 
+Each registry entry has `license`, `commercial_use` and `license_url`. `license_url` is the
+page on which the publisher of the model states the licence. `commercial_use` is `yes`,
+`no` or `unknown`, and `list_metrics` filters on it:
+
+```python
+import speechonnxmetrics as s
+
+print([e.name for e in s.list_metrics(commercial_use="no")])  # ['nisqa', 'scoreq', 'scoreq_ref', 'scoreq_ref_synthetic', 'scoreq_synthetic', 'utmost']
+print(s.get("utmos").license)  # MIT
+```
+
+For DNSMOS, the export states MIT. The README of the upstream repository puts its code
+under MIT and its other content under CC BY 4.0. Both permit commercial use.
+
 | licence | metrics | what it means for you |
 |---|---|---|
 | **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |

@@ -43,6 +43,7 @@ class UTMOS(OnnxMetric):
             hf_file="utmos22_strong.onnx",
             revision=HF_REVISION,
             license="MIT",
+            license_url=f"https://huggingface.co/{HF_REPO}/blob/{HF_REVISION}/README.md",
             sample_rate=SR,
             description="UTMOS22 strong-learner naturalness MOS predictor",
         )

@@ -43,6 +43,7 @@ class UTMOST(OnnxMetric):
             hf_file="utmost.onnx",
             revision=HF_REVISION,
             license="CC-BY-NC-4.0",
+            license_url=f"https://huggingface.co/{HF_REPO}/blob/{HF_REVISION}/LICENSE_model_weights",
             sample_rate=SR,
             description="UTMOST quality MOS (qMOS) for emotional speech synthesis; NonCommercial weights",
         )

@@ -431,7 +431,7 @@ def test_nisqa_is_rate_adaptive_rather_than_pinned_to_one_rate() -> None:
 
 
 def test_nisqa_licence_records_the_noncommercial_weights() -> None:
-    assert "NonCommercial" in NISQA().model.license
+    assert NISQA().model.license == "CC-BY-NC-SA-4.0"
 
 
 def test_nisqa_dimension_order_matches_the_reference_columns() -> None:
