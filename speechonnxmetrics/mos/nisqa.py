@@ -115,7 +115,8 @@ class NISQA(OnnxMetric):
             hf_repo=HF_REPO,
             hf_file="nisqa.onnx",
             revision=HF_REVISION,
-            license="CC BY-NC-SA 4.0 (NonCommercial; NISQA's code is MIT)",
+            license="CC-BY-NC-SA-4.0",
+            license_url="https://github.com/gabrielmittag/NISQA/blob/fe84f0f252abec382b24367d5b22498a7ce34dbb/weights/LICENSE_model_weights",
             sample_rate=None,
             description="NISQA-v2 five-dimension quality predictor (NonCommercial weights)",
         )
