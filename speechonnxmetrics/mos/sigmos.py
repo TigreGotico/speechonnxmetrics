@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import fft_resample
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
@@ -83,6 +84,7 @@ class SIGMOS(OnnxMetric):
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
+            resampler=fft_resample,
             description="SIGMOS P.804 seven-dimension quality predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

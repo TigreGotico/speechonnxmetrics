@@ -19,7 +19,6 @@ XFAIL = pytest.mark.xfail(strict=True, reason="differs from the upstream code")
 RESAMPLES = Path(__file__).parent / "fixtures" / "mos_resample_reference.npz"
 
 
-@XFAIL
 @pytest.mark.parametrize("rate", [8000, 22050, 48000])
 @pytest.mark.parametrize("cls", [DNSMOS, DNSMOSP808], ids=lambda c: c.name)
 def test_dnsmos_gets_the_upstream_audio(cls, rate) -> None:
@@ -30,7 +29,6 @@ def test_dnsmos_gets_the_upstream_audio(cls, rate) -> None:
     np.testing.assert_allclose(audio, data[f"kaiser_best16_{rate}"], rtol=0, atol=5e-5)
 
 
-@XFAIL
 @pytest.mark.parametrize("rate", [8000, 16000, 22050])
 def test_sigmos_gets_the_upstream_audio(rate) -> None:
     data = np.load(RESAMPLES)

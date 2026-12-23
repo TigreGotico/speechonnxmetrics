@@ -19,6 +19,7 @@ from __future__ import annotations
 import numpy as np
 
 from speechonnxmetrics._dsp.mel import melspectrogram
+from speechonnxmetrics._dsp.resample import kaiser_best_resample
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 #: DNSMOS is defined at 16 kHz on windows of exactly 9.01 s.
@@ -92,6 +93,7 @@ class DNSMOS(OnnxMetric):
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
+            resampler=kaiser_best_resample,
             description="DNSMOS P.835 sig/bak/ovrl predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
@@ -135,6 +137,7 @@ class DNSMOSP808(OnnxMetric):
             revision=HF_REVISION,
             license="MIT",
             sample_rate=SR,
+            resampler=kaiser_best_resample,
             description="DNSMOS P.808 MOS predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
