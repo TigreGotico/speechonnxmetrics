@@ -70,6 +70,7 @@ class PLCMOS(OnnxMetric):
             url=MODEL_URL,
             sha256=MODEL_SHA256,
             license="MIT",
+            license_url="https://github.com/microsoft/PLC-Challenge/blob/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/LICENSE",
             sample_rate=SR,
             description="PLCMOS v2 packet loss concealment MOS predictor",
         )

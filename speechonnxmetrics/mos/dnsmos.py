@@ -31,6 +31,8 @@ HF_REPO = "OpenVoiceOS-Model-Exports/dnsmos-onnx"
 #: change scores; bump deliberately, in its own commit, if the weights change.
 #: Shared by both DNSMOS variants (P.835 and P.808) — one repo, one revision.
 HF_REVISION = "27691a53aa069b27be6ac957013d43b3c442da9d"
+#: Microsoft's package of the same model files, under its MIT licence file
+LICENSE_URL = "https://pypi.org/project/speechmos/0.0.1.1/"
 
 #: Cubic/quadratic score-fitting polynomials mapping raw network outputs onto the
 #: MOS scale, in ``np.poly1d`` (highest-order-first) order. Omitting these leaves
@@ -91,6 +93,7 @@ class DNSMOS(OnnxMetric):
             ),
             revision=HF_REVISION,
             license="MIT",
+            license_url=LICENSE_URL,
             sample_rate=SR,
             description="DNSMOS P.835 sig/bak/ovrl predictor",
         )
@@ -134,6 +137,7 @@ class DNSMOSP808(OnnxMetric):
             hf_file="model_v8.onnx",
             revision=HF_REVISION,
             license="MIT",
+            license_url=LICENSE_URL,
             sample_rate=SR,
             description="DNSMOS P.808 MOS predictor",
         )

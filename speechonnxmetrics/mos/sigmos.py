@@ -82,6 +82,7 @@ class SIGMOS(OnnxMetric):
             hf_file="model-sigmos_1697718653_41d092e8-epo-200.onnx",
             revision=HF_REVISION,
             license="MIT",
+            license_url="https://github.com/microsoft/SIG-Challenge/blob/bf4525153b6ed998f19d9e79ff1fd00f55dec42b/LICENSE",
             sample_rate=SR,
             description="SIGMOS P.804 seven-dimension quality predictor",
         )

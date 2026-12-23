@@ -44,6 +44,7 @@ class UTMOST(OnnxMetric):
             hf_file="utmost.onnx",
             revision=HF_REVISION,
             license="CC-BY-NC-4.0",
+            license_url="https://huggingface.co/sarulab-speech/UTMOST/blob/b2c77d39a40a7ff097b2cd722c2be910d69cc818/README.md",
             sample_rate=SR,
             resampler=hann_resample,
             description="UTMOST quality MOS (qMOS) for emotional speech synthesis; NonCommercial weights",
