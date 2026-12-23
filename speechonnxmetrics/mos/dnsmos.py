@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from speechonnxmetrics._dsp.mel import melspectrogram
+from speechonnxmetrics._dsp.mel import mel_filterbank
 from speechonnxmetrics._dsp.resample import kaiser_best_resample
+from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 #: DNSMOS is defined at 16 kHz on windows of exactly 9.01 s.
@@ -156,10 +157,10 @@ class DNSMOSP808(OnnxMetric):
 
 def _p808_melspec(window: np.ndarray) -> np.ndarray:
     """``[900, 120]`` log-mel feature for one P.808 window, via the shared STFT/mel."""
-    mel = melspectrogram(
-        window, SR, n_fft=321, hop_size=160, n_mels=120, norm="slaney",
-        power=2.0, pad_mode="constant",
-    )
+    # librosa 0.8.1, which upstream pins: reflect padding, and FFT bins spread up to Nyquist
+    power = np.abs(stft(window, n_fft=321, hop_size=160, win_size=321, pad_mode="reflect")) ** 2.0
+    fb = mel_filterbank(SR, 321, 120, norm="slaney", freq_grid_to_nyquist=True)
+    mel = (fb @ power).astype(np.float32)
     db = 10.0 * np.log10(np.maximum(mel.astype(np.float64), 1e-10))
     db -= 10.0 * np.log10(max(float(mel.max()), 1e-10))
     db = np.maximum(db, db.max() - 80.0)

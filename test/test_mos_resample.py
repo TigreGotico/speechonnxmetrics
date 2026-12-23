@@ -14,8 +14,6 @@ from speechonnxmetrics._dsp.mel import mel_filterbank
 from speechonnxmetrics.mos import DNSMOS, DNSMOSP808, SIGMOS
 from speechonnxmetrics.mos.dnsmos import _p808_melspec
 
-XFAIL = pytest.mark.xfail(strict=True, reason="differs from the upstream code")
-
 RESAMPLES = Path(__file__).parent / "fixtures" / "mos_resample_reference.npz"
 
 
@@ -37,7 +35,6 @@ def test_sigmos_gets_the_upstream_audio(rate) -> None:
     np.testing.assert_allclose(audio, data[f"fft48_{rate}"], rtol=0, atol=1e-6)
 
 
-@XFAIL
 def test_p808_features_are_upstreams() -> None:
     data = np.load(RESAMPLES)
     audio = data["clip_16000"].astype(np.float32) / 32768.0
@@ -49,7 +46,6 @@ def test_the_default_frequency_grid_is_k_sr_over_n() -> None:
     np.testing.assert_allclose(mel_filterbank(16000, 321, 120), expected, rtol=0, atol=1e-7)
 
 
-@XFAIL
 @pytest.mark.parametrize("n_fft", [320, 512, 1024, 4096])
 def test_the_frequency_grids_agree_for_an_even_fft_length(n_fft) -> None:
     np.testing.assert_array_equal(
