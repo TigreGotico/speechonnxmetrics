@@ -16,7 +16,9 @@ from collections.abc import Callable
 
 import numpy as np
 
+from speechonnxmetrics._dsp.audio import load_audio
 from speechonnxmetrics._dsp.fbank import fbank
+from speechonnxmetrics._dsp.resample import resampy_resample
 from speechonnxmetrics.base import AudioLike, ModelEntry, OnnxMetric
 from speechonnxmetrics.lect_fidelity import inventories as inv
 from speechonnxmetrics.lect_fidelity.notation import allosaurus_to_ipa, espeak_to_ipa, unit_table
@@ -94,9 +96,9 @@ class PhoneBackend(OnnxMetric, abc.ABC):
 #: Kaldi MFCC parameters of the Allosaurus ``uni2005`` model (its ``pm_config.json``).
 ALLOSAURUS_SR = 8000
 _WIN, _HOP, _BANKS, _LOW, _HIGH, _LIFTER = 200, 80, 40, 40.0, 3800.0, 22
-#: Allosaurus floors a silent band at float64 epsilon, not Kaldi's float32 epsilon; on
-#: digital silence the two give log energies 20 apart, which the normalisation spreads
-#: over every frame.
+#: Allosaurus gives a band of exactly zero energy the float64 epsilon, not Kaldi's float32
+#: epsilon, and keeps a smaller non-zero energy, which a resample leaves at the edge of a
+#: silence. The normalisation spreads such a value over every frame.
 _FLOOR = float(np.finfo(np.float64).eps)
 
 
@@ -110,10 +112,9 @@ def _dct_ortho(n: int) -> np.ndarray:
 
 def to_pcm16(audio: np.ndarray) -> np.ndarray:
     """``audio`` in ``[-1, 1]`` stored as 16-bit PCM and read back, as Allosaurus reads its
-    input from a WAV file. Allosaurus is sensitive at this level: on the twelve test clips
-    the unquantised samples gave Allosaurus's own phones exactly on 3 clips, the 16-bit
-    samples on 11."""
-    pcm = (np.clip(np.asarray(audio, dtype=np.float64), -1.0, 1.0) * 32767).astype(np.int16)
+    input from a WAV file. A 16-bit source keeps its samples. Allosaurus is sensitive at
+    this level."""
+    pcm = np.clip(np.rint(np.asarray(audio, dtype=np.float64) * 32768.0), -32768, 32767)
     return pcm.astype(np.float32) / 32768.0
 
 
@@ -129,7 +130,8 @@ def allosaurus_features(audio: np.ndarray) -> np.ndarray:
     if x.size < _WIN:
         x = np.pad(x, (0, _WIN - x.size))
     logmel = fbank(
-        x, ALLOSAURUS_SR, _WIN, _HOP, _BANKS, window="povey", low_freq=_LOW, high_freq=_HIGH, floor=_FLOOR
+        x, ALLOSAURUS_SR, _WIN, _HOP, _BANKS, window="povey", low_freq=_LOW, high_freq=_HIGH, floor=_FLOOR,
+        floor_zeros_only=True
     )
     cep = logmel.astype(np.float64) @ _dct_ortho(_BANKS).T
     cep *= 1.0 + (_LIFTER / 2.0) * np.sin(np.pi * np.arange(_BANKS) / _LIFTER)
@@ -159,8 +161,13 @@ class AllosaurusBackend(PhoneBackend):
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
 
+    def _load(self, audio: AudioLike, sr: int | None) -> tuple[np.ndarray, int]:
+        # Allosaurus reads 16-bit samples at the rate of the file, then resamples them
+        x, rate = load_audio(audio, sample_rate=sr)
+        return resampy_resample(to_pcm16(x), rate, ALLOSAURUS_SR), ALLOSAURUS_SR
+
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
-        return {"feats": allosaurus_features(to_pcm16(audio))[np.newaxis]}
+        return {"feats": allosaurus_features(audio)[np.newaxis]}
 
 
 class Wav2Vec2EspeakBackend(PhoneBackend):

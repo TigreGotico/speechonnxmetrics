@@ -152,13 +152,21 @@ and distributing them, or a work that includes them, carries the GPL's obligatio
 
 The Allosaurus graph holds only the acoustic model, a five-layer bidirectional LSTM. Its
 MFCC frontend runs in numpy: 40 Kaldi MFCCs with a povey window, utterance mean and
-variance normalisation, and three stacked frames at a stride of three. The input is
-resampled to 8 kHz with this package's kaiser resampler and stored as 16-bit PCM, as
-Allosaurus reads a WAV file. The phones of Allosaurus are sensitive to that 16-bit step.
-`test/fixtures/allosaurus_reference.json` stores the phones of Allosaurus itself for the
-test clips, and a parity test compares the pipeline with them. With dithering off, a
-test checks without the model that the numpy frontend matches the stored output of the
-Allosaurus feature model to 1e-3.
+variance normalisation, and three stacked frames at a stride of three. As Allosaurus does,
+the backend takes 16-bit samples at the rate of the file and resamples them to 8 kHz with
+`resampy.resample` of `resampy` 0.4.3, the release that an install of Allosaurus 1.0.2
+takes today (its requirement names no version). The phones of Allosaurus are sensitive to
+small changes of this audio. `test/fixtures/allosaurus_reference.json` stores the phones of
+Allosaurus itself for the test clips, and a parity test compares the pipeline with them.
+Without the model, a test checks that the audio and the features are those of Allosaurus.
+
+An older release of this package resamples with `kaiser_resample` before the 16-bit step.
+Its phones differ: on 12 clips of 16 kHz, 27 of 173 phones. At 8, 22.05 and 48 kHz, 25, 41
+and 30 of about 175 differ. The calibration of `lect_fidelity` was fitted with that older
+audio, and its published results were measured with it.
+
+On a stereo file, Allosaurus takes the first channel. This package takes the mean of the
+channels, so its phones can differ on such a file.
 
 The wav2vec2 graph takes the waveform normalised to zero mean and unit variance and
 returns CTC logits; its greedy decoding equals the torch model's on every test clip. The model

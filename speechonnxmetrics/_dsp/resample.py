@@ -119,6 +119,15 @@ def kaiser_best_022_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.nda
     return _librosa_kaiser_best(x, orig_sr, new_sr, 64, 2 ** 9, 0.9475937167399596, 14.769656459379492)
 
 
+def resampy_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
+    """``resampy.resample`` of resampy 0.4.3 with its default filter, ``kaiser_best``, the one
+    of :func:`kaiser_best_resample`. It gives ``int(n * new_sr / orig_sr)`` samples."""
+    if orig_sr == new_sr or x.size == 0:
+        return x.astype(np.float32, copy=False)
+    out = _librosa_kaiser_best(x, orig_sr, new_sr, 50, 2 ** 13, 0.9173473712608761, 12.98458524704001)
+    return out[: int(x.size * float(new_sr) / orig_sr)]
+
+
 def _librosa_kaiser_best(
     x: np.ndarray, orig_sr: int, new_sr: int, zeros: int, per_zero: int, rolloff: float, beta: float
 ) -> np.ndarray:
