@@ -21,6 +21,9 @@ class _Handler(BaseHTTPRequestHandler):
         self.server.requests.append(self.path)
         fault = self.server.fault
         self.send_response(200)
+        if fault == "empty":  # the body ends where the connection closes
+            self.end_headers()
+            return
         self.send_header("Content-Length", str(len(PAYLOAD)))
         self.end_headers()
         self.wfile.write(PAYLOAD if fault is None else PAYLOAD[:100_000])
@@ -51,7 +54,7 @@ def _files(folder) -> list[str]:
     return [name for _, _, names in os.walk(folder) for name in names]
 
 
-@pytest.mark.parametrize("fault", ["short", "reset", "stall"])
+@pytest.mark.parametrize("fault", ["short", "reset", "stall", "empty"])
 def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, server, fault):
     monkeypatch.setattr(resolver, "TIMEOUT", 1)
     server.fault = fault
@@ -60,6 +63,7 @@ def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, server, fault):
     assert _files(tmp_path) == []
 
     server.fault = None
+    monkeypatch.undo()  # the retry gets the normal timeout
     with open(download_url(server.url, str(tmp_path)), "rb") as f:
         assert f.read() == PAYLOAD
 
@@ -70,6 +74,13 @@ def test_a_complete_download_is_fetched_once(tmp_path, server):
     assert os.path.basename(path) == "m.onnx"
     assert _files(tmp_path) == ["m.onnx"]
     assert len(server.requests) == 1
+
+
+def test_an_empty_cached_file_is_downloaded_again(tmp_path, server):
+    path = download_url(server.url, str(tmp_path))
+    open(path, "wb").close()  # what a cut connection left when the response went straight to the path
+    with open(download_url(server.url, str(tmp_path)), "rb") as f:
+        assert f.read() == PAYLOAD
 
 
 def test_a_file_with_another_checksum_is_refused_and_not_cached(tmp_path, server):
