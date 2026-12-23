@@ -41,6 +41,20 @@ The value is in dB with no bound, and lower is better. MCD is intrusive, so pass
 This suits TTS and voice conversion, where the output says the same words as the
 reference but not at the same instants.
 
+## Sample rate
+
+MCD values that are measured at different sample rates are not comparable. `mcd`
+resamples the reference to the rate of the scored clip, and its mel bands go up to half
+of that rate. To compare systems, resample all clips to one rate first.
+
+These are two voice conversions of one 16 kHz source, from
+`test/fixtures/audio/demo`:
+
+| Conversion | MCD at 16 kHz | MCD at 24 kHz |
+| :--- | ---: | ---: |
+| `bicodec__aria.wav` | 7.64 dB | 9.36 dB |
+| `chatterbox__aria.wav` | 12.28 dB | 10.97 dB |
+
 ## When to use it
 
 - Use it for TTS, voice conversion and vocoder or codec resynthesis, when you have a
