@@ -91,7 +91,11 @@ def list_metrics(
     intrusive: bool | None = None, requires_download: bool | None = None, kind: str | None = None,
     commercial_use: str | None = None,
 ) -> list[RegistryEntry]:
-    """List registered metrics, optionally filtered by ``intrusive``/``requires_download``/``kind``/``commercial_use``."""
+    """List registered metrics, optionally filtered by ``intrusive``/``requires_download``/``kind``/``commercial_use``.
+
+    ``commercial_use`` is ``"yes"``, ``"no"`` or ``"unknown"``; another value raises ``ValueError``."""
+    if commercial_use not in (None, "yes", "no", "unknown"):
+        raise ValueError(f"commercial_use must be 'yes', 'no', 'unknown' or None, not {commercial_use!r}")
     entries: Iterable[RegistryEntry] = _REGISTRY.values()
     if intrusive is not None:
         entries = (e for e in entries if e.intrusive == intrusive)

@@ -31,7 +31,8 @@ HF_REPO = "OpenVoiceOS-Model-Exports/dnsmos-onnx"
 #: change scores; bump deliberately, in its own commit, if the weights change.
 #: Shared by both DNSMOS variants (P.835 and P.808) — one repo, one revision.
 HF_REVISION = "27691a53aa069b27be6ac957013d43b3c442da9d"
-LICENSE_URL = f"https://huggingface.co/{HF_REPO}/blob/{HF_REVISION}/LICENSE.txt"
+#: Microsoft's package of the same model files, under its MIT licence file
+LICENSE_URL = "https://pypi.org/project/speechmos/0.0.1.1/"
 
 #: Cubic/quadratic score-fitting polynomials mapping raw network outputs onto the
 #: MOS scale, in ``np.poly1d`` (highest-order-first) order. Omitting these leaves

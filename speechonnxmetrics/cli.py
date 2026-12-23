@@ -31,7 +31,8 @@ def _build_parser() -> argparse.ArgumentParser:
     list_p.add_argument("--json", action="store_true", help="emit JSON instead of a table")
     list_p.add_argument(
         "--commercial-use", choices=("yes", "no", "unknown"),
-        help="only the metrics whose model licence gives this answer",
+        help="only the metrics whose model licence gives this answer; the licence of a base model "
+        "or of training data is not part of it",
     )
     return parser
 

@@ -62,7 +62,7 @@ class AudioboxAesthetics(OnnxMetric):
             hf_file="audiobox-aesthetics.onnx",
             revision=HF_REVISION,
             license="CC-BY-4.0",
-            license_url=f"https://huggingface.co/{HF_REPO}/blob/{HF_REVISION}/README.md",
+            license_url="https://huggingface.co/facebook/audiobox-aesthetics/blob/9b1dd8e5df9af7216e836a98974fe3b82c56ded6/README.md",
             sample_rate=SR,
             description="Audiobox-Aesthetics four-axis aesthetic predictor",
         )

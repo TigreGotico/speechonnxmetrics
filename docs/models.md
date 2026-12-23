@@ -39,8 +39,16 @@ print([e.name for e in s.list_metrics(commercial_use="no")])  # ['nisqa', 'score
 print(s.get("utmos").license)  # MIT
 ```
 
-For DNSMOS, the export states MIT. The README of the upstream repository puts its code
-under MIT and its other content under CC BY 4.0. Both permit commercial use.
+These values are the licence of the weights that the metric downloads. The licence of a base
+model or of training data is not part of these values.
+
+This matters for `utmos`. Its weights were
+[trained on the VoiceMOS 2022 main track](https://github.com/sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/README.md)
+(BVCC). The SCOREQ authors trained their synthetic-speech models on the same data. Their
+[README](https://github.com/alessandroragano/scoreq/blob/878039ea4a3c785849bceddb826e9b88963448a4/README.md#license)
+says that it includes Blizzard Challenge samples restricted to non-commercial use, and that
+their weights, first labelled CC BY 4.0, are CC BY-NC 4.0. The UTMOS authors make no such
+statement.
 
 | licence | metrics | what it means for you |
 |---|---|---|

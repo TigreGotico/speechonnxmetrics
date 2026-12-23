@@ -93,7 +93,9 @@ options:
   -h, --help            show this help message and exit
   --json                emit JSON instead of a table
   --commercial-use {yes,no,unknown}
-                        only the metrics whose model licence gives this answer
+                        only the metrics whose model licence gives this
+                        answer; the licence of a base model or of training
+                        data is not part of it
 ```
 
 ```
@@ -133,7 +135,14 @@ wip                   text   True       False              no model         yes
 
 `license` is the licence of the model that the metric runs, and `no model` for a metric
 that runs none. `commercial_use` is `yes`, `no` or `unknown`. `--commercial-use yes`
-lists only the metrics whose model permits commercial use.
+lists only the metrics whose model permits commercial use. The licence of a base model or of
+training data is not part of these values.
+
+The list holds the metrics of the registry. It does not include
+[speaker similarity](metric-guides/speaker-similarity.md), for which you select the model, or
+the phone recognisers of [lect fidelity](lect-fidelity.md). The default recogniser,
+`allosaurus`, is GPL-3.0, and `arabic_aligner` is CC BY-NC 4.0 (NonCommercial). See
+[models.md](models.md#phone-recognisers-for-lect-fidelity).
 
 `--json` emits the same rows as an array of
 `{name, kind, intrusive, requires_download, license, commercial_use, license_url}`

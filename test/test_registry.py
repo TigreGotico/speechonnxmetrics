@@ -91,33 +91,27 @@ def test_wip_direction_matches_its_values():
 
 
 _HF = "https://huggingface.co/"
-_EXPORTS = _HF + "OpenVoiceOS-Model-Exports/"
-_DNSMOS = _EXPORTS + "dnsmos-onnx/blob/27691a53aa069b27be6ac957013d43b3c442da9d/LICENSE.txt"
+_GH = "https://github.com/"
+_DNSMOS = "https://pypi.org/project/speechmos/0.0.1.1/"
 _PACKAGE = "https://github.com/TigreGotico/speechonnxmetrics/blob/dev/LICENSE"
 _VISQOL = "https://github.com/google/visqol/blob/a1598b143e73441b19d7ca054f55cd8f920565bf/LICENSE"
 _SCOREQ = "https://zenodo.org/records/15739280"
 
-#: what the publisher of each model states at the pinned revision
+#: what the publisher of each model states
 _MODEL_LICENSES = {
     "dnsmos": ("MIT", "yes", _DNSMOS),
     "dnsmos_p808": ("MIT", "yes", _DNSMOS),
-    "sigmos": ("MIT", "yes", _EXPORTS + "sigmos-onnx/blob/33ccd4fca5b8ffe03828530753f0b35769b8e880/LICENSE.txt"),
-    "utmos": ("MIT", "yes", _EXPORTS + "utmos-onnx/blob/ff41b8f440cb12ecda18261f9ff7326d058275ce/README.md"),
-    "utmost": (
-        "CC-BY-NC-4.0", "no",
-        _EXPORTS + "utmost-onnx/blob/0fb5d7e3328531ff8f06c3b7f1963974fcb24840/LICENSE_model_weights",
-    ),
+    "sigmos": ("MIT", "yes", _GH + "microsoft/SIG-Challenge/blob/bf4525153b6ed998f19d9e79ff1fd00f55dec42b/LICENSE"),
+    "utmos": ("MIT", "yes", _GH + "sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/LICENSE"),
+    "utmost": ("CC-BY-NC-4.0", "no", _HF + "sarulab-speech/UTMOST/blob/b2c77d39a40a7ff097b2cd722c2be910d69cc818/README.md"),
     "nisqa": (
         "CC-BY-NC-SA-4.0", "no",
-        _EXPORTS + "nisqa-onnx/blob/3de0221b7bb4919dc2ba9a891da7fba76b06e573/LICENSE_model_weights",
+        _GH + "gabrielmittag/NISQA/blob/fe84f0f252abec382b24367d5b22498a7ce34dbb/weights/LICENSE_model_weights",
     ),
-    "plcmos": (
-        "MIT", "yes",
-        "https://github.com/microsoft/PLC-Challenge/blob/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/LICENSE",
-    ),
+    "plcmos": ("MIT", "yes", _GH + "microsoft/PLC-Challenge/blob/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/LICENSE"),
     "audiobox_aesthetics": (
         "CC-BY-4.0", "yes",
-        _HF + "jenyasn/audiobox-aesthetics-onnx/blob/ef5cfe4f19a7c77987fc855b75a3b9017731e4db/README.md",
+        _HF + "facebook/audiobox-aesthetics/blob/9b1dd8e5df9af7216e836a98974fe3b82c56ded6/README.md",
     ),
     "scoreq": ("CC-BY-NC-4.0", "no", _SCOREQ),
     "scoreq_synthetic": ("CC-BY-NC-4.0", "no", _SCOREQ),
@@ -150,3 +144,9 @@ def test_a_licence_that_is_not_known_gives_unknown(licence):
         name="x", kind="audio", intrusive=False, requires_download=True, fn=print, license=licence
     )
     assert entry.commercial_use == "unknown"
+
+
+@pytest.mark.parametrize("value", ["No", "true", True, False, ""])
+def test_list_metrics_refuses_another_value_of_commercial_use(value):
+    with pytest.raises(ValueError, match="commercial_use"):
+        registry.list_metrics(commercial_use=value)

@@ -106,8 +106,6 @@ class ModelEntry:
     revision: str | None = None
     #: SPDX identifier of the licence of the weights
     license: str = ""
-    #: where the publisher of the model states ``license``
-    license_url: str = ""
     #: native sample rate the model expects; input is resampled to this.
     #: ``None`` means the model is rate-adaptive and audio is passed through untouched.
     sample_rate: int | None = 16000
@@ -116,6 +114,8 @@ class ModelEntry:
     extra: dict[str, Any] = field(default_factory=dict)
     url: str = ""
     sha256: str | None = None
+    #: where the publisher of the model states ``license``
+    license_url: str = ""
 
 
 class OnnxMetric(abc.ABC):
