@@ -37,9 +37,8 @@ Licences differ per model, so check this before selecting metrics.
 | **GPL-3.0** | `lect_fidelity` with `allosaurus`, the default backend | Commercial use permitted. Distribution of the weights, or of a work that includes them, carries the GPL obligations. |
 
 The package itself is Apache-2.0. Only NISQA, UTMOST, SCOREQ and the Arabic phone
-aligner carry NonCommercial terms. The
-collection "speechonnxmetrics models" of the `TigreGotico` Hugging Face org groups the
-models. This package makes no choice for you. It exposes the
+aligner carry NonCommercial terms.
+This package makes no choice for you. It exposes the
 metric and states the terms, and selecting it is the downstream user's call.
 
 ## No-reference MOS predictors
