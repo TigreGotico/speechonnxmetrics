@@ -28,7 +28,9 @@ PAGES = [ROOT / "README.md", *sorted(DOCS.rglob("*.md"))]
 FIGURES = sorted(p for p in (DOCS / "img").glob("plot_*.py") if p.name != "plot_style.py")
 BLOCK = re.compile(r"^```python\n(.*?)^```", re.S | re.M)
 CHECK = re.compile(r"^(\s*)print\((.*)\)\s+# (.+)$")
-OWN_FILE = re.compile(r"https://raw\.githubusercontent\.com/TigreGotico/speechonnxmetrics/[^/]+/(.+)")
+OWN_FILE = re.compile(r"https://raw\.githubusercontent\.com/TigreGotico/speechonnxmetrics/([^/]+)/(.+)")
+#: refs whose files the working tree stands for: the branch, and the commit that the README pins
+OWN_REFS = ("dev", "4210419")
 LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|srcset)=\"([^\"]+)\"")
 
 
@@ -73,7 +75,10 @@ class OwnFiles(urllib.request.HTTPSHandler):
         own = OWN_FILE.fullmatch(req.full_url)
         if own is None:
             raise RuntimeError(f"a docs example must run without the network, and this one opens {req.full_url}")
-        response = addinfourl(open(ROOT / own[1], "rb"), {}, req.full_url, 200)
+        ref, name = own.groups()
+        if ref not in OWN_REFS:
+            raise RuntimeError(f"a docs example names the ref {ref!r}; the working tree stands only for {OWN_REFS}")
+        response = addinfourl(open(ROOT / name, "rb"), {}, req.full_url, 200)
         response.msg = "OK"  # urllib reads it on each HTTP response
         return response
 
@@ -121,6 +126,14 @@ def test_an_example_cannot_use_the_network(url: str) -> None:
     assert run.returncode == 1
     assert "RuntimeError: a docs example must run without the network" in run.stderr
     assert "example.org" in run.stderr
+
+
+def test_an_example_cannot_read_another_ref() -> None:
+    url = "https://raw.githubusercontent.com/TigreGotico/speechonnxmetrics/deadbeef/README.md"
+    code = f"from test_docs import go_offline; go_offline(); import urllib.request; urllib.request.urlopen({url!r})"
+    run = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "test", capture_output=True, text=True)
+    assert run.returncode == 1, "the working tree was served for the ref deadbeef"
+    assert "names the ref 'deadbeef'" in run.stderr
 
 
 @pytest.mark.parametrize("path", PAGES, ids=page_id)
