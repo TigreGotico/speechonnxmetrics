@@ -96,6 +96,7 @@ options:
 ```
 $ speechonnxmetrics list
 name                  kind   intrusive  requires_download
+audiobox_aesthetics   audio  False      True
 cer                   text   True       False
 dnsmos                audio  False      True
 dnsmos_p808           audio  False      True

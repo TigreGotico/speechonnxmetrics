@@ -9,7 +9,7 @@ from the registry exactly once and reused across every item, so an
 :class:`~speechonnxmetrics.base.OnnxMetric` builds its session on the first item and
 every later item reuses it. A metric raising on one item is recorded as a failure for
 that item only — the rest of the batch keeps running, because a single corrupt file
-must not sink an hours-long eval run.
+must not sink an hours-long eval run. ``score`` raises the failure to the caller.
 """
 from __future__ import annotations
 
@@ -70,14 +70,28 @@ def _bind_providers(entries: list[RegistryEntry], providers: Sequence[str] | Non
     return bound
 
 
-def _flatten(name: str, value: float | dict[str, float]) -> dict[str, float]:
+def _prepare(names: Sequence[str], providers: Sequence[str] | None, has_refs: bool) -> list[RegistryEntry]:
+    entries = _bind_providers(_resolve(names), providers)
+    for entry in entries:
+        if entry.intrusive and not has_refs:
+            raise ValueError(f"metric {entry.name!r} is intrusive and requires refs=...")
+    return entries
+
+
+def _load_pair(audio: AudioLike, ref: AudioLike | None, sr: int | None, ref_sr: int | None) -> tuple[Any, ...]:
+    """``(audio, rate, ref, ref_rate)``, the last two ``None`` without a reference."""
+    deg = load_audio(audio, sample_rate=sr)
+    if ref is None:
+        return (*deg, None, None)
+    return (*deg, *load_audio(ref, sample_rate=sr if ref_sr is None else ref_sr))
+
+
+def _score_metric(entry: RegistryEntry, pair: tuple[Any, ...]) -> dict[str, float]:
+    audio, rate, ref, ref_rate = pair
+    value = entry.fn(audio, rate, ref=ref, ref_sr=ref_rate)
     if isinstance(value, dict):
-        return {f"{name}.{k}": v for k, v in value.items()}
-    return {name: value}
-
-
-def _load_item(audio: AudioLike, sr: int | None) -> tuple[Any, int]:
-    return load_audio(audio, sample_rate=sr)
+        return {f"{entry.name}.{k}": v for k, v in value.items()}
+    return {entry.name: value}
 
 
 def score_batch(
@@ -107,12 +121,7 @@ def score_batch(
     """
     if refs is not None and len(refs) != len(audios):
         raise ValueError(f"refs ({len(refs)}) and audios ({len(audios)}) must have the same length")
-    if ref_sr is None:
-        ref_sr = sr
-    entries = _bind_providers(_resolve(metrics), providers)
-    for entry in entries:
-        if entry.intrusive and refs is None:
-            raise ValueError(f"metric {entry.name!r} is intrusive and requires refs=...")
+    entries = _prepare(metrics, providers, has_refs=refs is not None)
 
     results: list[dict[str, Any]] = []
     for i, deg in enumerate(audios):
@@ -120,8 +129,7 @@ def score_batch(
         row: dict[str, Any] = {}
         errors: dict[str, str] = {}
         try:
-            deg_audio, deg_rate = _load_item(deg, sr)
-            ref_audio, ref_rate = _load_item(ref, ref_sr) if ref is not None else (None, None)
+            pair = _load_pair(deg, ref, sr, ref_sr)
         except AudioLoadError as exc:
             for entry in entries:
                 row[entry.name] = None
@@ -132,8 +140,7 @@ def score_batch(
 
         for entry in entries:
             try:
-                value = entry.fn(deg_audio, deg_rate, ref=ref_audio, ref_sr=ref_rate)
-                row.update(_flatten(entry.name, value))
+                row.update(_score_metric(entry, pair))
             except Exception as exc:  # noqa: BLE001 - one bad item must not sink the batch
                 row[entry.name] = None
                 errors[entry.name] = str(exc)
@@ -151,8 +158,15 @@ def score(
     providers: Sequence[str] | None = None,
     ref_sr: int | None = None,
 ) -> dict[str, Any]:
-    """Score a single ``audio`` item against every metric in ``metrics``. See
-    :func:`score_batch` for the batch form used by eval loops, and for what
-    ``providers`` does."""
-    refs = [ref] if ref is not None else None
-    return score_batch([audio], metrics, refs=refs, sr=sr, providers=providers, ref_sr=ref_sr)[0]
+    """Score a single ``audio`` item against every metric in ``metrics``.
+
+    A failure raises its own exception (:class:`~speechonnxmetrics.AudioLoadError`,
+    :class:`~speechonnxmetrics.SilentAudioError` or what the metric raised), and the
+    metrics after it do not run. :func:`score_batch` records failures instead. It also
+    describes the other arguments."""
+    entries = _prepare(metrics, providers, has_refs=ref is not None)
+    pair = _load_pair(audio, ref, sr, ref_sr)
+    row: dict[str, Any] = {}
+    for entry in entries:
+        row.update(_score_metric(entry, pair))
+    return row

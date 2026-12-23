@@ -11,7 +11,7 @@ metrics and `lect_fidelity`.
 | `speechonnxmetrics/api.py` | `score` and `score_batch` |
 | `speechonnxmetrics/registry.py` | The metric registry and `list_metrics` |
 | `speechonnxmetrics/base.py` | `Metric`, `OnnxMetric`, `ModelEntry`, execution providers |
-| `speechonnxmetrics/mos/` | UTMOS, DNSMOS, SIGMOS, NISQA, PLCMOS, SCOREQ |
+| `speechonnxmetrics/mos/` | UTMOS, DNSMOS, SIGMOS, NISQA, PLCMOS, SCOREQ, Audiobox-Aesthetics |
 | `speechonnxmetrics/intrusive/` | STOI, ViSQOL, SI-SDR, MCD, pitch and spectral metrics |
 | `speechonnxmetrics/asr/` | WER family and normalizers |
 | `speechonnxmetrics/speaker/` | Speaker similarity, EER, minDCF |

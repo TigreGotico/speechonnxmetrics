@@ -16,6 +16,7 @@ import abc
 import copy
 import os
 import threading
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, Sequence, Union, runtime_checkable
@@ -59,8 +60,15 @@ def _resolve_providers(requested: Sequence[str], available: Sequence[str]) -> li
     """Intersect ``requested`` with onnxruntime's ``available`` providers, preserving
     ``requested`` order, and guarantee ``CPUExecutionProvider`` is present as the final
     fallback — a misspelled or unbuilt provider (e.g. asking for CUDA on a CPU-only
-    onnxruntime install) must never crash session creation."""
+    onnxruntime install) must never crash session creation. It gives a warning."""
     resolved = [p for p in requested if p in available]
+    dropped = [p for p in requested if p not in available]
+    if dropped:
+        warnings.warn(
+            f"execution providers not available: {', '.join(dropped)}; available: {', '.join(available)}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     if "CPUExecutionProvider" not in resolved:
         resolved.append("CPUExecutionProvider")
     return resolved

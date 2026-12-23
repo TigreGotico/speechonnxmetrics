@@ -83,7 +83,7 @@ def fbank(
 
     ``win_length``/``hop_length`` are in samples (Kaldi takes milliseconds; the caller
     converts). Frames are snipped to those that fit entirely, per ``snip_edges=True``.
-    ``window`` is ``"hamming"`` (the Kaldi fbank default) or ``"povey"`` (the Kaldi MFCC
+    ``window`` is ``"hamming"`` (the default of this function) or ``"povey"`` (the Kaldi
     default); ``low_freq``/``high_freq`` bound the mel banks as in :func:`mel_banks`.
     ``floor`` is the smallest energy before the log, float32 epsilon as in Kaldi.
     """

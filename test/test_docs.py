@@ -28,7 +28,9 @@ PAGES = [ROOT / "README.md", *sorted(DOCS.rglob("*.md"))]
 FIGURES = sorted(p for p in (DOCS / "img").glob("plot_*.py") if p.name != "plot_style.py")
 BLOCK = re.compile(r"^```python\n(.*?)^```", re.S | re.M)
 CHECK = re.compile(r"^(\s*)print\((.*)\)\s+# (.+)$")
-OWN_FILE = re.compile(r"https://raw\.githubusercontent\.com/TigreGotico/speechonnxmetrics/[^/]+/(.+)")
+OWN_FILE = re.compile(r"https://raw\.githubusercontent\.com/TigreGotico/speechonnxmetrics/([^/]+)/(.+)")
+#: refs whose files the working tree stands for: the branch, and the commit that the README pins
+OWN_REFS = ("dev", "4210419")
 LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|srcset)=\"([^\"]+)\"")
 
 
@@ -73,7 +75,10 @@ class OwnFiles(urllib.request.HTTPSHandler):
         own = OWN_FILE.fullmatch(req.full_url)
         if own is None:
             raise RuntimeError(f"a docs example must run without the network, and this one opens {req.full_url}")
-        response = addinfourl(open(ROOT / own[1], "rb"), {}, req.full_url, 200)
+        ref, name = own.groups()
+        if ref not in OWN_REFS:
+            raise RuntimeError(f"a docs example names the ref {ref!r}; the working tree stands only for {OWN_REFS}")
+        response = addinfourl(open(ROOT / name, "rb"), {}, req.full_url, 200)
         response.msg = "OK"  # urllib reads it on each HTTP response
         return response
 
@@ -121,6 +126,14 @@ def test_an_example_cannot_use_the_network(url: str) -> None:
     assert run.returncode == 1
     assert "RuntimeError: a docs example must run without the network" in run.stderr
     assert "example.org" in run.stderr
+
+
+def test_an_example_cannot_read_another_ref() -> None:
+    url = "https://raw.githubusercontent.com/TigreGotico/speechonnxmetrics/deadbeef/README.md"
+    code = f"from test_docs import go_offline; go_offline(); import urllib.request; urllib.request.urlopen({url!r})"
+    run = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "test", capture_output=True, text=True)
+    assert run.returncode == 1, "the working tree was served for the ref deadbeef"
+    assert "names the ref 'deadbeef'" in run.stderr
 
 
 @pytest.mark.parametrize("path", PAGES, ids=page_id)
@@ -180,9 +193,12 @@ def test_examples_have_no_absolute_home_paths() -> None:
 def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> None:
     import speechonnxmetrics as s
     from speechonnxmetrics import speaker
+    from speechonnxmetrics._dsp.audio import load_audio
 
     demo = ROOT / "test" / "fixtures" / "audio" / "demo"
-    expected = s.score(demo / "chatterbox__aria.wav", ["mcd"], ref=demo / "source.wav")["mcd"]
+    source, sr = load_audio(demo / "source.wav")
+    conv, _ = load_audio(demo / "chatterbox__aria.wav", target_sr=sr)
+    expected = s.score(conv, ["mcd"], ref=source, sr=sr)["mcd"]
     score = s.score
     # Constants replace the two metrics that download a model.
     monkeypatch.setattr(speaker, "speaker_similarity", lambda *args, **kwargs: 0.0)
@@ -192,3 +208,26 @@ def test_tutorial_06_mcd_uses_the_source_sample_rate(monkeypatch, capsys) -> Non
     runpy.run_path(str(ROOT / "examples" / "tutorials" / "06_voice_conversion.py"))
     row = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("chatterbox"))
     assert float(row.split()[-2]) == pytest.approx(expected, abs=0.01)
+
+
+def test_tutorial_06_measures_every_mcd_at_one_rate(monkeypatch) -> None:
+    import speechonnxmetrics as s
+    from speechonnxmetrics import speaker
+    from speechonnxmetrics.intrusive import cepstral
+
+    rates = []
+    score, mel_cepstra = s.score, cepstral._mel_cepstra
+
+    def record_rate(audio, sr, *args):
+        rates.append(sr)
+        return mel_cepstra(audio, sr, *args)
+
+    # Constants replace the two metrics that download a model.
+    monkeypatch.setattr(speaker, "speaker_similarity", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        s, "score", lambda audio, metrics, **kw: {"utmos": 0.0} if metrics == ["utmos"] else score(audio, metrics, **kw)
+    )
+    monkeypatch.setattr(cepstral, "_mel_cepstra", record_rate)
+    runpy.run_path(str(ROOT / "examples" / "tutorials" / "06_voice_conversion.py"))
+    assert len(rates) == 4  # source and conversion, for two systems
+    assert len(set(rates)) == 1, rates

@@ -4,7 +4,7 @@ covers: what PLCMOS predicts, its range, when to use it, its input limits and it
 source: speechonnxmetrics/mos/plcmos.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/plcmos.md"
-see: stoi-estoi.md
+see: scoreq.md
 -->
 
 PLCMOS predicts the MOS of speech that went through packet loss concealment (PLC),
