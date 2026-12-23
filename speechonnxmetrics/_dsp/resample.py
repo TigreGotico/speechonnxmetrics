@@ -15,35 +15,9 @@ import numpy as np
 #: ``(x, orig_sr, new_sr) -> y``, the shape of a preset
 Resampler = Callable[[np.ndarray, int, int], np.ndarray]
 
-
-def _sinc_resample_kernel(
-    orig_freq: int, new_freq: int, gcd: int,
-    lowpass_filter_width: int, rolloff: float, beta: float | None,
-):
-    orig_freq = int(orig_freq) // gcd
-    new_freq = int(new_freq) // gcd
-    base_freq = min(orig_freq, new_freq) * rolloff
-    width = math.ceil(lowpass_filter_width * orig_freq / base_freq)
-
-    idx = np.arange(-width, width + orig_freq, dtype=np.float64)[None, None] / orig_freq
-    # torchaudio computes the phase offsets in float32. The Hann preset does the same, to
-    # match it; the Kaiser preset stays in float64, so that its output does not move.
-    dtype = np.float32 if beta is None else np.float64
-    phase = np.arange(0, -new_freq, -1, dtype=dtype) / dtype(new_freq)
-    t = phase[:, None, None] + idx
-    t = t * base_freq
-    t = np.clip(t, -lowpass_filter_width, lowpass_filter_width)
-
-    if beta is None:
-        window = np.cos(t * math.pi / lowpass_filter_width / 2) ** 2
-    else:
-        window = np.i0(beta * np.sqrt(1 - (t / lowpass_filter_width) ** 2)) / np.i0(beta)
-
-    t = t * math.pi
-    scale = base_freq / orig_freq
-    kernels = np.where(t == 0, 1.0, np.sin(t) / np.where(t == 0, 1.0, t))
-    kernels = kernels * window * scale
-    return kernels.astype(np.float32), width, orig_freq, new_freq
+#: kernel values that exist at a time, so that a float64 temporary holds at most 2 MiB. The
+#: grid of every pair of the common rates fits, and such a pair is one matrix product.
+_BLOCK = 1 << 18
 
 
 def sinc_resample(
@@ -56,20 +30,40 @@ def sinc_resample(
     if orig_sr == new_sr or x.size == 0:
         return x.astype(np.float32, copy=False)
     g = math.gcd(int(orig_sr), int(new_sr))
-    kernel, width, orig_freq, new_freq = _sinc_resample_kernel(
-        orig_sr, new_sr, g, lowpass_filter_width, rolloff, beta
-    )
+    orig_freq, new_freq = int(orig_sr) // g, int(new_sr) // g
+    base_freq = min(orig_freq, new_freq) * rolloff
+    width = math.ceil(lowpass_filter_width * orig_freq / base_freq)
+    idx = np.arange(-width, width + orig_freq, dtype=np.float64) / orig_freq
+    # torchaudio computes the phase offsets in float32. The Hann preset does the same, to
+    # match it; the Kaiser preset stays in float64, so that its output does not move.
+    dtype = np.float32 if beta is None else np.float64
+    phases = np.arange(0, -new_freq, -1, dtype=dtype) / dtype(new_freq)
+    scale = base_freq / orig_freq
     length = x.shape[0]
     padded = np.pad(x.astype(np.float32), (width, width + orig_freq))
-    K = kernel.shape[-1]
+    K = idx.size
     # strided windows: [num_frames, K] with step = orig_freq
     n_frames = (padded.shape[0] - K) // orig_freq + 1
     windows = np.lib.stride_tricks.as_strided(
         padded, shape=(n_frames, K),
         strides=(padded.strides[0] * orig_freq, padded.strides[0]),
     )
-    # [num_frames, new_freq] = windows @ kernel[c].T, then interleave phases row-major
-    out = windows @ kernel[:, 0, :].T  # (n_frames, new_freq)
+    # one block of phases at a time: the kernel of all phases is large for coprime rates
+    out = np.empty((n_frames, new_freq), dtype=np.float32)
+    rows = max(1, _BLOCK // K)
+    for start in range(0, new_freq, rows):
+        t = phases[start:start + rows, None] + idx
+        t = t * base_freq
+        t = np.clip(t, -lowpass_filter_width, lowpass_filter_width)
+        if beta is None:
+            window = np.cos(t * math.pi / lowpass_filter_width / 2) ** 2
+        else:
+            window = np.i0(beta * np.sqrt(1 - (t / lowpass_filter_width) ** 2)) / np.i0(beta)
+        t = t * math.pi
+        kernel = np.where(t == 0, 1.0, np.sin(t) / np.where(t == 0, 1.0, t))
+        kernel = (kernel * window * scale).astype(np.float32)
+        out[:, start:start + rows] = windows @ kernel.T
+    # interleave the phases row-major
     resampled = out.reshape(-1)
     target_len = int(math.ceil(new_freq * length / orig_freq))
     return np.ascontiguousarray(resampled[:target_len], dtype=np.float32)
