@@ -1,7 +1,7 @@
 # UTMOS
 <!-- agent-hint
 covers: what UTMOS predicts, its range, when to use it and its call
-source: speechonnxmetrics/mos/utmos.py
+source: speechonnxmetrics/mos/utmos.py, speechonnxmetrics/_dsp/resample.py, test/fixtures/generate_utmos_resample_fixture.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/utmos.md"
 see: dnsmos.md
@@ -30,6 +30,12 @@ to the artifacts of TTS models and vocoders.
 The range is 1 to 5, and higher is better. `utmos` returns a float. The exported ONNX
 graph holds the affine rescale to the MOS range. The native rate is 16 kHz mono, and the
 package resamples the input.
+
+For another rate than 16 kHz, the package resamples as upstream does, with the default
+arguments of `torchaudio.functional.resample` (a Hann window). The resampler changes the
+score. On 7 clips, the package default `kaiser_resample` in its place moves the score by
+up to 0.055 at 8 kHz, and by at most 0.014 at 22 kHz and above. A clip with added noise
+can move more.
 
 ## When to use it
 

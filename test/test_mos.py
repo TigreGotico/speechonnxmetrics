@@ -407,7 +407,9 @@ def test_parity_against_reference_implementations(key: str) -> None:
     assert DNSMOSP808()(str(path), None) == pytest.approx(
         expected["dnsmos_p808"], abs=TOL["dnsmos_p808"]
     )
-    assert UTMOS()(str(path), None) == pytest.approx(expected["utmos"], abs=TOL["utmos"])
+    # utmos only for 16 kHz clips; test_utmos_resample.py covers other rates with upstream values
+    if "utmos" in expected:
+        assert UTMOS()(str(path), None) == pytest.approx(expected["utmos"], abs=TOL["utmos"])
 
     sigmos = SIGMOS()(str(path), None)
     for dim, want in expected["sigmos"].items():

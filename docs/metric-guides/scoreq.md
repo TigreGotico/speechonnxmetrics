@@ -4,7 +4,7 @@ covers: what SCOREQ predicts, its four metrics, their range, licence, download s
 source: speechonnxmetrics/mos/scoreq.py, speechonnxmetrics/_dsp/resample.py, test/fixtures/generate_scoreq_fixture.py
 generated: no
 verify: python -m pytest -q test/test_docs.py -k "metric-guides/scoreq.md"
-see: nisqa.md
+see: audiobox-aesthetics.md
 -->
 
 SCOREQ rates speech quality with or without a clean reference. This page tells you where
@@ -53,7 +53,7 @@ silent reference gives 1.0 to 1.3.
 ## Resampling and the `scoreq` package
 
 For another rate than 16 kHz, the package resamples as upstream does, with the default
-arguments of torchaudio's `resample` (a Hann window). At 8, 10, 16, 22.05, 44.1 and
+arguments of `torchaudio.transforms.Resample` (a Hann window). At 8, 10, 16, 22.05, 44.1 and
 48 kHz, the scores equal those of `scoreq` 1.0.1 within 1e-5. `scoreq` fails on 320
 samples or fewer. This library pads such a clip.
 
@@ -97,4 +97,4 @@ are on [Zenodo](https://zenodo.org/records/15739280).
 [Models and licences](../models.md) gives the checksums and the licence terms.
 
 ---
-[← PLCMOS](plcmos.md) · [Home](../index.md) · [STOI and ESTOI →](stoi-estoi.md)
+[← PLCMOS](plcmos.md) · [Home](../index.md) · [Audiobox-Aesthetics →](audiobox-aesthetics.md)

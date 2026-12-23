@@ -50,7 +50,7 @@ def _sha256(path: str) -> str:
 
 
 def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str] = None) -> str:
-    """Download an ONNX file from a URL into the cache (skipped if already present).
+    """Download an ONNX file from a URL into the cache (skipped if a non-empty copy is there).
 
     When ``sha256`` is given, a file with another digest raises :class:`ChecksumError`
     and does not enter the cache."""
@@ -59,7 +59,7 @@ def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str
     folder = os.path.join(get_cache_dir(cache_dir), "url", digest)
     os.makedirs(folder, exist_ok=True)
     dest = os.path.join(folder, os.path.basename(url.split("?")[0]) or "model.onnx")
-    if not os.path.isfile(dest):
+    if not os.path.isfile(dest) or os.path.getsize(dest) == 0:
         import shutil
         import tempfile
         import urllib.request
@@ -72,6 +72,8 @@ def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str
                 expected = resp.headers.get("Content-Length")
                 if expected is not None and f.tell() != int(expected):
                     raise ConnectionError(f"{url} sent {f.tell()} of {expected} bytes")
+                if f.tell() == 0:
+                    raise ConnectionError(f"{url} sent an empty body")
             if sha256 is not None and (found := _sha256(partial)) != sha256:
                 raise ChecksumError(f"{url} has SHA-256 {found}, expected {sha256}")
             os.replace(partial, dest)

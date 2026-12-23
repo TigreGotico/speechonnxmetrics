@@ -19,10 +19,10 @@ metrics (WER/CER/MER/WIL/WIP) compare strings and are called from
 
 ## No-reference MOS
 
-Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md) · [plcmos](metric-guides/plcmos.md).
+Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md) · [plcmos](metric-guides/plcmos.md) · [audiobox_aesthetics](metric-guides/audiobox-aesthetics.md).
 
-Neural mean-opinion-score predictors. No reference signal is needed. Each downloads an
-ONNX model on first call (`requires_download=True`) and caches it. All use the 1-5 MOS
+Neural predictors of listener ratings. No reference signal is needed. Each downloads an
+ONNX model on first call (`requires_download=True`) and caches it. All but `audiobox_aesthetics` use the 1-5 MOS
 scale, and higher is better. [NISQA values can fall outside it](metric-guides/nisqa.md#range-and-direction). Sample-rate conversion to each model's native rate is handled by the
 base class.
 
@@ -35,21 +35,28 @@ base class.
 | `sigmos` | 48 kHz | dict `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl` | P.804 seven-dimension prediction |
 | `nisqa` | rate-adaptive | dict `mos`, `noi`, `dis`, `col`, `loud` | never resamples. Derives mel hop/window from the file's own rate |
 | `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
+| `audiobox_aesthetics` | 16 kHz mono | dict `ce`, `cu`, `pc`, `pq` | enjoyment, usefulness, complexity and production quality, nominally 1-10. Not a MOS. A higher `pc` is more complex, not better |
 
 Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop.
 SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass. NISQA pools 15-frame mel
 patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
-it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz.
+it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
+windows without overlap, pads the last one behind a mask, and weights each window by its
+real samples.
 
-**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos`, `plcmos` are MIT. **`nisqa` weights are
+**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos`, `plcmos` are MIT. `audiobox_aesthetics` is
+CC BY 4.0, with attribution to Meta. **`nisqa` weights are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
 
 **Parity:** `test/test_mos.py` compares each predictor with its reference
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
 `utmos` and `nisqa`, and 2e-3 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
-with Microsoft's `plc_mos.py` to 1e-6. These tests download the models and carry the
-`models` mark.
+with Microsoft's `plc_mos.py` to 1e-6. `test/test_utmos_resample.py` compares `utmos` and
+`utmost` with their torch models on clips at 8, 22.05 and 48 kHz to 1e-4.
+`test/test_audiobox_aesthetics.py` compares `audiobox_aesthetics` with Meta's package to
+5e-5, at rates from 8 to 48 kHz. These tests download the models and carry the `models`
+mark.
 
 Papers:
 
@@ -64,6 +71,9 @@ Papers:
 - PLCMOS: Diener, Purin, Sootla, Saabas, Aichner, Cutler, *PLCMOS: a data-driven
   non-intrusive metric for the evaluation of packet loss concealment algorithms*,
   Interspeech 2023.
+- Audiobox-Aesthetics: Tjandra, Wu, Guo, Hoffman, Ellis, Vyas, Shi, Chen, Le, Zacharov,
+  Wood, Lee, Hsu, *Meta Audiobox Aesthetics: Unified Automatic Quality Assessment for
+  Speech, Music, and Sound*, arXiv:2502.05139.
 - NISQA: Mittag, Naderi, Chehadi, Möller, *NISQA: A Deep CNN-Self-Attention Model for
   Multidimensional Speech Quality Prediction with Crowdsourced Datasets*, Interspeech 2021.
 

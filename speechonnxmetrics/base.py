@@ -16,6 +16,7 @@ import abc
 import copy
 import os
 import threading
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, Sequence, Union, runtime_checkable
@@ -59,8 +60,15 @@ def _resolve_providers(requested: Sequence[str], available: Sequence[str]) -> li
     """Intersect ``requested`` with onnxruntime's ``available`` providers, preserving
     ``requested`` order, and guarantee ``CPUExecutionProvider`` is present as the final
     fallback — a misspelled or unbuilt provider (e.g. asking for CUDA on a CPU-only
-    onnxruntime install) must never crash session creation."""
+    onnxruntime install) must never crash session creation. It gives a warning."""
     resolved = [p for p in requested if p in available]
+    dropped = [p for p in requested if p not in available]
+    if dropped:
+        warnings.warn(
+            f"execution providers not available: {', '.join(dropped)}; available: {', '.join(available)}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     if "CPUExecutionProvider" not in resolved:
         resolved.append("CPUExecutionProvider")
     return resolved
@@ -100,6 +108,8 @@ class ModelEntry:
     #: native sample rate the model expects; input is resampled to this.
     #: ``None`` means the model is rate-adaptive and audio is passed through untouched.
     sample_rate: int | None = 16000
+    #: the preset that brings audio to ``sample_rate``, as the reference implementation does
+    resampler: Resampler = kaiser_resample
     description: str = ""
     #: model-specific extra fields (frontend params, output layout, …).
     extra: dict[str, Any] = field(default_factory=dict)
@@ -120,9 +130,6 @@ class OnnxMetric(abc.ABC):
     intrusive: bool = False
     range: tuple[float, float] | None = None
     higher_is_better: bool = True
-    #: the preset that brings audio to ``sample_rate``. A metric whose reference
-    #: implementation resamples in another way sets ``staticmethod(<preset>)``.
-    resampler: Resampler = staticmethod(kaiser_resample)
 
     def __init__(
         self,
@@ -229,7 +236,7 @@ class OnnxMetric(abc.ABC):
         target = self.model.sample_rate
         x, out_sr = load_audio(audio, sample_rate=sr)
         if target is not None and out_sr != target:
-            x = self.resampler(x, out_sr, target)
+            x = self.model.resampler(x, out_sr, target)
             out_sr = target
         return x, out_sr
 

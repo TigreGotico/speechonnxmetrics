@@ -28,7 +28,8 @@ score(audio, metrics, ref=None, sr=None, providers=None, ref_sr=None) -> dict[st
 score_batch(audios, metrics, refs=None, sr=None, providers=None, ref_sr=None) -> list[dict[str, Any]]
 ```
 
-`score` calls `score_batch` with one item and returns its result.
+`score` scores one item. `score_batch` scores a list of items. The two differ only in
+how they report a failure. See [Failures](#failures).
 
 - `audio`: a path, bytes or a numpy array. `sr` gives the sample rate of a raw array.
 - `metrics`: the names of registered audio metrics. The names are not case-sensitive.
@@ -43,15 +44,30 @@ score_batch(audios, metrics, refs=None, sr=None, providers=None, ref_sr=None) ->
 `score_batch` resolves each metric name once. An ONNX metric builds its onnxruntime
 session on the first item, and the next items use the same session.
 
-A metric that fails on one item does not stop the batch. The value for that item is
-`None`, and the error message goes under `_errors`:
+## Failures
+
+`score` raises the exception of the failure, with its type: `AudioLoadError` when the
+audio or the reference does not load, `SilentAudioError` when a no-reference metric
+gets digital silence, or the exception of the metric. The metrics after the failed one
+do not run.
+
+```python
+try:
+    s.score(b"not audio", ["stoi"], ref=ref)
+except s.AudioLoadError:
+    print("load failed")  # load failed
+```
+
+`score_batch` does not stop at a failure. The value of the failed metric for that item
+is `None`, and the error message goes under `_errors`. The other metrics and the other
+items are scored:
 
 ```python
 print(s.score_batch([deg, b"not audio"], ["stoi"], refs=[ref, ref])[1]["stoi"])  # None
 ```
 
 When an item does not load, each metric of that item is `None` and records the load
-error. A no-reference metric refuses digital silence with `SilentAudioError`.
+error.
 
 ## Result shape
 
@@ -60,6 +76,7 @@ metric that gives several values adds a dotted name for each:
 
 | Metric | Keys |
 | :--- | :--- |
+| `audiobox_aesthetics` | `audiobox_aesthetics.ce`, `audiobox_aesthetics.cu`, `audiobox_aesthetics.pc`, `audiobox_aesthetics.pq` |
 | `dnsmos` | `dnsmos.sig`, `dnsmos.bak`, `dnsmos.ovrl` |
 | `nisqa` | `nisqa.mos`, `nisqa.noi`, `nisqa.dis`, `nisqa.col`, `nisqa.loud` |
 | `sigmos` | `sigmos.col`, `sigmos.disc`, `sigmos.loud`, `sigmos.noise`, `sigmos.reverb`, `sigmos.sig`, `sigmos.ovrl` |
@@ -120,17 +137,17 @@ output to score). The base class makes the session on the first call, resamples 
 `ModelEntry.sample_rate` and downloads the model. The classes in `speechonnxmetrics/mos/`
 are examples, and [`examples/custom_metric.py`](../examples/custom_metric.py) runs one.
 
-The class attribute `resampler` names the function that the base class uses to reach
-`sample_rate`. The default is `kaiser_resample`. When the reference implementation of
-your metric calls torchaudio's `resample` with its default arguments, set the Hann
-preset:
+The `resampler` field of `ModelEntry` names the function that the base class uses to
+reach `sample_rate`. The default is `kaiser_resample`. When the reference implementation
+of your metric calls torchaudio's `Resample` or `resample` with its default arguments, set
+the Hann preset:
 
 ```python
-from speechonnxmetrics import OnnxMetric
+from speechonnxmetrics import ModelEntry
 from speechonnxmetrics._dsp.resample import hann_resample
 
-class MyMetric(OnnxMetric):
-    resampler = staticmethod(hann_resample)
+entry = ModelEntry(alias="mine", hf_repo="me/mine", hf_file="mine.onnx",
+                   sample_rate=16000, resampler=hann_resample)
 ```
 
 A preset is a function `(x, orig_sr, new_sr)` on mono float32 audio.
@@ -139,7 +156,7 @@ the window, so a new preset is one call of it.
 
 ## Model cache and offline use
 
-The import opens no network connection. A MOS metric downloads nothing when you make
+The import opens no network connection. A no-reference metric downloads nothing when you make
 it. It makes its onnxruntime session, and downloads the model, on its first call.
 
 - The weights go in the Hugging Face cache layout under
@@ -151,9 +168,9 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
-- The metrics with `requires_download=True` download a model: the seven MOS predictors and
-  the four SCOREQ metrics. The other intrusive metrics and the text metrics never download.
-  Each SCOREQ file is 378 MB.
+- The metrics with `requires_download=True` download a model: the seven MOS predictors,
+  the four SCOREQ metrics and `audiobox_aesthetics`. The other intrusive metrics and the text metrics never download.
+  Each SCOREQ file is 378 MB, and the Audiobox-Aesthetics file is 416 MB.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
   `url` and `sha256`. Record
   it next to a score to name the weights that made it.
@@ -180,8 +197,12 @@ ways:
 
 The package keeps only the providers that `onnxruntime.get_available_providers()`
 lists. When the list does not hold `CPUExecutionProvider`, the package adds it at
-the end. A provider that is not
-available does not raise an error.
+the end.
+
+A provider that is not available, for example a misspelled name, does not raise an
+error. The package drops it and gives a `RuntimeWarning` when it builds the session.
+The warning names the dropped provider and the available providers. This applies to
+`providers=` and to `SPEECHONNXMETRICS_PROVIDERS`.
 
 ---
 [← Choosing metrics](choosing.md) · [Home](index.md) · [CLI →](cli.md)

@@ -55,4 +55,4 @@ Taal, Hendriks, Heusdens, Jensen (ICASSP 2010, IEEE TASLP 2011). Jensen and Taal
 (IEEE/ACM TASLP 2016).
 
 ---
-[← SCOREQ](scoreq.md) · [Home](../index.md) · [ViSQOL →](visqol.md)
+[← Audiobox-Aesthetics](audiobox-aesthetics.md) · [Home](../index.md) · [ViSQOL →](visqol.md)

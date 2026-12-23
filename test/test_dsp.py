@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -110,6 +111,13 @@ class TestMel:
 # ----------------------------------------------------------------------------- resample
 
 class TestResample:
+    @pytest.mark.parametrize("rate", [22050, 44100])
+    def test_kaiser_preset_keeps_its_output(self, rate):
+        # torchaudio.transforms.Resample with the same Kaiser arguments, in float64
+        data = np.load(Path(__file__).parent / "fixtures" / "utmos_resample_reference.npz")
+        x = data[f"clip_{rate}"].astype(np.float32) / 32768.0
+        np.testing.assert_allclose(kaiser_resample(x, rate, 16000), data[f"kaiser16_{rate}"], rtol=0, atol=1e-6)
+
     @pytest.mark.parametrize("orig_sr,new_sr", [(44100, 16000), (8000, 48000), (16000, 8000), (22050, 22050)])
     def test_output_length_matches_expected(self, orig_sr, new_sr):
         x = _sine(220, 0.5, sr=orig_sr).astype(np.float32)
