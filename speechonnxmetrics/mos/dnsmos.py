@@ -18,7 +18,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from speechonnxmetrics._dsp.mel import melspectrogram
+from speechonnxmetrics._dsp.mel import mel_filterbank
+from speechonnxmetrics._dsp.resample import (
+    Resampler,
+    kaiser_best_022_resample,
+    kaiser_best_resample,
+)
+from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 #: DNSMOS is defined at 16 kHz on windows of exactly 9.01 s.
@@ -70,6 +76,18 @@ def segment(audio: np.ndarray) -> np.ndarray:
     return np.stack(windows).astype(np.float32)
 
 
+#: ``resampy=``: the release whose ``kaiser_best`` filter resamples. 0.4.3 is what an install
+#: of ``librosa`` 0.8.1, the version that DNS-Challenge pins, takes; 0.2.2 is an older release
+#: that it also accepts.
+_RESAMPLERS = {"0.4.3": kaiser_best_resample, "0.2.2": kaiser_best_022_resample}
+
+
+def _resampler(resampy: str) -> Resampler:
+    if resampy not in _RESAMPLERS:
+        raise ValueError(f"resampy must be one of {sorted(_RESAMPLERS)}, got {resampy!r}")
+    return _RESAMPLERS[resampy]
+
+
 class DNSMOS(OnnxMetric):
     """P.835 DNSMOS: speech quality (``sig``), background intrusiveness (``bak``) and
     overall quality (``ovrl``), each on the 1-5 MOS scale.
@@ -83,7 +101,7 @@ class DNSMOS(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, personalized: bool = False, **kwargs: object) -> None:
+    def __init__(self, personalized: bool = False, *, resampy: str = "0.4.3", **kwargs: object) -> None:
         entry = ModelEntry(
             alias="dnsmos_personalized" if personalized else "dnsmos",
             hf_repo=HF_REPO,
@@ -95,6 +113,7 @@ class DNSMOS(OnnxMetric):
             license="MIT",
             license_url=LICENSE_URL,
             sample_rate=SR,
+            resampler=_resampler(resampy),
             description="DNSMOS P.835 sig/bak/ovrl predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
@@ -130,7 +149,7 @@ class DNSMOSP808(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, **kwargs: object) -> None:
+    def __init__(self, *, resampy: str = "0.4.3", **kwargs: object) -> None:
         entry = ModelEntry(
             alias="dnsmos_p808",
             hf_repo=HF_REPO,
@@ -139,6 +158,7 @@ class DNSMOSP808(OnnxMetric):
             license="MIT",
             license_url=LICENSE_URL,
             sample_rate=SR,
+            resampler=_resampler(resampy),
             description="DNSMOS P.808 MOS predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
@@ -157,10 +177,10 @@ class DNSMOSP808(OnnxMetric):
 
 def _p808_melspec(window: np.ndarray) -> np.ndarray:
     """``[900, 120]`` log-mel feature for one P.808 window, via the shared STFT/mel."""
-    mel = melspectrogram(
-        window, SR, n_fft=321, hop_size=160, n_mels=120, norm="slaney",
-        power=2.0, pad_mode="constant",
-    )
+    # librosa 0.8.1, which upstream pins: reflect padding, and FFT bins spread up to Nyquist
+    power = np.abs(stft(window, n_fft=321, hop_size=160, win_size=321, pad_mode="reflect")) ** 2.0
+    fb = mel_filterbank(SR, 321, 120, norm="slaney", freq_grid_to_nyquist=True)
+    mel = (fb @ power).astype(np.float32)
     db = 10.0 * np.log10(np.maximum(mel.astype(np.float64), 1e-10))
     db -= 10.0 * np.log10(max(float(mel.max()), 1e-10))
     db = np.maximum(db, db.max() - 80.0)
