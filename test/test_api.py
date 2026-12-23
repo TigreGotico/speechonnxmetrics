@@ -9,8 +9,7 @@ import numpy as np
 import pytest
 
 import speechonnxmetrics.registry as registry
-from speechonnxmetrics import SilentAudioError, score, score_batch
-from speechonnxmetrics._dsp.audio import AudioLoadError
+from speechonnxmetrics import AudioLoadError, SilentAudioError, score, score_batch
 from speechonnxmetrics.base import ModelEntry, OnnxMetric
 
 FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "audio")
@@ -146,7 +145,6 @@ def test_score_batch_reports_a_silent_clip_as_invalid(register_fake, tmp_path):
     assert "digital silence" in results[1]["_errors"]["fake_counting"]
 
 
-@pytest.mark.xfail(strict=True, raises=pytest.fail.Exception, reason="score() returns None and _errors")
 @pytest.mark.parametrize("case, error", [
     ("undecodable", AudioLoadError),
     ("silent", SilentAudioError),

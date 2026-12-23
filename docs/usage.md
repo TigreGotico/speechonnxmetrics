@@ -28,7 +28,8 @@ score(audio, metrics, ref=None, sr=None, providers=None, ref_sr=None) -> dict[st
 score_batch(audios, metrics, refs=None, sr=None, providers=None, ref_sr=None) -> list[dict[str, Any]]
 ```
 
-`score` calls `score_batch` with one item and returns its result.
+`score` scores one item. `score_batch` scores a list of items. The two differ only in
+how they report a failure. See [Failures](#failures).
 
 - `audio`: a path, bytes or a numpy array. `sr` gives the sample rate of a raw array.
 - `metrics`: the names of registered audio metrics. The names are not case-sensitive.
@@ -43,15 +44,30 @@ score_batch(audios, metrics, refs=None, sr=None, providers=None, ref_sr=None) ->
 `score_batch` resolves each metric name once. An ONNX metric builds its onnxruntime
 session on the first item, and the next items use the same session.
 
-A metric that fails on one item does not stop the batch. The value for that item is
-`None`, and the error message goes under `_errors`:
+## Failures
+
+`score` raises the exception of the failure, with its type: `AudioLoadError` when the
+audio or the reference does not load, `SilentAudioError` when a no-reference metric
+gets digital silence, or the exception of the metric. The metrics after the failed one
+do not run.
+
+```python
+try:
+    s.score(b"not audio", ["stoi"], ref=ref)
+except s.AudioLoadError:
+    print("load failed")  # load failed
+```
+
+`score_batch` does not stop at a failure. The value of the failed metric for that item
+is `None`, and the error message goes under `_errors`. The other metrics and the other
+items are scored:
 
 ```python
 print(s.score_batch([deg, b"not audio"], ["stoi"], refs=[ref, ref])[1]["stoi"])  # None
 ```
 
 When an item does not load, each metric of that item is `None` and records the load
-error. A no-reference metric refuses digital silence with `SilentAudioError`.
+error.
 
 ## Result shape
 
