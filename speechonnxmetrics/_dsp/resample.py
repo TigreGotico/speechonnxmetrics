@@ -115,9 +115,12 @@ def kaiser_best_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray
     (64 zero crossings, precision 9, beta 14.769656459379492, rolloff 0.9475937167399596).
 
     resampy reads its filter from a table and, when it resamples down, cuts the table step to
-    an integer. The kernel here reads the same table the same way. resampy adds up its output
-    times in floating point and the kernel uses the exact times, so a few samples can differ by
-    up to 3e-5."""
+    an integer. The kernel here reads the same table the same way. librosa 0.8.1 asks for
+    ``resampy>=0.2.2``, so 0.2.2, the release of its time, is a choice.
+
+    resampy adds up its output times in floating point and the kernel uses the exact times, so
+    a few samples differ: by up to 3e-5 on the clip of the test, by up to 8.5e-4 on white
+    noise, and the drift grows with the length of the clip."""
     if orig_sr == new_sr or x.size == 0:
         return x.astype(np.float32, copy=False)
     ratio = float(new_sr) / orig_sr

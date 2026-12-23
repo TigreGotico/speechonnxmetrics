@@ -23,7 +23,7 @@ def test_dnsmos_gets_the_upstream_audio(cls, rate) -> None:
     data = np.load(RESAMPLES)
     audio, sr = cls()._load(data[f"clip_{rate}"], rate)
     assert sr == 16000
-    # resampy adds up its output times in floating point; a few samples move by 3e-5
+    # resampy adds up its output times in floating point; a few samples of this clip move by 3e-5
     np.testing.assert_allclose(audio, data[f"kaiser_best16_{rate}"], rtol=0, atol=5e-5)
 
 
@@ -52,3 +52,10 @@ def test_the_frequency_grids_agree_for_an_even_fft_length(n_fft) -> None:
         mel_filterbank(48000, n_fft, 48, freq_grid_to_nyquist=True),
         mel_filterbank(48000, n_fft, 48),
     )
+
+
+@pytest.mark.models
+def test_sigmos_scores_a_48_khz_clip_as_upstream() -> None:
+    data = np.load(RESAMPLES)
+    score = SIGMOS()(data["clip_48000"].astype(np.float32) / 32768.0, 48000)
+    np.testing.assert_allclose(list(score.values()), data["sigmos48"], rtol=0, atol=1e-3)
