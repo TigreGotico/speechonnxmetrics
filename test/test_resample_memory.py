@@ -14,11 +14,12 @@ RATES = (8000, 16000, 22050, 24000, 44100, 48000)
 
 
 @pytest.mark.parametrize("preset", [resample.kaiser_resample, resample.hann_resample])
-def test_a_coprime_pair_resamples_without_the_kernel_of_all_phases(preset):
-    x = np.zeros(1601, np.float32)  # as float32 the kernel of all phases is about 20 MiB
+@pytest.mark.parametrize("orig_sr, new_sr", [(1601, 3200), (8001, 16000)])
+def test_a_coprime_pair_resamples_without_the_kernel_of_all_phases(preset, orig_sr, new_sr):
+    x = np.zeros(orig_sr, np.float32)  # one second
     tracemalloc.start()
     try:
-        preset(x, 1601, 3200)
+        preset(x, orig_sr, new_sr)
         peak = tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
