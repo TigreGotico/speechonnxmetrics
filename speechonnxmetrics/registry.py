@@ -28,6 +28,20 @@ from speechonnxmetrics import asr, intrusive, mos
 AudioFn = Callable[..., Any]
 TextFn = Callable[..., float]
 
+#: the licence of a metric that runs no model
+NO_MODEL = "no model"
+#: ``commercial_use`` of each licence; a licence that is not here gives ``"unknown"``
+_COMMERCIAL_USE = {
+    NO_MODEL: "yes",
+    "Apache-2.0": "yes",
+    "MIT": "yes",
+    "CC-BY-4.0": "yes",
+    "CC-BY-NC-4.0": "no",
+    "CC-BY-NC-SA-4.0": "no",
+}
+_PACKAGE_LICENSE_URL = "https://github.com/TigreGotico/speechonnxmetrics/blob/dev/LICENSE"
+_VISQOL_LICENSE_URL = "https://github.com/google/visqol/blob/a1598b143e73441b19d7ca054f55cd8f920565bf/LICENSE"
+
 
 @dataclass(frozen=True)
 class RegistryEntry:
@@ -41,6 +55,15 @@ class RegistryEntry:
     range: tuple[float, float] | None = None
     higher_is_better: bool = True
     description: str = ""
+    #: licence of the model that the metric runs, or ``NO_MODEL``
+    license: str = "unknown"
+    #: where the publisher of the model states ``license``
+    license_url: str = ""
+
+    @property
+    def commercial_use(self) -> str:
+        """``"yes"``, ``"no"`` or ``"unknown"``: whether ``license`` permits commercial use."""
+        return _COMMERCIAL_USE.get(self.license, "unknown")
 
 
 _REGISTRY: dict[str, RegistryEntry] = {}
@@ -65,9 +88,14 @@ def get(name: str) -> RegistryEntry:
 
 
 def list_metrics(
-    intrusive: bool | None = None, requires_download: bool | None = None, kind: str | None = None
+    intrusive: bool | None = None, requires_download: bool | None = None, kind: str | None = None,
+    commercial_use: str | None = None,
 ) -> list[RegistryEntry]:
-    """List registered metrics, optionally filtered by ``intrusive``/``requires_download``/``kind``."""
+    """List registered metrics, optionally filtered by ``intrusive``/``requires_download``/``kind``/``commercial_use``.
+
+    ``commercial_use`` is ``"yes"``, ``"no"`` or ``"unknown"``; another value raises ``ValueError``."""
+    if commercial_use not in (None, "yes", "no", "unknown"):
+        raise ValueError(f"commercial_use must be 'yes', 'no', 'unknown' or None, not {commercial_use!r}")
     entries: Iterable[RegistryEntry] = _REGISTRY.values()
     if intrusive is not None:
         entries = (e for e in entries if e.intrusive == intrusive)
@@ -75,6 +103,8 @@ def list_metrics(
         entries = (e for e in entries if e.requires_download == requires_download)
     if kind is not None:
         entries = (e for e in entries if e.kind == kind)
+    if commercial_use is not None:
+        entries = (e for e in entries if e.commercial_use == commercial_use)
     return sorted(entries, key=lambda e: e.name)
 
 
@@ -107,6 +137,8 @@ _INTRUSIVE_SPECS: list[tuple[str, AudioFn, bool, tuple[float, float] | None]] = 
 ]
 
 for _name, _fn, _higher, _range in _INTRUSIVE_SPECS:
+    # ViSQOL ships its two model files inside the package
+    _visqol = _name.startswith("visqol_")
     register(
         RegistryEntry(
             name=_name,
@@ -114,6 +146,8 @@ for _name, _fn, _higher, _range in _INTRUSIVE_SPECS:
             intrusive=True,
             requires_download=False,
             fn=_wrap_intrusive(_fn, higher_is_better=_higher, range_=_range),
+            license="Apache-2.0" if _visqol else NO_MODEL,
+            license_url=_VISQOL_LICENSE_URL if _visqol else _PACKAGE_LICENSE_URL,
             range=_range,
             higher_is_better=_higher,
             description=(_fn.__doc__ or "").strip().splitlines()[0] if _fn.__doc__ else "",
@@ -160,6 +194,8 @@ for _name, _metric, _desc in _MOS_SPECS:
             range=_metric.range,
             higher_is_better=True,
             description=_desc,
+            license=_metric.model.license,
+            license_url=_metric.model.license_url,
         )
     )
 
@@ -180,6 +216,8 @@ for _metric, _desc in [
             range=_metric.range,
             higher_is_better=_metric.higher_is_better,
             description=f"{_desc}; NonCommercial weights",
+            license=_metric.model.license,
+            license_url=_metric.model.license_url,
         )
     )
 
@@ -199,6 +237,8 @@ for _name, _fn, _higher, _range in _TEXT_SPECS:
             intrusive=True,
             requires_download=False,
             fn=_fn,
+            license=NO_MODEL,
+            license_url=_PACKAGE_LICENSE_URL,
             range=_range,
             higher_is_better=_higher,
             description=(_fn.__doc__ or "").strip().splitlines()[0] if _fn.__doc__ else "",

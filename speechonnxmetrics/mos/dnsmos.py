@@ -24,7 +24,7 @@ Perceptual Objective Speech Quality Metric to Evaluate Noise Suppressors",
 ICASSP 2021, and "DNSMOS P.835: A Non-Intrusive Perceptual Objective Speech
 Quality Metric to Evaluate Noise Suppressors", ICASSP 2022.
 
-Weights are Microsoft's, MIT licensed (``DNS-Challenge/LICENSE-CODE``).
+Weights are Microsoft's: MIT, and CC BY 4.0 for the two files of the first release.
 """
 from __future__ import annotations
 
@@ -33,7 +33,11 @@ from typing import Any
 import numpy as np
 
 from speechonnxmetrics._dsp.mel import mel_filterbank
-from speechonnxmetrics._dsp.resample import Resampler, kaiser_best_022_resample, kaiser_best_resample
+from speechonnxmetrics._dsp.resample import (
+    Resampler,
+    kaiser_best_022_resample,
+    kaiser_best_resample,
+)
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
@@ -47,6 +51,8 @@ HF_REPO = "OpenVoiceOS-Model-Exports/dnsmos-onnx"
 #: change scores; bump deliberately, in its own commit, if the weights change.
 #: Shared by both DNSMOS variants (P.835 and P.808) — one repo, one revision.
 HF_REVISION = "27691a53aa069b27be6ac957013d43b3c442da9d"
+#: Microsoft's package of the same model files, under its MIT licence file
+LICENSE_URL = "https://pypi.org/project/speechmos/0.0.1.1/"
 
 #: Cubic/quadratic score-fitting polynomials mapping raw network outputs onto the
 #: MOS scale, in ``np.poly1d`` (highest-order-first) order. Omitting these leaves
@@ -69,6 +75,14 @@ POLY_TWO_MODEL = {
 }
 
 
+#: ``speechmos`` does not ship the files of the first release. The README of that commit
+#: grants CC BY 4.0 for the content of the repository, which is what covers its models.
+TWO_MODEL_LICENSE_URL = (
+    "https://github.com/microsoft/DNS-Challenge/blob/"
+    "79c4190bf3eea228e555a5e181446f4e0b78ba77/README.md"
+)
+
+
 def segment(audio: np.ndarray, length: float = INPUT_LENGTH) -> np.ndarray:
     """Split ``audio`` into the ``[N, length * 16000]`` stack of windows DNSMOS scores.
 
@@ -89,8 +103,8 @@ def segment(audio: np.ndarray, length: float = INPUT_LENGTH) -> np.ndarray:
 
 
 #: ``resampy=``: the release whose ``kaiser_best`` filter resamples. 0.4.3 is what an install
-#: of DNS-Challenge's requirements takes; 0.2.2 is an older release that ``librosa`` 0.8.1 also
-#: accepts.
+#: of ``librosa`` 0.8.1, the version that DNS-Challenge pins, takes; 0.2.2 is an older release
+#: that it also accepts.
 _RESAMPLERS = {"0.4.3": kaiser_best_resample, "0.2.2": kaiser_best_022_resample}
 
 
@@ -146,7 +160,8 @@ class DNSMOS(OnnxMetric):
             hf_repo=HF_REPO,
             hf_file=files[version],
             revision=HF_REVISION,
-            license="MIT",
+            license="CC-BY-4.0" if version == "two_model" else "MIT",
+            license_url=TWO_MODEL_LICENSE_URL if version == "two_model" else LICENSE_URL,
             sample_rate=SR,
             resampler=_resampler(resampy),
             description="DNSMOS P.835 sig/bak/ovrl predictor",
@@ -230,6 +245,7 @@ class DNSMOSP808(OnnxMetric):
             hf_file="model_v8.onnx",
             revision=HF_REVISION,
             license="MIT",
+            license_url=LICENSE_URL,
             sample_rate=SR,
             resampler=_resampler(resampy) if version == "default" else _refuse_resample,
             description="DNSMOS P.808 MOS predictor",

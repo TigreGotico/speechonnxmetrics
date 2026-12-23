@@ -118,6 +118,7 @@ register(RegistryEntry(
     name="rms_dbfs", kind="audio", intrusive=False, requires_download=False,
     fn=rms_dbfs, range=None, higher_is_better=True,
     description="Signal RMS level in dBFS",
+    license="no model",
 ))
 print(s.score(ref, ["rms_dbfs"])["rms_dbfs"])  # -20.73763214588542
 ```

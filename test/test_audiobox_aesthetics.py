@@ -130,7 +130,7 @@ def test_registered_with_a_model_pinned_to_a_commit() -> None:
     assert entry.kind == "audio" and entry.requires_download and not entry.intrusive
     assert entry.range == (1.0, 10.0) and entry.higher_is_better
     assert "not a MOS" in entry.description
-    assert entry.fn.model.license == "CC BY 4.0"
+    assert entry.fn.model.license == "CC-BY-4.0"
     assert entry.fn.model_info == {
         "repo_id": "jenyasn/audiobox-aesthetics-onnx",
         "filename": "audiobox-aesthetics.onnx",

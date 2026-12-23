@@ -44,6 +44,7 @@ class UTMOS(OnnxMetric):
             hf_file="utmos22_strong.onnx",
             revision=HF_REVISION,
             license="MIT",
+            license_url="https://github.com/sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/LICENSE",
             sample_rate=SR,
             resampler=hann_resample,
             description="UTMOS22 strong-learner naturalness MOS predictor",

@@ -4,8 +4,8 @@ Each metric must see the audio that its reference implementation sees. :func:`si
 is torchaudio's ``resample``, :func:`kaiser_best_resample` is librosa 0.8's default and
 :func:`fft_resample` is librosa's ``res_type="fft"``. :func:`kaiser_resample` is
 torchaudio's ``sinc_interp_kaiser`` with ``lowpass_filter_width=16``, ``rolloff=0.945`` and
-``beta≈14.77``, and the default of the package. :func:`hann_resample` is ``torchaudio.transforms.Resample`` with its default
-arguments.
+``beta≈14.77``, and the default of the package. :func:`hann_resample` is
+``torchaudio.transforms.Resample`` with its default arguments.
 """
 from __future__ import annotations
 

@@ -11,7 +11,9 @@ This page is the lookup table for each metric, grouped by family. The
 [metric guides](metric-guides/README.md) explain the history and use of each metric.
 `speechonnxmetrics.list_metrics()` prints the registered set. The ranges and
 directions in the tables match the registry (`RegistryEntry.range` and
-`RegistryEntry.higher_is_better`).
+`RegistryEntry.higher_is_better`). Each entry also has the licence of its model in
+`license`, and `commercial_use` says whether that licence permits commercial use. See
+[models.md](models.md#licence-at-a-glance).
 
 `score()` and `score_batch()` dispatch only `kind="audio"` metrics. `kind="text"`
 metrics (WER/CER/MER/WIL/WIP) compare strings and are called from
@@ -68,8 +70,9 @@ The class takes the same choice: `DNSMOS(version="personalized")`,
 `DNSMOS(version="two_model")` and `DNSMOSP808(version="speechmos")`.
 `DNSMOS(personalized=True)` is the personalized version too.
 
-**Licence:** `utmos`, the DNSMOS metrics, `sigmos`, `plcmos` are MIT. `audiobox_aesthetics` is
-CC BY 4.0, with attribution to Meta. **`nisqa` weights are
+**Licence:** `utmos`, `sigmos`, `plcmos` and the DNSMOS metrics but one are MIT. The files of
+`dnsmos_two_model` are CC BY 4.0, as the README of their release states. `audiobox_aesthetics`
+is CC BY 4.0, with attribution to Meta. **`nisqa` weights are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
 

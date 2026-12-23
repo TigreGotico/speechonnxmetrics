@@ -28,10 +28,32 @@ produced each score.
 
 Licences differ per model, so check this before selecting metrics.
 
+Each registry entry has `license`, `commercial_use` and `license_url`. `license_url` is the
+page on which the publisher of the model states the licence. `commercial_use` is `yes`,
+`no` or `unknown`, and `list_metrics` filters on it:
+
+```python
+import speechonnxmetrics as s
+
+print([e.name for e in s.list_metrics(commercial_use="no")])  # ['nisqa', 'scoreq', 'scoreq_ref', 'scoreq_ref_synthetic', 'scoreq_synthetic', 'utmost']
+print(s.get("utmos").license)  # MIT
+```
+
+These values are the licence of the weights that the metric downloads. The licence of a base
+model or of training data is not part of these values.
+
+This matters for `utmos`. Its weights were
+[trained on the VoiceMOS 2022 main track](https://github.com/sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/README.md)
+(BVCC). The SCOREQ authors trained their synthetic-speech models on the same data. Their
+[README](https://github.com/alessandroragano/scoreq/blob/878039ea4a3c785849bceddb826e9b88963448a4/README.md#license)
+says that it includes Blizzard Challenge samples restricted to non-commercial use, and that
+their weights, first labelled CC BY 4.0, are CC BY-NC 4.0. The UTMOS authors make no such
+statement.
+
 | licence | metrics | what it means for you |
 |---|---|---|
-| **MIT** | `dnsmos`, `dnsmos_personalized`, `dnsmos_two_model`, `dnsmos_p808`, `dnsmos_p808_speechmos`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
-| **CC BY 4.0** | `audiobox_aesthetics` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
+| **MIT** | `dnsmos`, `dnsmos_personalized`, `dnsmos_p808`, `dnsmos_p808_speechmos`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
+| **CC BY 4.0** | `audiobox_aesthetics`, `dnsmos_two_model` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
 | **CC BY-NC 4.0, NonCommercial** | `scoreq`, `scoreq_synthetic`, `scoreq_ref`, `scoreq_ref_synthetic` | **Commercial use is forbidden.** Attribution is required. Only the SCOREQ *weights* are NC. Its code is MIT. |
@@ -49,7 +71,7 @@ metric and states the terms, and selecting it is the downstream user's call.
 |---|---|---|---|---|---|---|---|
 | `dnsmos` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | [`microsoft/DNS-Challenge`](https://github.com/microsoft/DNS-Challenge) `DNSMOS/` | 16 kHz | `sig`, `bak`, `ovrl`: ITU-T P.835 speech quality, background intrusiveness and overall quality, each 1-5 |
 | `dnsmos_personalized` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | as above, with the personalized score-fitting polynomials |
-| `dnsmos_two_model` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig.onnx`, `bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, the files of DNS-Challenge commit `79c4190` | 16 kHz | `sig` from the first model, `bak` and `ovrl` from the second |
+| `dnsmos_two_model` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig.onnx`, `bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | CC-BY-4.0 | same, the files of DNS-Challenge commit `79c4190` | 16 kHz | `sig` from the first model, `bak` and `ovrl` from the second |
 | `dnsmos_p808` (and `dnsmos_p808_speechmos`) | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
 | `sigmos` | `OpenVoiceOS-Model-Exports/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
 | `utmos` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
