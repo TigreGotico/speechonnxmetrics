@@ -71,10 +71,8 @@ compare only scores of the same setting.
 
 - **To judge or compare single clips**, use `utmosv2_5fold`. If it is too slow or too large,
   use fold 0 with five repetitions.
-- **To compare the means of sets of clips**, for example two TTS systems, `utmosv2` is
-  enough. The spread of a mean over `n` clips falls with the root of `n`: for 100 clips, a
-  single-score spread of 0.2 becomes about 0.02. This holds for the spread that the crops
-  add, not for the choice of the clips.
+- **To compare the means of sets of clips**, for example two TTS systems, `utmosv2` is the
+  cheapest setting. Each clip gets its own crops.
 - The default is the default of upstream, so that a score of `utmosv2` means what a score
   of upstream's `predict` means.
 
