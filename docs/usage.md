@@ -159,6 +159,25 @@ the window, so a new preset is one call of it.
 `librosa.resample` with `res_type="fft"`. Take them when your reference implementation
 calls one of these.
 
+`soxr_hq_resample` is `librosa.resample` with its current default, `res_type="soxr_hq"`.
+Take it when your reference implementation calls `librosa.resample`, or `librosa.load`
+with a `sr`, on librosa 0.10 or later.
+
+soxr is not a dependency: the preset makes the filters of soxr from a formula, and
+`test/test_soxr_resample.py` holds its output to soxr's. The largest difference of one
+sample, full scale 1.0, is below 1e-5 from 8, 11.025, 22.05, 24, 32, 44.1 and 48 kHz to 16
+kHz, and from 8, 11.025, 16, 24, 44.1 and 48 kHz to 22.05 kHz.
+
+For other rate pairs, measure the difference before you rely on the preset. soxr uses other
+filter stages for an input rate of four times the output rate or more, or between 1.5 and 2
+times. On noise at full scale the largest difference is:
+
+| Rates | Largest difference of one sample |
+| :--- | :--- |
+| 32 kHz to 22.05 kHz | 4.5e-4 |
+| 96 kHz to 16 kHz, and 48 kHz to 8 kHz | 1.7e-3 |
+| 44.1 kHz to 24 kHz | 5.1e-3, at the two ends of the clip |
+
 ## Model cache and offline use
 
 The import opens no network connection. A no-reference metric downloads nothing when you make
