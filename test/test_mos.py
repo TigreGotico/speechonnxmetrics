@@ -80,6 +80,8 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
         (UTMOS, {}),
         (UTMOST, {}),
         (NISQA, {}),
+        (NISQA, {"version": "mos_only"}),
+        (NISQA, {"version": "tts"}),
     ],
 )
 def test_mos_model_entry_is_pinned_to_a_commit_sha(metric_cls, kwargs):

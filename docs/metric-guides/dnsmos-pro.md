@@ -58,9 +58,21 @@ paper = DNSMOSPro(version="bvcc", crop_10s=True)
 The native rate is 16 kHz mono. At 16 kHz the scores agree with the code of the authors.
 
 For another rate, their data code resamples with `librosa` and `soxr_hq`. This package has
-no `soxr`. It uses `kaiser_best_resample`, which of its resamplers comes closest.
+no `soxr`. It uses `kaiser_best_022_resample`, the resampler of `resampy` 0.2.2, which of its five
+resamplers comes closest.
 
-RATE_TABLE
+The table gives the largest difference from the score with `soxr_hq`. It is from two clips of
+2 s, with and without added noise, and the three models.
+
+| clip rate | largest difference of `mos`, clean | with noise | largest difference of `var` |
+|---|---|---|---|
+| 8 kHz | 0.04 | 0.10 | 0.031 |
+| 22.05 kHz | 0.15 | 0.10 | 0.033 |
+| 24 kHz | 0.17 | 0.11 | 0.029 |
+| 48 kHz | 0.13 | 0.09 | 0.035 |
+
+The model is sensitive to the resampling filter near 8 kHz. To compare with published
+figures, give it 16 kHz audio that `soxr_hq` made.
 
 ## When to use it
 

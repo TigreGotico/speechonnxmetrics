@@ -11,7 +11,8 @@ names it. Run from the repository root::
 
 ``dnsmos_pro_rates.npz`` holds clips at other rates than 16 kHz, with and without noise. The
 JSON holds the score of each with ``librosa.resample`` (``soxr_hq``), and the largest
-difference that each resampler preset of the package makes against it.
+difference that each resampler preset of the package makes against it, in score and in
+samples.
 """
 from __future__ import annotations
 
@@ -34,7 +35,8 @@ RATES = [8000, 22050, 24000, 48000]
 RATE_SOURCES = ["demo/source.wav", "demo/chatterbox__aria.wav"]
 PRESETS = ["kaiser_resample", "hann_resample", "kaiser_best_resample", "kaiser_best_022_resample", "fft_resample"]
 VERSIONS = {"nisqa": "NISQA", "bvcc": "BVCC", "vcc2018": "VCC2018"}
-#: each clip is (file, samples): the file repeated or cut to that length, ``None`` for the whole file
+#: each clip is (file, samples): the file from its second second on, repeated or cut to that
+#: length, or ``None`` for the whole file
 CLIPS = [
     ("demo/source.wav", None),
     ("demo/reference_aria.wav", None),
@@ -76,7 +78,7 @@ def main() -> None:
         speech, native = librosa.load(AUDIO / source, sr=None)
         for rate in RATES:
             x = speech if rate == native else librosa.resample(speech, orig_sr=native, target_sr=rate)
-            x = x[: 4 * rate]
+            x = x[: 2 * rate]
             for label, clip in (("clean", x), ("noise", x + 0.01 * rng.standard_normal(x.size))):
                 key = f"{Path(source).stem}|{label}|{rate}"
                 rate_clips[key] = (np.clip(clip, -1, 1) * 32767).round().astype(np.int16)
@@ -94,7 +96,18 @@ def main() -> None:
         "scores": {},
         "rate_scores": {},
         "preset_max_difference": {},
+        # the largest difference of one sample from soxr_hq, full scale 1.0
+        "preset_max_sample_difference": {},
     }
+    for key, clip in rate_clips.items():
+        _, label, rate = key.split("|")
+        x = clip.astype(np.float32) / 32768.0
+        want = librosa.resample(x, orig_sr=int(rate), target_sr=SR, res_type="soxr_hq")
+        for preset in PRESETS:
+            got = getattr(resample, preset)(x, int(rate), SR)
+            assert got.size == want.size, (preset, key, got.size, want.size)
+            worst = out["preset_max_sample_difference"].setdefault(preset, {})
+            worst[f"{label}|{rate}"] = max(worst.get(f"{label}|{rate}", 0.0), float(np.max(np.abs(got - want))))
     for version, folder in VERSIONS.items():
         model = torch.jit.load(str(upstream / "runs" / folder / "model_best.pt"), map_location="cpu")
         assert not model.training, "the publisher's example does not call eval()"
@@ -102,7 +115,7 @@ def main() -> None:
         for name, samples in CLIPS:
             x, _ = librosa.load(AUDIO / name, sr=SR)
             if samples:
-                x = np.resize(x, samples)
+                x = np.resize(x[SR:], samples)
             whole.append(score(model, x))
             cropped.append(score(model, crop(x)))
         out["scores"][version] = {"whole": whole, "crop_10s": cropped}
@@ -120,6 +133,8 @@ def main() -> None:
     (FIXTURES / "dnsmos_pro_fixture.json").write_text(json.dumps(out, indent=1) + "\n")
     for preset, rows in out["preset_max_difference"].items():
         print(preset, {k: [round(v, 4) for v in pair] for k, pair in rows.items()})
+    for preset, rows in out["preset_max_sample_difference"].items():
+        print("samples", preset, {k: round(v, 5) for k, v in rows.items()})
 
 
 if __name__ == "__main__":

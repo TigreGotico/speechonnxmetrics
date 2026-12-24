@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from speechonnxmetrics._dsp.resample import kaiser_best_resample
+from speechonnxmetrics._dsp.resample import kaiser_best_022_resample
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
@@ -65,7 +65,8 @@ class DNSMOSPro(OnnxMetric):
             license="MIT",
             license_url=LICENSE_URL,
             sample_rate=SR,
-            resampler=kaiser_best_resample,
+            # the preset closest to the publisher's soxr_hq in the fixture's measurement
+            resampler=kaiser_best_022_resample,
             description=f"DNSMOS Pro, trained on {version.upper()}",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

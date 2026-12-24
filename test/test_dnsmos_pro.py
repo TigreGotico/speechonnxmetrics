@@ -44,7 +44,7 @@ def test_the_front_end_is_the_publisher_stft() -> None:
 @pytest.mark.parametrize("samples", [320, 8000, 480000])
 def test_crop_10s_gives_the_model_10_seconds(samples) -> None:
     metric = _stubbed(crop_10s=True)
-    metric(np.resize(_speech(), samples), SR)
+    metric(np.resize(_speech()[SR:], samples), SR)
     assert metric._session.spec.shape == (1, 1, 1001, 161)
 
 
@@ -79,14 +79,14 @@ def test_parity_with_the_publisher(version, crop_10s) -> None:
         for clip, (mos, var) in zip(REFERENCE["clips"], want):
             x = load_audio(FIXTURES / "audio" / clip["file"], sample_rate=None)[0]
             if clip["samples"]:
-                x = np.resize(x, clip["samples"])
+                x = np.resize(x[SR:], clip["samples"])
             assert metric(x, SR) == pytest.approx({"mos": mos, "var": var}, abs=1e-4), clip
 
 
 @pytest.mark.models
 @pytest.mark.parametrize("version", VERSIONS)
 def test_other_rates_stay_within_the_measured_difference(version) -> None:
-    gaps = REFERENCE["preset_max_difference"]["kaiser_best_resample"]
+    gaps = REFERENCE["preset_max_difference"]["kaiser_best_022_resample"]
     clips = np.load(FIXTURES / "dnsmos_pro_rates.npz")
     with DNSMOSPro(version=version) as metric:
         for key, (mos, var) in REFERENCE["rate_scores"][version].items():

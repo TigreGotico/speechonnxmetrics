@@ -42,6 +42,8 @@ def test_list_metrics_filters_by_requires_download():
         "dnsmos", "dnsmos_p808", "sigmos",
         "dnsmos_pro", "dnsmos_pro_nisqa", "dnsmos_pro_bvcc", "dnsmos_pro_vcc2018", "utmos", "utmost", "nisqa",
         "plcmos", "audiobox_aesthetics",
+        "nisqa_dim", "nisqa_mos_only", "nisqa_tts",
+        "plcmos_v0", "plcmos_v1", "plcmos_v1_intrusive", "plcmos_v2_val", "plcmos_v2",
         "scoreq", "scoreq_synthetic", "scoreq_ref", "scoreq_ref_synthetic",
     }
 
@@ -130,6 +132,12 @@ _NO_MODEL = [
     "stoi", "estoi", "si_sdr", "sdr", "snr", "mcd", "log_f0_rmse", "vuv_error", "lsd", "msd", "mel_l1",
     "wer", "cer", "mer", "wil", "wip",
 ]
+
+
+for _name in ("nisqa_dim", "nisqa_mos_only", "nisqa_tts"):
+    _MODEL_LICENSES[_name] = _MODEL_LICENSES["nisqa"]
+for _name in ("plcmos_v0", "plcmos_v1", "plcmos_v1_intrusive", "plcmos_v2_val", "plcmos_v2"):
+    _MODEL_LICENSES[_name] = _MODEL_LICENSES["plcmos"]
 
 
 def test_each_metric_states_the_licence_of_its_model():
