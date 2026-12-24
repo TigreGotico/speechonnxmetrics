@@ -172,3 +172,24 @@ def fft_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
     if shorter % 2 == 0 and num != n:
         out[shorter // 2] *= 2.0 if num < n else 0.5
     return (np.fft.irfft(out, num) * (num / n)).astype(np.float32)
+
+
+def oct_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
+    """``pystoi.utils.resample_oct``, the resampler of Octave: ``scipy.signal.resample_poly``
+    with a Kaiser-windowed sinc for 60 dB of rejection."""
+    if orig_sr == new_sr or x.size == 0:
+        return x.astype(np.float32, copy=False)
+    g = math.gcd(int(orig_sr), int(new_sr))
+    orig, new = int(orig_sr) // g, int(new_sr) // g
+
+    cutoff = 1.0 / (2 * max(orig, new))
+    half = int(np.ceil((60.0 - 8.0) / (28.714 * cutoff / 10)))
+    taps = 2 * new * cutoff * np.sinc(2 * cutoff * np.arange(-half, half + 1))
+    taps *= np.kaiser(2 * half + 1, 0.1102 * (60.0 - 8.7))
+    taps *= new / taps.sum()
+
+    width = half // new + 1
+    offsets = np.arange(-width, width + orig)
+    index = half + np.arange(new)[:, None] * orig - offsets[None, :] * new
+    kernel = np.where((index >= 0) & (index <= 2 * half), taps[np.clip(index, 0, 2 * half)], 0.0)
+    return _polyphase(x, kernel, width, orig, new)

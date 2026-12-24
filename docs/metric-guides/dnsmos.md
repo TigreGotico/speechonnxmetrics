@@ -29,14 +29,17 @@ scores of the ITU-T P.835 protocol.
 Each score is 1 to 5, and higher is better. `dnsmos` returns a dict that the result
 flattens to `dnsmos.sig`, `dnsmos.bak` and `dnsmos.ovrl`. `dnsmos_p808` returns a float.
 The native rate is 16 kHz. On long audio, DNSMOS averages windows of 9.01 s at a hop of
-1 s.
+1 s. By default, it does not score seconds 15 to 24 of a long clip, because the script of
+Microsoft loses these windows. `all_windows=True` scores them:
+[Long clips](../metrics.md#long-clips).
 
 The network gives scores on an uncalibrated scale. A polynomial for each dimension maps
 them to MOS, and this package applies it. Without that step the numbers look correct
 but are wrong.
 
 The package computes what `dnsmos_local.py` of the DNS Challenge computes with `librosa`
-0.8.1 and `resampy` 0.4.3. An older release of this package gives other values: `dnsmos_p808`
+0.8.1 and `resampy` 0.4.3. An older release of this package gives other values. On clips that
+lose no window, `dnsmos_p808`
 differs by up to 0.068 MOS on 16 kHz clips and 0.19 at other rates, and `dnsmos` by up to
 0.10 at other rates than 16 kHz. The `speechmos` package with a current `librosa`, and the
 script with `resampy` 0.2.2, differ too. For the values of `resampy` 0.2.2, pass
