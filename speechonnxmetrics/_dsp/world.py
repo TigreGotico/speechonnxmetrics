@@ -97,6 +97,8 @@ def _band_candidates(
 def _select(current: float, past: float, candidates: np.ndarray, allowed: float) -> float:
     """dio.cpp SelectBestF0."""
     reference = (current * 3.0 - past) / 2.0
+    if reference == 0:
+        return 0.0
     best = candidates[np.argmin(np.abs(reference - candidates))]
     return 0.0 if abs(1.0 - best / reference) > allowed else best
 
