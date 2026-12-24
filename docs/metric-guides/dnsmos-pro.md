@@ -55,24 +55,29 @@ paper = DNSMOSPro(version="bvcc", crop_10s=True)
 
 ## Other sample rates
 
-The native rate is 16 kHz mono. At 16 kHz the scores agree with the code of the authors.
-
-For another rate, their data code resamples with `librosa` and `soxr_hq`. This package has
-no `soxr`. It uses `kaiser_best_022_resample`, the resampler of `resampy` 0.2.2, which of its five
-resamplers comes closest.
+The native rate is 16 kHz mono. At 16 kHz the scores agree with the code of the authors. For
+other rates they differ from it by up to 0.16 MOS, because the resampler is not the same.
+Their data code resamples with `librosa` and `soxr_hq`. This package has no `soxr`. It uses
+`kaiser_best_022_resample`, the resampler of `resampy` 0.2.2, which of its five resamplers
+comes closest.
 
 The table gives the largest difference from the score with `soxr_hq`. It is from two clips of
 2 s, with and without added noise, and the three models.
 
 | clip rate | largest difference of `mos`, clean | with noise | largest difference of `var` |
 |---|---|---|---|
-| 8 kHz | 0.04 | 0.10 | 0.031 |
-| 22.05 kHz | 0.15 | 0.10 | 0.033 |
-| 24 kHz | 0.17 | 0.11 | 0.029 |
-| 48 kHz | 0.13 | 0.09 | 0.035 |
+| 8 kHz | 0.04 | 0.09 | 0.031 |
+| 22.05 kHz | 0.15 | 0.09 | 0.032 |
+| 24 kHz | 0.16 | 0.10 | 0.029 |
+| 48 kHz | 0.12 | 0.08 | 0.034 |
 
 The model is sensitive to the resampling filter near 8 kHz. To compare with published
 figures, give it 16 kHz audio that `soxr_hq` made.
+
+Scores of 8 kHz material depend on differences that you cannot hear. The likely cause is the
+front end: it takes the logarithm of each spectral magnitude, and the band above 4 kHz of such
+material is almost empty. Do not compare these scores with scores from other tools. Compare
+only clips that have one source rate.
 
 ## When to use it
 

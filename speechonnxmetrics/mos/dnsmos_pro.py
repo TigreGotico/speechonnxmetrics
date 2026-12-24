@@ -19,7 +19,7 @@ from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 SR = 16000
 HF_REPO = "OpenVoiceOS-Model-Exports/dnsmos-pro-onnx"
 #: pinned immutable commit SHA
-HF_REVISION = "REVISION-PENDING"
+HF_REVISION = "8b70fb97355acb4dc1f08e6b4a6cc7fd62eaf10f"
 LICENSE_URL = "https://github.com/fcumlin/DNSMOSPro/blob/72f0fa4f71a41e70f12718be214665b1bf4fcbec/LICENSE"
 VERSIONS = ("nisqa", "bvcc", "vcc2018")
 

@@ -5,20 +5,30 @@ The publisher releases each model as TorchScript in ``runs/<set>/model_best.pt``
 https://github.com/fcumlin/DNSMOSPro. The graph takes the log10 STFT magnitude
 ``[batch, 1, frames, 161]`` and returns ``[batch, 2]``: the mean and the variance of the MOS.
 
-Usage, in an environment with torch 2.1.0, gin-config 0.5.0 and onnx::
+The script then scores each clip, whole and cut to 10 s, with the publisher's ``utils.stft``
+and TorchScript file and with the front end of this package and the graph. It stops when a
+mean or a variance differs by ``TOLERANCE`` or more, or is NaN.
 
-    python export_dnsmos_pro.py --upstream DIR --out OUT
+Usage, from the repository root, in an environment with the versions of the publisher's
+``requirements.txt``, torch 2.1.0, gin-config 0.5.0, onnx and onnxruntime::
 
-``DIR`` is a clone of the publisher's repository at ``COMMIT``.
+    PYTHONPATH=. python conversion/export_dnsmos_pro.py --upstream DIR --out OUT --clips CLIP ...
+
+``DIR`` is a clone of the publisher's repository at ``COMMIT``. A ``CLIP`` is a WAV file, or
+``FILE:SAMPLES``: the file from its second second on, repeated or cut to that many samples
+at 16 kHz.
 """
 import argparse
 import hashlib
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 
 COMMIT = "72f0fa4f71a41e70f12718be214665b1bf4fcbec"
+SR = 16000
+TOLERANCE = 1e-4
 CHECKPOINTS = {
     "nisqa": ("NISQA", "04b280a24ad9f0d3c2507140b69b1ae6ccbdba8cfc2ed6f2bec9c821e4794959"),
     "bvcc": ("BVCC", "dfadd819314a64cbf1e753f7a58b71d67739445fa48623013a5d8e452a4c7194"),
@@ -52,10 +62,43 @@ class Graph(torch.nn.Module):
         return torch.cat((mean, variance), dim=1)
 
 
+def read_clip(clip: str) -> np.ndarray:
+    import librosa
+
+    path, _, samples = clip.partition(":")
+    x = librosa.load(path, sr=SR)[0]
+    return np.resize(x[SR:], int(samples)) if samples else x
+
+
+def check_parity(scripted: torch.jit.ScriptModule, graph: Path, clips: list[str], version: str) -> None:
+    import audio
+    import onnxruntime
+    import utils
+
+    from speechonnxmetrics.mos.dnsmos_pro import log_spectrogram
+
+    session = onnxruntime.InferenceSession(str(graph), providers=["CPUExecutionProvider"])
+    differences = []
+    for clip in clips:
+        whole = read_clip(clip)
+        cropped = np.squeeze(audio.Audio(whole, SR).repetitive_crop(10 * SR).samples)
+        for x in (whole, cropped):
+            with torch.no_grad():
+                want = scripted(torch.FloatTensor(utils.stft(x))[None, None]).numpy()
+            got = session.run(None, {"spec": log_spectrogram(x)[None, None].astype(np.float32)})[0]
+            differences.append(np.abs(got - want)[0])
+    # np.max gives NaN for a NaN anywhere, and NaN fails the comparison
+    mean, variance = np.max(np.array(differences), axis=0)
+    print(f"{version}: {len(clips)} clips, largest difference of mean {mean:.1e}, of variance {variance:.1e}")
+    if not np.max(differences) < TOLERANCE:
+        raise SystemExit(f"{graph.name} differs from the publisher by {np.max(differences)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--upstream", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--clips", nargs="+", required=True)
     args = parser.parse_args()
     sys.path.insert(0, str(args.upstream))
     args.out.mkdir(parents=True, exist_ok=True)
@@ -78,6 +121,7 @@ def main() -> None:
             opset_version=17,
         )
         print(f"{out.name}: {out.stat().st_size} bytes, sha256 {hashlib.sha256(out.read_bytes()).hexdigest()}")
+        check_parity(model, out, args.clips, version)
 
 
 if __name__ == "__main__":
