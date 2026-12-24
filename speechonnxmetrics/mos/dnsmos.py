@@ -55,24 +55,30 @@ POLYFIT_PERSONALIZED = {
 }
 
 
-def segment(audio: np.ndarray) -> np.ndarray:
+def segment(audio: np.ndarray, all_windows: bool = False) -> np.ndarray:
     """Split ``audio`` into the ``[N, 144160]`` stack of 9.01 s windows DNSMOS scores.
 
     Audio shorter than one window is repeatedly concatenated with itself until it
-    covers a window; longer audio is cut into 9.01 s windows at a 1 s hop, and a
-    trailing partial window is dropped. This is the reference segmentation — the
-    per-window scores are averaged afterwards.
+    covers a window; longer audio is cut at a 1 s hop, and a trailing partial window
+    is dropped. The per-window scores are averaged afterwards.
+
+    By default the windows are the ones of ``dnsmos_local.py``. Its float expressions make
+    the windows that start at 7 s to 23 s (and at 119 s to 122 s) one sample short, and it
+    skips them: seconds 15 to 24 of a long clip are not scored. ``all_windows=True`` takes
+    each full window.
     """
     x = np.asarray(audio, dtype=np.float32).reshape(-1)
     if x.size == 0:
         raise ValueError("cannot score empty audio")
     while x.size < WINDOW_SAMPLES:
         x = np.concatenate([x, x])
-    n_hops = int(np.floor(x.size / SR) - INPUT_LENGTH) + 1
-    windows = [
-        x[i * SR: i * SR + WINDOW_SAMPLES] for i in range(n_hops)
-        if x.size - i * SR >= WINDOW_SAMPLES
-    ]
+    if all_windows:
+        windows = [x[s : s + WINDOW_SAMPLES] for s in range(0, x.size - WINDOW_SAMPLES + 1, SR)]
+    else:
+        n_hops = int(np.floor(x.size / SR) - INPUT_LENGTH) + 1
+        # the float expressions of the script, whose rounding drops windows
+        cut = (x[int(i * SR) : int((i + INPUT_LENGTH) * SR)] for i in range(n_hops))
+        windows = [w for w in cut if w.size >= WINDOW_SAMPLES]
     return np.stack(windows).astype(np.float32)
 
 
@@ -92,6 +98,9 @@ class DNSMOS(OnnxMetric):
     """P.835 DNSMOS: speech quality (``sig``), background intrusiveness (``bak``) and
     overall quality (``ovrl``), each on the 1-5 MOS scale.
 
+    ``all_windows=True`` scores each full window, not only the ones of the upstream script
+    (see :func:`segment`).
+
     ``personalized=True`` selects the personalized-noise-suppression variant, which
     has its own weights and its own score-fitting polynomials.
     """
@@ -101,7 +110,8 @@ class DNSMOS(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, personalized: bool = False, *, resampy: str = "0.4.3", **kwargs: object) -> None:
+    def __init__(self, personalized: bool = False, *, resampy: str = "0.4.3", all_windows: bool = False,
+        **kwargs: object) -> None:
         entry = ModelEntry(
             alias="dnsmos_personalized" if personalized else "dnsmos",
             hf_repo=HF_REPO,
@@ -118,10 +128,11 @@ class DNSMOS(OnnxMetric):
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
         self.personalized = personalized
+        self.all_windows = all_windows
         self.name = "dnsmos_personalized" if personalized else "dnsmos"
 
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
-        return {"input_1": segment(audio)}
+        return {"input_1": segment(audio, self.all_windows)}
 
     def _postprocess(self, outputs: list[np.ndarray]) -> Score:
         raw = np.asarray(outputs[0], dtype=np.float64)  # [N, 3] = sig, bak, ovrl
@@ -142,6 +153,9 @@ class DNSMOSP808(OnnxMetric):
     window (the reference drops the trailing 160 samples so the model sees exactly
     900 frames), power-to-dB referenced to the window maximum and clamped 80 dB
     below it, then affinely mapped to roughly ``[-1, 0]``.
+
+    ``all_windows=True`` scores each full window, not only the ones of the upstream script
+    (see :func:`segment`).
     """
 
     name = "dnsmos_p808"
@@ -149,7 +163,7 @@ class DNSMOSP808(OnnxMetric):
     range = (1.0, 5.0)
     higher_is_better = True
 
-    def __init__(self, *, resampy: str = "0.4.3", **kwargs: object) -> None:
+    def __init__(self, *, resampy: str = "0.4.3", all_windows: bool = False, **kwargs: object) -> None:
         entry = ModelEntry(
             alias="dnsmos_p808",
             hf_repo=HF_REPO,
@@ -162,9 +176,10 @@ class DNSMOSP808(OnnxMetric):
             description="DNSMOS P.808 MOS predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]
+        self.all_windows = all_windows
 
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
-        windows = segment(audio)
+        windows = segment(audio, self.all_windows)
         feats = np.stack([_p808_melspec(w[:-160]) for w in windows])
         return {"input_1": feats.astype(np.float32)}
 

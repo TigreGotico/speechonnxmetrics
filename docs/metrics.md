@@ -39,26 +39,65 @@ base class.
 | `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
 | `audiobox_aesthetics` | 16 kHz mono | dict `ce`, `cu`, `pc`, `pq` | enjoyment, usefulness, complexity and production quality, nominally 1-10. Not a MOS. A higher `pc` is more complex, not better |
 
-Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop.
-SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass. NISQA pools 15-frame mel
+### Model versions
+
+NISQA and PLCMOS publish more than one model. Each model has the name `<metric>_<version>`, and
+`NISQA(version=...)` and `PLCMOS(version=...)` select the same models. The name without a suffix
+is the default: `nisqa` is `nisqa_dim`, and `plcmos` is `plcmos_v2`. **The numbers of two
+versions are not comparable.** Report the name with each score, and compare systems with one name.
+
+| name | reference | output | what it is for |
+|---|---|---|---|
+| `nisqa_dim` | no | dict `mos`, `noi`, `dis`, `col`, `loud` | quality of transmitted speech, with the cause of a low score |
+| `nisqa_mos_only` | no | float | quality of transmitted speech as one number. Upstream gives it for transfer learning |
+| `nisqa_tts` | no | float | naturalness of synthetic speech, from a voice conversion or text-to-speech system |
+| `plcmos_v0` | yes | float | first, alpha PLCMOS model, to repeat results that used it |
+| `plcmos_v1` | no | float | v1 model, to repeat results that used it |
+| `plcmos_v1_intrusive` | yes | float | v1 model that also reads the clean signal |
+| `plcmos_v2_val` | no | float | v2 model trained with the v2 test set held out, the one to evaluate on that set |
+| `plcmos_v2` | no | float | final v2 model, trained on all the data |
+
+By default, `plc_mos.py` adds the v1 score without a reference to the v1 score with one and
+halves the sum, and it halves the v0 score. `plcmos_v1_intrusive` and `plcmos_v0` give the
+score of the model alone, as `run(..., combined=False)` does. The versions with a reference
+score digital silence, and the others refuse it.
+
+Upstream's default setting, `ms_max_segments`, refuses a clip above about 52 s for `nisqa_dim`
+and `nisqa_mos_only` and above 60 s for `nisqa_tts`. This package scores such a clip, and the
+score equals that of upstream with the setting raised. The clips of the
+[NISQA Corpus](https://github.com/gabrielmittag/NISQA/wiki/NISQA-Corpus), part of the training
+data of NISQA v2, are 6 to 12 s long. A score of a long clip is outside what the model saw.
+
+`plcmos_v1_intrusive` reads at most 768 frames. It raises `ValueError` for a clip or a reference
+above 196352 samples at 16 kHz (12.272 s).
+
+Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop, and
+loses some of them as its script does: see [Long clips](#long-clips).
+SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass, and `plcmos_v1_intrusive` refuses
+more than 12.272 s. NISQA pools 15-frame mel
 patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
-it. PLCMOS rejects audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
+it. The v2 PLCMOS models reject audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
 windows without overlap, pads the last one behind a mask, and weights each window by its
 real samples.
 
-**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos`, `plcmos` are MIT. `audiobox_aesthetics` is
-CC BY 4.0, with attribution to Meta. **`nisqa` weights are
+**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos` and each `plcmos` version are MIT. `audiobox_aesthetics` is
+CC BY 4.0, with attribution to Meta. **The weights of each `nisqa` version are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
 
 **Parity:** `test/test_mos.py` compares each predictor with its reference
 implementation. The tolerances are 1e-5 for `dnsmos` and `dnsmos_p808`, 1e-4 for
-`utmos` and `nisqa`, and 5e-4 for `sigmos`. `test/test_plcmos.py` compares `plcmos`
-with Microsoft's `plc_mos.py` to 1e-6. `test/test_utmos_resample.py` compares `utmos` and
-`utmost` with their torch models on clips at 8, 22.05 and 48 kHz to 1e-4.
-`test/test_audiobox_aesthetics.py` compares `audiobox_aesthetics` with Meta's package to
-5e-5, at rates from 8 to 48 kHz. These tests download the models and carry the `models`
-mark.
+`utmos` and `nisqa`, and 5e-4 for `sigmos`. `test/test_nisqa_versions.py` compares each NISQA
+version with upstream NISQA to 1e-4. `test/test_plcmos.py` compares each PLCMOS version with
+Microsoft's `plc_mos.py` to 1e-4. `test/test_utmos_resample.py` compares `utmos` and `utmost`
+with their torch models on clips at 8, 22.05 and 48 kHz to 1e-4.
+`test/test_audiobox_aesthetics.py` compares `audiobox_aesthetics` with Meta's package to 5e-5,
+at rates from 8 to 48 kHz. These tests download the models and carry the `models` mark.
+
+`plcmos` and the `wav2vec2_espeak` recogniser have a reference that takes one rate only. This
+package resamples a clip at another rate, so no reference value exists for it. For
+`visqol_speech` and `visqol_audio`, upstream recommends one rate for each mode and does not
+resample. This package resamples a clip at another rate.
 
 ### DNSMOS and SIGMOS: the reference and older values
 
@@ -72,12 +111,32 @@ microsoft/SIG-Challenge. The package computes what these scripts compute:
 - The P.808 features are those of `librosa` 0.8.1: reflect padding, and FFT bins on an even
   grid up to 8 kHz. These are most likely the features of the model training.
 
-A score from an older release, which resamples with `kaiser_resample` and makes other P.808
-features, can differ. So can a score from the `speechmos` package with a current `librosa`,
-which resamples with `soxr_hq` and makes other P.808 features, and a score from the script
-with `resampy` 0.2.2, which has another filter. `DNSMOS(resampy="0.2.2")` and
-`DNSMOSP808(resampy="0.2.2")` compute that last one. The table gives the largest difference that
-we measured on 6 clips, converted to each rate.
+#### Long clips
+
+By default, DNSMOS does not score seconds 15 to 24 of a long clip, because the script of
+Microsoft loses these windows. Its float expressions make the windows that start at 7 s to
+23 s one sample short, and it skips them. It does the same at 119 s to 122 s. A clip of less
+than 34 s has no later window, so nothing after second 15 counts.
+
+The script repeats a clip that is shorter than a window until it covers one. So a clip of 8.5
+to 9 s, 4.25 to 4.504 s, 2.125 to 2.252 s or 1.063 to 1.126 s loses windows too, and so on for
+each half. Such lengths are common in TTS evaluation. The `speechmos` package does the same.
+
+To score each full window, pass `all_windows=True` to `DNSMOS` or `DNSMOSP808`. These
+values are not the values of the script.
+
+#### Older releases and other implementations
+
+A score from an older release can differ for three causes. It resamples with
+`kaiser_resample`, it makes other P.808 features, and it scores the windows that the script
+loses. The third cause applies to clips of 17 s or more, and to the short clips that repeat to
+that length: see [Long clips](#long-clips). A score from the `speechmos` package with a current
+`librosa` can differ, because it resamples with `soxr_hq` and makes other P.808 features. So
+can a score from the script with `resampy` 0.2.2, which has another filter.
+`DNSMOS(resampy="0.2.2")` and `DNSMOSP808(resampy="0.2.2")` compute that last one.
+
+The table gives the largest difference that we measured on 6 clips that lose no window,
+converted to each rate.
 
 | metric | clip rate | from an older release | from `speechmos` | from `resampy` 0.2.2 |
 | :--- | :--- | ---: | ---: | ---: |
@@ -89,6 +148,10 @@ we measured on 6 clips, converted to each rate.
 | `sigmos` | 16 kHz | 1.26 | not in `speechmos` | not used |
 | `sigmos` | 8, 10, 22.05 kHz | 0.95 | not in `speechmos` | not used |
 | `sigmos` | 48 kHz | 0 | not in `speechmos` | not used |
+
+Lost windows change more than the table shows. On a synthetic clip of 25.5 s at 16 kHz, the
+difference from an older release is 0.36 for `dnsmos`, 0.15 for the personalized model and
+0.10 for `dnsmos_p808`. At 48 kHz it is 0.55 for `dnsmos`.
 
 Do not compare a DNSMOS or SIGMOS value with a value from an older release without a new run.
 
@@ -121,6 +184,8 @@ Papers:
   Speech, Music, and Sound*, arXiv:2502.05139.
 - NISQA: Mittag, Naderi, Chehadi, Möller, *NISQA: A Deep CNN-Self-Attention Model for
   Multidimensional Speech Quality Prediction with Crowdsourced Datasets*, Interspeech 2021.
+- NISQA-TTS: Mittag, Möller, *Deep Learning Based Assessment of Synthetic Speech
+  Naturalness*, Interspeech 2020.
 
 ## SCOREQ
 
@@ -170,7 +235,8 @@ policy is shared in `speechonnxmetrics.intrusive._common`. Unscorable inputs rai
 | `msd` | dB | no | mel-spectral distortion |
 | `mel_l1` | unbounded | no | L1 distance on log-mel spectrograms |
 
-**Parity:** `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
+**Parity:** `test/test_resample_upstream.py` compares `stoi` and `estoi` with `pystoi` at 8,
+16, 22.05, 44.1 and 48 kHz. `test/test_intrusive.py` compares `stoi` and `estoi` with a committed
 fixture of `pystoi` outputs, to 1e-4 and 3e-4. `test/test_visqol.py` compares the ViSQOL
 metrics with a committed fixture of `google/visqol` outputs, to 1e-8, and to 1e-4 for the
 lattice mapping of `visqol_speech`.
