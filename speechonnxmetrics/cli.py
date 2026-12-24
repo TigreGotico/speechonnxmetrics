@@ -25,8 +25,8 @@ def _build_parser() -> argparse.ArgumentParser:
     score_p.add_argument("--ref", help="reference audio file (required for intrusive metrics)")
     score_p.add_argument(
         "--metrics", required=True,
-        help="comma-separated metric names. utmosv2 downloads 0.8 GB and takes about 6 s for a clip "
-             "on one thread; utmosv2_5fold downloads 4 GB and takes about 140 s",
+        help="comma-separated metric names. utmosv2 downloads 0.8 GB and takes about 5 s for a clip "
+             "on one thread; utmosv2_5fold downloads 4 GB and takes about 3 minutes",
     )
     score_p.add_argument("--sr", type=int, default=None, help="sample rate hint for raw input")
     score_p.add_argument("--json", action="store_true", help="emit JSON instead of a table")

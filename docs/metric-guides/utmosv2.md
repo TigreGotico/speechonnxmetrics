@@ -30,9 +30,9 @@ the mean over the folds and the repetitions.
 
 | setting | call | downloads | time for a clip, one thread |
 |---|---|---|---|
-| fold 0, once (the default of upstream) | `utmosv2` | 0.8 GB | about 6 s |
-| fold 0, five times | `UTMOSv2(num_repetitions=5)` | 0.8 GB | about 30 s |
-| five folds, five times (the paper) | `utmosv2_5fold` | 4 GB | about 140 s |
+| fold 0, once (the default of upstream) | `utmosv2` | 0.8 GB | about 5 s |
+| fold 0, five times | `UTMOSv2(num_repetitions=5)` | 0.8 GB | about 20 s |
+| five folds, five times (the paper) | `utmosv2_5fold` | 4 GB | about 3 min |
 
 With more than one fold, one graph is in memory at a time. One graph needs about 1.8 GB of
 memory.
@@ -52,11 +52,31 @@ The crops are random. Each call starts from `crop_seed`, so one clip gets the sa
 each run. A fixed seed repeats a score, but it does not make the score more exact: another
 seed gives another score.
 
-SPREAD
+The table gives the standard deviation of the score over seeds, for two clips: a 2 s clip
+and a 10 s clip. The first row has 20 seeds, and each other row has 10.
+
+| setting | 2 s clip | 10 s clip | smallest difference that means something, for one clip |
+|---|---|---|---|
+| fold 0, once | 0.114 | 0.229 | about 0.3 to 0.65 |
+| fold 0, five times | 0.043 | 0.072 | about 0.12 to 0.2 |
+| five folds, five times | 0.015 | 0.057 | about 0.04 to 0.16 |
+
+The last column is 2.8 times the standard deviation (two scores, 95 %, for a normal scatter).
+On three other clips, fold 0 once had 0.11, 0.16 and 0.27.
+
+The settings do not give the same mean. On these clips the folds differ by up to 0.36, so
+compare only scores of the same setting.
 
 ## Which setting to use
 
-ADVICE
+- **To judge or compare single clips**, use `utmosv2_5fold`. If it is too slow or too large,
+  use fold 0 with five repetitions.
+- **To compare the means of sets of clips**, for example two TTS systems, `utmosv2` is
+  enough. The spread of a mean over `n` clips falls with the root of `n`: for 100 clips, a
+  single-score spread of 0.2 becomes about 0.02. This holds for the spread that the crops
+  add, not for the choice of the clips.
+- The default is the default of upstream, so that a score of `utmosv2` means what a score
+  of upstream's `predict` means.
 
 ## Differences from upstream
 
