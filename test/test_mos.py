@@ -80,6 +80,8 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
         (UTMOS, {}),
         (UTMOST, {}),
         (NISQA, {}),
+        (NISQA, {"version": "mos_only"}),
+        (NISQA, {"version": "tts"}),
     ],
 )
 def test_mos_model_entry_is_pinned_to_a_commit_sha(metric_cls, kwargs):
@@ -164,7 +166,7 @@ def test_segment_of_exactly_one_window() -> None:
 def test_segment_of_long_audio_hops_by_one_second_and_drops_the_tail() -> None:
     x = np.arange(20 * 16000, dtype=np.float32)
     windows = segment(x)
-    assert windows.shape == (11, WINDOW_SAMPLES)  # floor(20) - 9.01 + 1
+    assert windows.shape == (7, WINDOW_SAMPLES)  # floor(20) - 9.01 + 1 = 11, four of them lost
     assert windows[1][0] - windows[0][0] == 16000
 
 

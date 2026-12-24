@@ -143,12 +143,13 @@ def main() -> None:
             got = float(sess.run(None, {"wave": wave[None, :]})[0].reshape(-1)[0])
             row[tag] = got
             row[f"{tag}_absdiff"] = abs(got - ref)
-            worst[tag] = max(worst[tag], abs(got - ref))
+            worst[tag] = float(np.maximum(worst[tag], abs(got - ref)))
         rows.append(row)
         print(json.dumps(row))
     print(f"max abs diff fp32 {worst['fp32']:.3e}  fp16 {worst['fp16']:.3e}  ({len(rows)} clips)")
     (out / "parity.json").write_text(json.dumps({"rows": rows, "max_absdiff": worst}, indent=1))
     assert worst["fp32"] < 1e-3, "fp32 parity above 1e-3"
+    assert worst["fp16"] < 1.5e-2, "fp16 parity above 1.5e-2"
 
 
 if __name__ == "__main__":

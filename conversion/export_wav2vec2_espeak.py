@@ -74,7 +74,9 @@ def main() -> None:
     with torch.no_grad():
         want = model(probe).numpy()
     got = sess.run(None, {"input_values": probe.numpy()})[0]
-    print(f"wrote {args.out}; max |onnx - torch| = {np.abs(got - want).max():.2e}")
+    worst = np.abs(got - want).max()
+    print(f"wrote {args.out}; max |onnx - torch| = {worst:.2e}")
+    assert np.isfinite(worst), "the difference from torch is not finite"
 
     if args.clips:
         from speechonnxmetrics._dsp.audio import load_audio

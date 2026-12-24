@@ -14,7 +14,8 @@ through ``speechonnxmetrics`` with the new graph. The script fails when a score 
 more than ``TOLERANCE``.
 
 Usage, in an environment with ``audiobox_aesthetics``, ``onnx``, ``onnxruntime`` and
-``soundfile``::
+``soundfile``. Use torch 2.15.0: the graph that torch 2.9.1 writes does not load in ONNX
+Runtime::
 
     python conversion/export_audiobox_aesthetics.py --out audiobox-aesthetics.onnx \\
         test/fixtures/audio/demo/source.wav test/fixtures/audio/source.wav

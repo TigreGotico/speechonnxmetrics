@@ -19,7 +19,7 @@ from speechonnxmetrics._dsp.resample import hann_resample
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 HF_REPO = "OpenVoiceOS-Model-Exports/audiobox-aesthetics-onnx"
-HF_REVISION = "@@REVISION@@"
+HF_REVISION = "6ed11a04fcd2076a16cf41b3d3987cc616e09180"
 
 SR = 16000
 #: The reference cuts windows of 10 s with a hop of 10 s, so they do not overlap.

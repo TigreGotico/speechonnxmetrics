@@ -134,7 +134,7 @@ def test_registered_with_a_model_pinned_to_a_commit() -> None:
     assert entry.fn.model_info == {
         "repo_id": "OpenVoiceOS-Model-Exports/audiobox-aesthetics-onnx",
         "filename": "audiobox-aesthetics.onnx",
-        "revision": "@@REVISION@@",
+        "revision": "6ed11a04fcd2076a16cf41b3d3987cc616e09180",
     }
 
 

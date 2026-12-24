@@ -56,9 +56,10 @@ three windows. The model holds most of it, and the peak depends on the machine: 
 
 ## Agreement with Meta's package
 
-The scores agree with Meta's package to 2e-5 at each sample rate of the check. The check
-covers speech from 30 ms to 25 s, stereo, noise and a low level at 16 kHz, and speech and
-noise at 8, 10, 22.05, 24, 44.1 and 48 kHz. The metric resamples as Meta's package does, with
+The largest score difference from Meta's package is 4.2e-05, on 3 s of white noise at
+44.1 kHz. On each other recording of the check it is 1.1e-05 or less. The check covers speech
+from 30 ms to 25 s, stereo and a low level at 16 kHz, and speech at 8, 10, 22.05, 24, 44.1 and
+48 kHz. The metric resamples as Meta's package does, with
 the default filter of torchaudio.
 
 ## When to use it
