@@ -43,3 +43,10 @@ def test_no_voiced_frame_gives_the_upstream_floor(samples):
 
 def test_long_clip_is_cut_to_1000_frames():
     assert ttsds_f0(np.zeros(12 * 22050, dtype=np.float32)).size == 1000
+
+
+@pytest.mark.xfail(strict=True, reason="a 2-D input is not refused")
+@pytest.mark.parametrize("shape", [(2, 22050), (22050, 1)])
+def test_a_2d_input_is_refused(shape):
+    with pytest.raises(ValueError, match="mono"):
+        ttsds_f0(np.zeros(shape, dtype=np.float32))
