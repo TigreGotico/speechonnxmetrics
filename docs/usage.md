@@ -81,6 +81,7 @@ metric that gives several values adds a dotted name for each:
 | `dnsmos_personalized` | `dnsmos_personalized.sig`, `dnsmos_personalized.bak`, `dnsmos_personalized.ovrl` |
 | `dnsmos_two_model` | `dnsmos_two_model.sig`, `dnsmos_two_model.bak`, `dnsmos_two_model.ovrl` |
 | `nisqa` | `nisqa.mos`, `nisqa.noi`, `nisqa.dis`, `nisqa.col`, `nisqa.loud` |
+| `nisqa_dim` | `nisqa_dim.mos`, `nisqa_dim.noi`, `nisqa_dim.dis`, `nisqa_dim.col`, `nisqa_dim.loud` |
 | `sigmos` | `sigmos.col`, `sigmos.disc`, `sigmos.loud`, `sigmos.noise`, `sigmos.reverb`, `sigmos.sig`, `sigmos.ovrl` |
 
 ## Text metrics

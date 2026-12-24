@@ -32,6 +32,11 @@ def test_the_default_windows_are_the_ones_of_the_upstream_script() -> None:
     assert _starts(segment(x)) == [0, 1, 2, 3, 4, 5, 6, 24, 25, 26]
 
 
+def test_the_default_skips_the_windows_at_119_to_122_s() -> None:
+    x = np.arange(132 * 16000, dtype=np.float32)
+    assert _starts(segment(x)) == [*range(7), *range(24, 119)]
+
+
 @pytest.mark.parametrize("seconds, count", [(16.5, 8), (17.5, 9), (36, 27)])
 def test_all_windows_takes_each_full_window(seconds, count) -> None:
     x = np.arange(int(seconds * 16000), dtype=np.float32)

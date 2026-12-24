@@ -39,7 +39,8 @@ them to MOS, and this package applies it. Without that step the numbers look cor
 but are wrong.
 
 The package computes what `dnsmos_local.py` of the DNS Challenge computes with `librosa`
-0.8.1 and `resampy` 0.4.3. An older release of this package gives other values: `dnsmos_p808`
+0.8.1 and `resampy` 0.4.3. An older release of this package gives other values. On clips that
+lose no window, `dnsmos_p808`
 differs by up to 0.068 MOS on 16 kHz clips and 0.19 at other rates, and `dnsmos` by up to
 0.10 at other rates than 16 kHz. The `speechmos` package with `librosa` 0.9.1 or later, and the
 script with `resampy` 0.2.2, differ too. For the values of `resampy` 0.2.2, pass
