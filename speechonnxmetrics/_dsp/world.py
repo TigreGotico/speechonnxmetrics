@@ -231,16 +231,27 @@ def stonemask(x: np.ndarray, fs: int, f0: np.ndarray, times: np.ndarray) -> np.n
     return np.array([_refine(x, fs, t, f) for t, f in zip(times, f0)])
 
 
+def ttsds_contour(audio: np.ndarray) -> np.ndarray:
+    """DIO and StoneMask as ``PitchMeasure`` calls them: float32, the first 1000 frames,
+    0 Hz on unvoiced frames. ``audio`` is mono at 22,050 Hz."""
+    period = TTSDS_HOP / TTSDS_RATE * 1000
+    f0, times = dio(audio, TTSDS_RATE, frame_period=period)
+    return stonemask(audio, TTSDS_RATE, f0[:1000], times[:1000]).astype(np.float32)
+
+
 def ttsds_f0(audio: np.ndarray) -> np.ndarray:
     """F0 contour of the TTSDS2 pitch feature; the feature of a clip is its mean.
 
     ``audio`` is mono at 22,050 Hz. The chain is ``PitchMeasure`` of
-    ttsds/ttsds ``8ce85ad``: DIO, StoneMask, float32, the first 1000 frames, and
-    linear interpolation over unvoiced frames. A clip with no voiced frame gives 1e-6.
+    ttsds/ttsds ``8ce85ad``: :func:`ttsds_contour` and linear interpolation over unvoiced
+    frames. A clip with no voiced frame gives 1e-6.
     """
-    period = TTSDS_HOP / TTSDS_RATE * 1000
-    f0, times = dio(audio, TTSDS_RATE, frame_period=period)
-    f0 = stonemask(audio, TTSDS_RATE, f0[:1000], times[:1000]).astype(np.float32)
+    return fill_unvoiced(ttsds_contour(audio))
+
+
+def fill_unvoiced(contour: np.ndarray) -> np.ndarray:
+    """``Measure.interpolate`` of upstream over the unvoiced frames of a contour."""
+    f0 = contour.copy()
     voiced = np.flatnonzero(f0 >= 1e-6)
     if voiced.size == 0:
         return np.full(f0.size, 1e-6, dtype=np.float32)
