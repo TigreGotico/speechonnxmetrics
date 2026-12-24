@@ -116,9 +116,8 @@ def check(model, path: Path, name: str) -> None:
         got = session.run(None, {"segments": x})[0]
         difference = float(np.abs(got - want).max())
         print(f"{name}: {n} segments, largest difference {difference:.2e}")
-        worst = max(worst, difference)
-    if worst > 1e-4:
-        raise SystemExit(f"{name}: the export differs from torch by {worst:.2e}")
+        worst = float(np.maximum(worst, difference))
+    assert worst < 1e-4, f"{name}: the export differs from torch by {worst:.2e}"
 
 
 def main() -> None:
