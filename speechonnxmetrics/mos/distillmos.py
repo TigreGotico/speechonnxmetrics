@@ -19,7 +19,7 @@ from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 SR = 16000
 HF_REPO = "OpenVoiceOS-Model-Exports/distillmos-onnx"
 #: pinned immutable commit SHA
-HF_REVISION = "REVISION-PENDING"
+HF_REVISION = "ac5c2c663f4b06da341df48a477c237d164094fd"
 LICENSE_URL = "https://github.com/microsoft/Distill-MOS/blob/f676ccec11ab6205073b2689448a32f8d76a8083/LICENSE"
 
 WINDOW_SAMPLES = 122880
