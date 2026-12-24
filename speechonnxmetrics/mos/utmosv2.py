@@ -10,12 +10,14 @@ makes its inputs as upstream's ``predict`` does: one 3 s crop of the waveform, a
 two 1.4 s frames four mel spectrograms of different window lengths, each mixed with that of a
 second crop. The score is the mean over the folds and the repetitions.
 
-Upstream draws the crops from the unseeded ``np.random``. Here each call starts a
-``RandomState(crop_seed)`` and draws in upstream's order, so one clip always gets one score,
-and that score is upstream's after ``np.random.seed(crop_seed)``.
+Upstream draws the crops from the unseeded ``np.random``. Here each call starts a random state
+from ``crop_seed`` and a CRC-32 of the 16 kHz samples, and draws in upstream's order. So one clip
+always gets one score, and two clips get their own crops. With ``seed_per_clip=False`` the state
+is ``RandomState(crop_seed)``, as after upstream's ``np.random.seed(crop_seed)``.
 """
 from __future__ import annotations
 
+import zlib
 from typing import Any, Iterator, Sequence
 
 import numpy as np
@@ -28,14 +30,6 @@ from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 SR = 16000
 HF_REPO = "OpenVoiceOS-Model-Exports/utmos-onnx"
 HF_REVISION = "417c324a2fbdaea0ed5db3c719ff108e18b8f019"
-#: of each graph at ``HF_REVISION``
-FOLD_SHA256 = {
-    "utmosv2_fold0.onnx": "0b4e22ccd1c818711a819d0fd40bd719e6824a75d71c10a0fede25e35b2ccc9c",
-    "utmosv2_fold1.onnx": "0822abd11c3631c24b8a4fc10edc9a1a3573866dd1e892ab3872edcb97d6baaf",
-    "utmosv2_fold2.onnx": "7daf44bea21e2308ab6a60a5002ef2bc9eb80ac23e3c74cb1bcbd96a5b4665da",
-    "utmosv2_fold3.onnx": "c7572a6de2d4a87556688c2ede1526a210236ebd3298bcbece54b0e6ea9dbd6b",
-    "utmosv2_fold4.onnx": "374180bd1fd9aaa1ec1912e0903be2203698023b6839a4dd0a7046be3248605e",
-}
 FOLDS = (0, 1, 2, 3, 4)
 _LICENSE_URL = (
     "https://huggingface.co/sarulab-speech/UTMOSv2/blob/506474f2b33dc77c234d668cc419be1861899cad/README.md")
@@ -111,9 +105,12 @@ class UTMOSv2(OnnxMetric):
     """UTMOSv2 naturalness MOS: one scalar on the 1-5 scale, higher is more natural.
 
     ``folds`` and ``num_repetitions`` default to what upstream's ``predict`` does, fold 0
-    once. The paper uses all five folds, five times each. Each fold is a file of 814 MB that
+    once. The paper uses all five folds, five times each. Each fold is a file of 816 MB that
     is downloaded at its first use. With more than one fold, one session is in memory at a
-    time.
+    time, and each clip loads the graphs again.
+
+    The crops of a clip come from ``crop_seed`` and its samples. ``seed_per_clip=False`` takes
+    ``crop_seed`` alone, which gives upstream's crops after ``np.random.seed(crop_seed)``.
     """
 
     name = "utmosv2"
@@ -128,6 +125,7 @@ class UTMOSv2(OnnxMetric):
         num_repetitions: int = 1,
         predict_dataset: str = "sarulab",
         crop_seed: int = 42,
+        seed_per_clip: bool = True,
         **kwargs: Any,
     ) -> None:
         folds = tuple(folds)
@@ -141,8 +139,9 @@ class UTMOSv2(OnnxMetric):
         self.num_repetitions = num_repetitions
         self.predict_dataset = predict_dataset
         self.crop_seed = crop_seed
+        self.seed_per_clip = seed_per_clip
         entry = ModelEntry(
-            alias="utmosv2",
+            alias=self.name,
             hf_repo=HF_REPO,
             hf_file=f"utmosv2_fold{folds[0]}.onnx",
             revision=HF_REVISION,
@@ -154,6 +153,11 @@ class UTMOSv2(OnnxMetric):
         )
         super().__init__(entry, **kwargs)
 
+    @property
+    def model_info(self) -> dict[str, str | None]:
+        files = ", ".join(f"utmosv2_fold{k}.onnx" for k in self.folds)
+        return {**super().model_info, "filename": files}
+
     def _frontend(self, audio: np.ndarray, sr: int) -> dict[str, np.ndarray]:
         x = np.asarray(audio, dtype=np.float32).reshape(-1)
         if x.size == 0:
@@ -161,7 +165,8 @@ class UTMOSv2(OnnxMetric):
         return {"audio": x}
 
     def _draws(self, x: np.ndarray) -> Iterator[tuple[int, dict[str, np.ndarray]]]:
-        rng = np.random.RandomState(self.crop_seed)
+        seed = [self.crop_seed, zlib.crc32(x.tobytes())] if self.seed_per_clip else self.crop_seed
+        rng = np.random.RandomState(seed)
         domain = np.zeros((1, len(DATASETS)), np.float32)
         domain[0, DATASETS.index(self.predict_dataset)] = 1.0
         for fold in self.folds:

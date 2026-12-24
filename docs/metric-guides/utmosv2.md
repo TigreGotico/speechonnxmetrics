@@ -44,12 +44,12 @@ UTMOSv2(num_repetitions=5)("test/fixtures/audio/source.wav", None)
 ```
 
 `UTMOSv2` takes `folds`, `num_repetitions`, `predict_dataset` (the data domain, `sarulab`
-by default) and `crop_seed` (42 by default).
+by default), `crop_seed` (42 by default) and `seed_per_clip` (true by default).
 
 ## A score has a spread
 
-The crops are random. Each call starts from `crop_seed`, so one clip gets the same score at
-each run. A fixed seed repeats a score, but it does not make the score more exact: another
+The crops are random. Their random state comes from `crop_seed` and the samples of the clip,
+so one clip gets the same score at each run, and two clips get their own crops. A fixed seed repeats a score, but it does not make the score more exact: another
 seed gives another score.
 
 The table gives the standard deviation of the score over seeds, for two clips: a 2 s clip
@@ -80,8 +80,11 @@ compare only scores of the same setting.
 
 ## Differences from upstream
 
-- Upstream draws its crops without a seed. With `np.random.seed(s)` before upstream's
-  `predict`, and `crop_seed=s` here, the two scores differ by less than 1e-5.
+- Upstream draws its crops without a seed. Take `np.random.seed(s)` before upstream's
+  `predict`, and `crop_seed=s, seed_per_clip=False` here. For an array or a 16 kHz file, the
+  two scores then differ by less than 1e-5.
+- Upstream resamples a file at another rate with librosa (`soxr_hq`), and this package does
+  not. On one 48 kHz file the two scores were 3.6177 and 3.6667.
 - Upstream's `predict` has a `remove_silent_section` option that is on by default, but it
   has no effect: the option is reset before the dataset reads it. This package does not
   remove silence.

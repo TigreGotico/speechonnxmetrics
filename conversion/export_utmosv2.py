@@ -73,7 +73,9 @@ def main() -> None:
                       output_names=["mos"], opset_version=17, dynamo=False)
     session = ort.InferenceSession(args.out, providers=["CPUExecutionProvider"])
     got = session.run(None, {i.name: a.numpy() for i, a in zip(session.get_inputs(), inputs)})[0]
-    print(f"wrote {args.out}; difference from torch {np.abs(got - want).max():.2e}")
+    worst = np.abs(got - want).max()
+    print(f"wrote {args.out}; difference from torch {worst:.2e}")
+    assert worst < 1.5e-4, "the graph does not match torch"
 
 
 if __name__ == "__main__":

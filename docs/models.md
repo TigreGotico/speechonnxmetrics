@@ -227,6 +227,10 @@ full licence text.
 `conversion/export_utmos.py` regenerates `utmos22_strong.onnx` from the torch.hub
 checkpoint. DNSMOS and SIGMOS are shipped as ONNX upstream and are mirrored verbatim.
 NISQA was exported from its PyTorch checkpoint at opset 17.
+The training data of the UTMOSv2 folds includes SOMOS (CC BY-NC-SA 4.0) and Blizzard Challenge
+sets for which upstream states no licence, as
+[upstream's list](https://github.com/sarulab-speech/UTMOSv2/blob/main/docs/datasets.md) shows.
+The licence of the weights stays the MIT that upstream states.
 `conversion/export_utmosv2.py` regenerates one `utmosv2_fold*.onnx` from a UTMOSv2 checkpoint
 and checks it against the torch model.
 `conversion/export_nisqa.py` regenerates `nisqa_mos_only.onnx` and `nisqa_tts.onnx` from their

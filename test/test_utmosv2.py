@@ -17,6 +17,14 @@ from speechonnxmetrics.mos.utmosv2 import UTMOSv2, UTMOSv2FiveFold, graph_inputs
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REFERENCE = np.load(FIXTURES / "utmosv2_reference.npz")
+#: of each graph at ``HF_REVISION``
+FOLD_SHA256 = {
+    "utmosv2_fold0.onnx": "0b4e22ccd1c818711a819d0fd40bd719e6824a75d71c10a0fede25e35b2ccc9c",
+    "utmosv2_fold1.onnx": "0822abd11c3631c24b8a4fc10edc9a1a3573866dd1e892ab3872edcb97d6baaf",
+    "utmosv2_fold2.onnx": "7daf44bea21e2308ab6a60a5002ef2bc9eb80ac23e3c74cb1bcbd96a5b4665da",
+    "utmosv2_fold3.onnx": "c7572a6de2d4a87556688c2ede1526a210236ebd3298bcbece54b0e6ea9dbd6b",
+    "utmosv2_fold4.onnx": "374180bd1fd9aaa1ec1912e0903be2203698023b6839a4dd0a7046be3248605e",
+}
 
 
 def _clips():
@@ -80,6 +88,32 @@ def test_bad_arguments_are_refused(kwargs, message):
         UTMOSv2(**kwargs)
 
 
+def test_each_clip_has_its_own_crops():
+    a = np.random.default_rng(0).normal(0, 0.1, 80000).astype(np.float32)
+    b = a * 1.000001  # other samples of the same sound: equal crops would give equal inputs
+    metric = UTMOSv2()
+    (_, first), = metric._draws(a)
+    (_, other), = metric._draws(b)
+    (_, again), = metric._draws(a.copy())
+    np.testing.assert_array_equal(first["wave"], again["wave"])
+    assert not np.allclose(first["wave"], other["wave"], atol=1e-2)
+
+
+def test_without_a_seed_per_clip_the_crops_are_those_of_upstream():
+    x = np.random.default_rng(0).normal(0, 0.1, 80000).astype(np.float32)
+    (_, inputs), = UTMOSv2(seed_per_clip=False)._draws(x)
+    wave, specs = graph_inputs(x, np.random.RandomState(42))
+    np.testing.assert_array_equal(inputs["wave"], wave)
+    np.testing.assert_array_equal(inputs["specs"], specs)
+
+
+def test_model_info_names_each_fold_that_it_reads():
+    assert UTMOSv2().model_info["filename"] == "utmosv2_fold0.onnx"
+    five = UTMOSv2FiveFold()
+    assert five.model_info["filename"] == ", ".join(f"utmosv2_fold{k}.onnx" for k in range(5))
+    assert (UTMOSv2().model.alias, five.model.alias) == ("utmosv2", "utmosv2_5fold")
+
+
 def test_the_registered_names_have_the_two_settings():
     assert (UTMOSv2().folds, UTMOSv2().num_repetitions) == ((0,), 1)
     assert (UTMOSv2FiveFold().folds, UTMOSv2FiveFold().num_repetitions) == ((0, 1, 2, 3, 4), 5)
@@ -89,7 +123,7 @@ def test_the_registered_names_have_the_two_settings():
 @pytest.mark.parametrize("name", ["short", "long"])
 def test_fold_0_gives_the_score_of_upstream(name):
     audio, sr = _clips()[name]
-    assert UTMOSv2()(audio, sr) == pytest.approx(float(REFERENCE[f"{name}_score"]), abs=1e-3)
+    assert UTMOSv2(seed_per_clip=False)(audio, sr) == pytest.approx(float(REFERENCE[f"{name}_score"]), abs=1e-3)
 
 
 @pytest.mark.models
@@ -98,4 +132,4 @@ def test_the_files_on_the_hub_are_the_checked_exports():
 
     names = [f"utmosv2_fold{k}.onnx" for k in utmosv2.FOLDS]
     files = HfApi().get_paths_info(utmosv2.HF_REPO, names, revision=utmosv2.HF_REVISION)
-    assert {f.path: f.lfs.sha256 for f in files} == utmosv2.FOLD_SHA256
+    assert {f.path: f.lfs.sha256 for f in files} == FOLD_SHA256
