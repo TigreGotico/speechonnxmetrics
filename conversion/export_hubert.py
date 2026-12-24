@@ -10,11 +10,11 @@ exported graph carries the same licence.
 The graph takes ``input_values`` ``(1, T)``, a 16 kHz waveform normalised to zero mean and
 unit variance (``(x - mean) / sqrt(var + 1e-7)``, T >= 400), and returns ``hidden_states_7``
 ``(1, frames, 768)``, one frame for each 20 ms. The graph ends after transformer layer 7.
-``--all-layers`` keeps the 12 layers and adds the output ``last_hidden_state``.
 
-With ``--clips``, the script compares the graph with the extraction of TTSDS2 (the audio
-chain of its ``DirectoryDataset`` and ``HubertBenchmark``, in torch) and writes
-``parity.json``.
+The script compares the graph with the torch model on random input and writes
+``parity.json``. With ``--clips``, it also compares it with the extraction of TTSDS2 (the
+audio chain of its ``DirectoryDataset`` and ``HubertBenchmark``, in torch), computes the
+Frechet distance between the frames of the two, and writes ``frames.npz``.
 
 Usage, in an environment with ``torch``, ``transformers``, ``onnx``, ``onnxruntime`` and,
 for ``--clips``, ``librosa``::
@@ -33,21 +33,26 @@ REPO = "facebook/hubert-base-ls960"
 REVISION = "dba3bb02fda4248b6e082697eee756de8fe8aa8a"
 SHA256 = "062249fffb353eab67547a2fbc129f7c31a2f459faf641b19e8fb007cc5c48ad"
 LAYER = 7
+LIMIT = 1e-3
 
 
 class HiddenState(torch.nn.Module):
-    def __init__(self, inner: torch.nn.Module, all_layers: bool):
+    def __init__(self, inner: torch.nn.Module):
         super().__init__()
         self.inner = inner
-        self.all_layers = all_layers
 
-    def forward(self, input_values: torch.Tensor):
-        if self.all_layers:
-            out = self.inner(input_values, output_hidden_states=True)
-            return out.hidden_states[LAYER], out.last_hidden_state
+    def forward(self, input_values: torch.Tensor) -> torch.Tensor:
         # this encoder has no final layer norm, so the output of the last kept layer is
         # hidden_states[LAYER] of the whole model
         return self.inner(input_values).last_hidden_state
+
+
+def frechet(a: np.ndarray, b: np.ndarray) -> float:
+    diff = a.mean(0) - b.mean(0)
+    ca, cb = np.cov(a, rowvar=False), np.cov(b, rowvar=False)
+    # the trace of sqrtm(ca cb) is the sum of the square roots of the eigenvalues of ca cb
+    cross = np.sqrt(np.linalg.eigvals(ca @ cb).astype(complex)).sum().real
+    return float(diff @ diff + np.trace(ca) + np.trace(cb) - 2 * cross)
 
 
 def normalise(wave: np.ndarray) -> np.ndarray:
@@ -69,7 +74,6 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--opset", type=int, default=17)
-    ap.add_argument("--all-layers", action="store_true")
     ap.add_argument("--clips", type=Path, help="directory of WAV clips, read recursively")
     args = ap.parse_args()
 
@@ -85,21 +89,20 @@ def main() -> None:
     # from_pretrained reads a .bin file with torch.load(weights_only=True)
     reference = HubertModel.from_pretrained(checkpoint.parent).eval()
     inner = HubertModel.from_pretrained(checkpoint.parent, attn_implementation="eager").eval()
-    if not args.all_layers:
-        inner.encoder.layers = inner.encoder.layers[:LAYER]
-    model = HiddenState(inner, args.all_layers).eval()
+    inner.encoder.layers = inner.encoder.layers[:LAYER]
+    model = HiddenState(inner).eval()
 
-    names = [f"hidden_states_{LAYER}"] + (["last_hidden_state"] if args.all_layers else [])
+    name = f"hidden_states_{LAYER}"
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    out = args.out_dir / ("hubert_base_ls960.onnx" if args.all_layers else f"hubert_base_ls960_layer{LAYER}.onnx")
+    out = args.out_dir / f"hubert_base_ls960_layer{LAYER}.onnx"
     with torch.no_grad():
         torch.onnx.export(
             model,
             (torch.randn(1, 32000),),
             str(out),
             input_names=["input_values"],
-            output_names=names,
-            dynamic_axes={"input_values": {1: "time"}, **{n: {1: "frames"} for n in names}},
+            output_names=[name],
+            dynamic_axes={"input_values": {1: "time"}, name: {1: "frames"}},
             opset_version=args.opset,
             dynamo=False,
         )
@@ -111,7 +114,7 @@ def main() -> None:
     sess = ort.InferenceSession(str(out), so, providers=["CPUExecutionProvider"])
 
     def run(x: np.ndarray) -> np.ndarray:
-        return sess.run([names[0]], {"input_values": x})[0]
+        return sess.run(None, {"input_values": x})[0]
 
     def torch_state(x: np.ndarray) -> np.ndarray:
         with torch.no_grad():
@@ -150,14 +153,16 @@ def main() -> None:
             "mean_max_absdiff": float(np.abs(a.mean(0) - b.mean(0)).max()),
             "cov_max_absdiff": float(np.abs(np.cov(a, rowvar=False) - np.cov(b, rowvar=False)).max()),
             "cov_max_abs": float(np.abs(np.cov(a, rowvar=False)).max()),
+            "frechet": frechet(a, b),
         }
         print(json.dumps(report["feature"]))
         np.savez(args.out_dir / "frames.npz", torch=a, onnx=b, lengths=[len(f) for f in frames_torch])
 
     (args.out_dir / "parity.json").write_text(json.dumps(report, indent=1) + "\n")
-    worst = max(r["max_absdiff"] for r in report["random"] + report["clips"])
+    # np.max keeps a NaN, and the comparison below is then False
+    worst = np.max([r["max_absdiff"] for r in report["random"] + report["clips"]])
     print(f"worst max |onnx - torch| = {worst:.3e}")
-    assert worst < 1e-2, "parity above 1e-2"
+    assert worst < LIMIT, f"parity {worst} is not below {LIMIT}"
 
 
 if __name__ == "__main__":
