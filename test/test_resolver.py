@@ -5,7 +5,9 @@ import hashlib
 import os
 import socket
 import threading
+from http.client import RemoteDisconnected
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.error import HTTPError
 
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
@@ -20,7 +22,12 @@ PAYLOAD = bytes(range(256)) * 5000
 class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.server.requests.append(self.path)
-        fault = self.server.fault
+        fault = self.server.fault if len(self.server.requests) <= self.server.failures else None
+        if fault == "drop":  # the connection closes with no answer
+            return
+        if fault in ("404", "503"):
+            self.send_error(int(fault))
+            return
         self.send_response(200)
         if fault == "empty":  # the body ends where the connection closes
             self.end_headers()
@@ -39,10 +46,16 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
 
+@pytest.fixture(autouse=True)
+def no_pause(monkeypatch):
+    monkeypatch.setattr(resolver, "RETRY_PAUSES", (0, 0))
+
+
 @pytest.fixture
 def server():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
     httpd.requests, httpd.fault, httpd.release = [], None, threading.Event()
+    httpd.failures = 100
     httpd.url = f"http://127.0.0.1:{httpd.server_port}/models/m.onnx?download=1"
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield httpd
@@ -64,9 +77,48 @@ def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, server, fault):
     assert _files(tmp_path) == []
 
     server.fault = None
-    monkeypatch.undo()  # the retry gets the normal timeout
+    monkeypatch.setattr(resolver, "TIMEOUT", 60)  # the next call gets the normal timeout
     with open(download_url(server.url, str(tmp_path)), "rb") as f:
         assert f.read() == PAYLOAD
+
+
+TRANSIENT = [
+    ("503", HTTPError), ("drop", RemoteDisconnected), ("short", ConnectionError),
+    ("reset", ConnectionResetError), ("stall", TimeoutError),
+]
+
+
+@pytest.mark.parametrize("fault", [fault for fault, _ in TRANSIENT])
+def test_a_download_that_fails_once_is_tried_again(tmp_path, monkeypatch, server, fault):
+    monkeypatch.setattr(resolver, "TIMEOUT", 1)
+    server.fault, server.failures = fault, 1
+    with open(download_url(server.url, str(tmp_path)), "rb") as f:
+        assert f.read() == PAYLOAD
+    assert len(server.requests) == 2
+    assert _files(tmp_path) == ["m.onnx"]
+
+
+@pytest.mark.parametrize("fault, error", TRANSIENT)
+def test_a_download_that_always_fails_gives_its_error_after_three_tries(tmp_path, monkeypatch, server, fault, error):
+    monkeypatch.setattr(resolver, "TIMEOUT", 1)
+    server.fault = fault
+    with pytest.raises(error):
+        download_url(server.url, str(tmp_path))
+    assert len(server.requests) == 3
+    assert _files(tmp_path) == []
+
+
+def test_a_4xx_answer_is_not_tried_again(tmp_path, server):
+    server.fault = "404"
+    with pytest.raises(HTTPError, match="404"):
+        download_url(server.url, str(tmp_path))
+    assert len(server.requests) == 1
+
+
+def test_a_wrong_checksum_is_not_tried_again(tmp_path, server):
+    with pytest.raises(ChecksumError):
+        download_url(server.url, str(tmp_path), sha256="0" * 64)
+    assert len(server.requests) == 1
 
 
 def test_a_complete_download_is_fetched_once(tmp_path, server):
