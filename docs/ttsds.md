@@ -95,7 +95,7 @@ Behaviour of upstream that changes scores and that this package keeps:
   `ValueError`. Upstream does this with `numpy` below 2, and this package does it with
   each `numpy` version.
 * A NaN or infinite value in a 2-D feature raises `ValueError`. In a 1-D feature it
-  gives a NaN distance. The closest set is then the first set if its distance is NaN,
+  gives a NaN distance, unless the random cut removes that value. The closest set is then the first set if its distance is NaN,
   and a later NaN distance is ignored.
 * The first reference set is cut to 100 clips. Upstream makes this cut by accident,
   when it samples that set for the HuBERT speaking rate.
