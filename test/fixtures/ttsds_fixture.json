@@ -15,8 +15,7 @@
   "nd_far": 3999310.21856404,
   "nd_rank_deficient": 85.46485482225751,
   "nd_constant_column": 0.4412775589494975,
-  "nd_constant": 3.0,
-  "nd_one_row_both": 37.5799644658301
+  "nd_constant": 3.0
  },
  "distance_to_statistics": 9.972765482948619,
  "features": {

@@ -8,7 +8,8 @@ by Christoph Minixhofer (https://github.com/ttsds/ttsds, commit
 A distribution is one of:
 
 * a 1-D array, one value for each clip (or window);
-* a 2-D array ``(rows, dimensions)``, the embeddings or frames of all clips;
+* a 2-D array ``(rows, dimensions)``, the embeddings or frames of all clips, at least
+  two rows;
 * a ``(mean, covariance)`` tuple that stands for a 2-D array.
 """
 from __future__ import annotations
@@ -36,6 +37,9 @@ FEATURES = {
     "wav2vec2_activations": "intelligibility",
     "whisper_activations": "intelligibility",
 }
+
+#: The features with one value for each clip or window (``BenchmarkDimension.ONE_DIMENSIONAL``).
+ONE_DIMENSIONAL = frozenset({"pitch", "hubert_token_sr", "allosaurus_sr"})
 
 #: ``category_weights`` of ``BenchmarkSuite``; the environment factor is off.
 FACTOR_WEIGHTS = {
@@ -65,9 +69,9 @@ def _statistics(x: Distribution) -> tuple[np.ndarray, np.ndarray]:
     if isinstance(x, tuple):
         mean, cov = x
     else:
-        # A single row is taken as one variable, as upstream's numpy (below 2) does, so
-        # it does not match a larger set. Newer numpy does not do this by itself.
-        mean, cov = np.mean(x, axis=0), np.cov(x, rowvar=len(x) == 1)
+        if len(x) < 2:
+            raise ValueError("a set needs at least two rows")
+        mean, cov = np.mean(x, axis=0), np.cov(x, rowvar=False)
     return np.atleast_1d(mean), np.atleast_2d(cov)
 
 
@@ -118,7 +122,12 @@ class SetScore:
 
 
 def _closest(x: Distribution, sets: Mapping[str, Mapping[str, Distribution]], feature: str):
-    one_dimensional = not isinstance(x, tuple) and x.ndim == 1
+    one_dimensional = feature in ONE_DIMENSIONAL
+    for value in (x, *(features[feature] for features in sets.values())):
+        is_one_dimensional = not isinstance(value, tuple) and np.ndim(value) == 1
+        if is_one_dimensional != one_dimensional:
+            shape = "a 1-D array" if one_dimensional else "a 2-D array or (mean, covariance)"
+            raise ValueError(f"{feature} takes {shape}")
     distance = wasserstein_distance if one_dimensional else frechet_distance
     distances = {name: distance(x, features[feature]) for name, features in sets.items()}
     # min() keeps a NaN only when it is first, as upstream does.

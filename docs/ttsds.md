@@ -12,7 +12,9 @@ that you give. It does not compute features from audio, and `list_metrics()` has
 
 `score_sets(test, references, noise)` takes a mapping from feature name to
 distribution for the set under test, and the same kind of mapping for each reference
-set and each noise set. A distribution is one of these:
+set and each noise set. The features `pitch`, `hubert_token_sr` and `allosaurus_sr` take a 1-D
+array. Each other feature takes a 2-D array or its statistics. `score_sets` raises
+`ValueError` for another kind. A distribution is one of these:
 
 | Value | Meaning | Distance |
 | :--- | :--- | :--- |
@@ -51,6 +53,13 @@ print(result.features["pitch"].noise)  # zeros
 A feature score is `100 * noise / (noise + reference)`. `noise` is the distance to the
 closest noise set and `reference` is the distance to the closest reference set.
 
+Upstream uses four noise sets, from the dataset
+[`ttsds/noise-reference`](https://huggingface.co/datasets/ttsds/noise-reference):
+`noise_all_ones`, `noise_all_zeros`, `noise_normal_distribution` and
+`noise_uniform_distribution`. To get the scores of upstream, give the features of these
+four sets as `noise`. A total that you get with other noise sets is not comparable with
+TTSDS2.
+
 ## Features and factors
 
 | Factor | Feature names |
@@ -75,6 +84,8 @@ Differences:
   package does not.
 * Upstream reads reference files in the order of the file system.
   `reference_clips` sorts them.
+* A 2-D set of one row raises `ValueError`. Upstream does so with `numpy` 2.2 or later, and
+  returns a number without a meaning for two such sets with an older `numpy`.
 * Upstream has an environment factor with a weight of 0. This package has none.
 * Upstream adds `1e-6` to the covariance diagonals when the matrix square root of
   `scipy` is not finite. This package uses an eigendecomposition, which is finite for
@@ -90,15 +101,13 @@ Behaviour of upstream that changes scores and that this package keeps:
   number.
 * When the reference distance and the noise distance are both zero, a 1-D feature
   scores NaN and a 2-D feature raises `ZeroDivisionError`.
-* A 2-D set of one row is read as one variable. The distance between two such sets is
-  a number without a meaning. A set of one row against a larger set raises
-  `ValueError`. Upstream does this with `numpy` below 2, and this package does it with
-  each `numpy` version.
-* A NaN or infinite value in a 2-D feature raises `ValueError`. In a 1-D feature it
-  gives a NaN distance, unless the random cut removes that value. The closest set is then the first set if its distance is NaN,
-  and a later NaN distance is ignored.
+* A NaN or infinite value in a 2-D feature raises `ValueError`. In a 1-D feature it gives
+  a NaN distance, unless the random cut removes that value. The closest set is then the
+  first set if its distance is NaN, and a later NaN distance is ignored.
 * The first reference set is cut to 100 clips. Upstream makes this cut by accident,
-  when it samples that set for the HuBERT speaking rate.
+  when it samples that set for the HuBERT speaking rate. Upstream keeps the cluster set in a
+  mutable default argument, so only the first `BenchmarkSuite` in a process cuts its
+  reference set, and a second one uses the clusters of the first one again.
 
 ## The first reference set
 
@@ -119,4 +128,5 @@ print(len(reference_clips(clips, all_clips=True)))  # 250
 
 The code of `speechonnxmetrics.ttsds` is a port of
 [TTSDS](https://github.com/ttsds/ttsds) by Christoph Minixhofer. TTSDS declares the
-MIT licence in its `pyproject.toml` and README.
+MIT licence in its `pyproject.toml` and README. The package holds the copyright line and the
+licence text in `speechonnxmetrics/data/ttsds_LICENSE.txt`.

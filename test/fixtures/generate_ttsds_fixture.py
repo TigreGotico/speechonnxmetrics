@@ -96,7 +96,6 @@ def main(clone):
         "nd_rank_deficient": (normal(12, 32), normal(15, 32, mean=0.5, std=1.5)),
         "nd_constant_column": (constant_a, constant_b),
         "nd_constant": (np.ones((5, 3)), np.zeros((5, 3))),
-        "nd_one_row_both": (normal(1, 3), normal(1, 3, mean=2)),
     }
     expected["distances"] = {}
     for name, (x, y) in cases.items():

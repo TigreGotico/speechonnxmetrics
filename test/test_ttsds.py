@@ -62,6 +62,27 @@ def test_distance_fails_where_upstream_fails(name):
         ttsds.frechet_distance(*pair("error", name))
 
 
+@pytest.mark.parametrize("rows", [(1, 1), (1, 9), (9, 1)])
+def test_a_set_of_one_row_raises(rows):
+    x, y = (np.arange(n * 3.0).reshape(n, 3) for n in rows)
+    with pytest.raises(ValueError, match="two rows"):
+        ttsds.frechet_distance(x, y)
+
+
+def test_a_value_below_zero_is_not_clipped():
+    # as round-off makes it: a covariance with eigenvalues just below zero
+    statistics = (np.zeros(2), np.eye(2) * -1e-12)
+    assert ttsds.frechet_distance(statistics, statistics) == pytest.approx(-4e-12)
+
+
+def test_statistics_do_not_stand_for_a_one_dimensional_set():
+    values = np.random.default_rng(0).normal(5, 1, 50)
+    with pytest.raises(ValueError, match="pitch takes"):
+        ttsds.score_sets(
+            {"pitch": values}, {"r": {"pitch": (5.0, 1.0)}}, {"n": {"pitch": np.zeros(50)}}
+        )
+
+
 def test_the_global_random_stream_is_not_touched():
     np.random.seed(5)
     expected = np.random.random()
@@ -112,3 +133,25 @@ def test_first_reference_clips_are_upstreams(count):
     expected = [names[i] for i in EXPECTED["first_reference"][count]]
     assert ttsds.reference_clips(reversed(names)) == expected
     assert ttsds.reference_clips(reversed(names), all_clips=True) == names
+
+
+@pytest.mark.parametrize(
+    "feature, value",
+    [
+        ("pitch", (np.float64(0.0), np.float64(1.0))),
+        ("pitch", np.zeros((5, 2))),
+        ("hubert", np.zeros(5)),
+    ],
+)
+@pytest.mark.parametrize("side", ["test", "reference", "noise"])
+def test_wrong_kind_of_distribution_raises(test_set, feature, value, side):
+    test = {feature: test_set[feature]}
+    references, noise = sets(["ref_a"]), sets(["zeros"])
+    target = {"test": test, "reference": references["ref_a"], "noise": noise["zeros"]}[side]
+    target[feature] = value
+    with pytest.raises(ValueError, match=f"{feature} takes"):
+        ttsds.score_sets(test, references, noise)
+
+
+def test_one_dimensional_features_are_upstreams():
+    assert ttsds.ONE_DIMENSIONAL == {"pitch", "hubert_token_sr", "allosaurus_sr"}
