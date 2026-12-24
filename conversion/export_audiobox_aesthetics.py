@@ -84,24 +84,25 @@ def export(model: AesMultiOutput, out: Path) -> None:
         )
 
 
-def check(model: AesMultiOutput, out: Path, clips: list[str]) -> bool:
+def check(model: AesMultiOutput, out: Path, clips: list[str]) -> None:
     predictor = AesPredictor(checkpoint_pth=None)
     predictor.model = model  # the pinned weights
     metric = AudioboxAesthetics()
     metric.model.hf_file = str(out)
-    worst = 0.0
+    diffs = []
     for clip in clips:
         audio, sr = sf.read(clip, dtype="float32", always_2d=True)
         want = predictor.forward([{"path": torch.from_numpy(audio.T.copy()), "sample_rate": sr}])[0]
         got = metric(audio, sr)
-        diff = max(abs(got[a.lower()] - want[a]) for a in AXES_NAME)
-        worst = max(worst, diff)
+        diff = np.max([abs(got[a.lower()] - want[a]) for a in AXES_NAME])  # keeps a NaN
+        diffs.append(diff)
         print(f"{clip}: {len(audio) / sr:.2f} s at {sr} Hz, max |onnx - torch| {diff:.2e}")
+    worst = np.max(diffs)
     print(f"{len(clips)} recordings, worst difference {worst:.2e}, limit {TOLERANCE:.0e}")
-    return worst <= TOLERANCE
+    assert worst < TOLERANCE, f"parity failed: {worst}"
 
 
-def main() -> int:
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("wav", nargs="+", help="recordings at any rate and length, for the parity check")
     ap.add_argument("--out", type=Path, default=Path("audiobox-aesthetics.onnx"))
@@ -109,11 +110,10 @@ def main() -> int:
 
     model = load_upstream()
     export(model, args.out)
-    ok = check(model, args.out, args.wav)
+    check(model, args.out, args.wav)
     with args.out.open("rb") as f:
         print(f"{args.out}: {args.out.stat().st_size} bytes, sha256 {hashlib.file_digest(f, 'sha256').hexdigest()}")
-    return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
