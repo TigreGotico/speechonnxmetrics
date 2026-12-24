@@ -8,6 +8,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from huggingface_hub.errors import LocalEntryNotFoundError
 
 from speechonnxmetrics import resolver
 from speechonnxmetrics.base import ModelEntry, OnnxMetric
@@ -136,6 +137,98 @@ def test_a_linked_repo_folder_with_a_broken_blob_loads_offline(tmp_path, monkeyp
     assert not os.path.exists(repo / "snapshots" / REV / "m.onnx")  # the defect
     monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
     with open(resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path)), "rb") as f:
+        assert f.read() == b"weights"
+
+
+@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
+def test_a_link_that_another_process_replaces_loads(tmp_path, monkeypatch):
+    repo = _linked_repo(tmp_path)
+    _link_to_the_shared_store(repo)
+    blob, readlink = str(repo / "blobs" / "etag"), os.readlink
+
+    def replaced_first(path):
+        if path == blob and os.path.islink(path):
+            os.remove(path)
+            (repo / "blobs" / "etag").write_bytes(b"weights")
+        return readlink(path)  # the link is a file now: OSError
+
+    monkeypatch.setattr(os, "readlink", replaced_first)
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
+    with open(resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path)), "rb") as f:
+        assert f.read() == b"weights"
+
+
+@pytest.fixture
+def read_only():
+    """Take the write permission from folders for one test."""
+    folders = []
+
+    def take(*paths):
+        for path in paths:
+            folders.append(path)
+            os.chmod(path, 0o500)
+
+    yield take
+    for path in folders:
+        os.chmod(path, 0o700)
+
+
+@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
+def test_a_read_only_repo_loads_its_good_file_beside_a_broken_one(tmp_path, monkeypatch, read_only):
+    repo = _linked_repo(tmp_path)
+    _link_to_the_shared_store(repo)
+    (repo / "blobs" / "good").write_bytes(b"other")
+    os.symlink("../../blobs/good", repo / "snapshots" / REV / "good.onnx")
+    read_only(repo / "blobs", repo / "snapshots" / REV)
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
+    with open(resolver.hf_download("org/model", "good.onnx", REV, str(tmp_path)), "rb") as f:
+        assert f.read() == b"other"
+    assert os.path.islink(repo / "blobs" / "etag")
+
+
+@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
+def test_a_broken_link_that_cannot_be_repaired_offline_raises_the_hub_error(tmp_path, monkeypatch, read_only):
+    repo = _linked_repo(tmp_path)
+    _link_to_the_shared_store(repo)
+    read_only(repo / "blobs")
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
+    with pytest.raises(LocalEntryNotFoundError):
+        resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path))
+
+
+def test_a_repair_that_fails_after_the_download_raises(tmp_path, monkeypatch, read_only):
+    repo = _linked_repo(tmp_path)
+
+    def download(**kwargs):
+        pointer = _link_to_the_shared_store(repo)
+        read_only(repo / "blobs")
+        return pointer
+
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    with pytest.raises(PermissionError):
+        resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path))
+
+
+@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
+def test_a_link_to_a_file_outside_the_shared_store_is_left(tmp_path, monkeypatch):
+    repo = _linked_repo(tmp_path)
+    secret = tmp_path / "hf" / "secret"
+    secret.write_bytes(b"secret")
+    os.symlink(os.path.relpath(secret, repo / "blobs"), repo / "blobs" / "etag")
+    os.symlink("../../blobs/etag", repo / "snapshots" / REV / "m.onnx")
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
+    with pytest.raises(LocalEntryNotFoundError):
+        resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path))
+    assert os.path.islink(repo / "blobs" / "etag")
+
+
+def test_a_branch_name_finds_the_file_that_needs_the_repair(tmp_path, monkeypatch):
+    repo = _linked_repo(tmp_path)
+    _link_to_the_shared_store(repo)
+    (repo / "refs").mkdir()
+    (repo / "refs" / "main").write_text(REV)
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
+    with open(resolver.hf_download("org/model", "m.onnx", None, str(tmp_path)), "rb") as f:
         assert f.read() == b"weights"
 
 
