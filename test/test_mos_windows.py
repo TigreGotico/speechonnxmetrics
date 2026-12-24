@@ -37,6 +37,13 @@ def test_the_default_skips_the_windows_at_119_to_122_s() -> None:
     assert _starts(segment(x)) == [*range(7), *range(24, 119)]
 
 
+def test_the_default_counts_whole_seconds() -> None:
+    # 2 windows fit in 10.5 s, and the script counts int(10 - 9.01) + 1 = 1
+    x = np.arange(int(10.5 * 16000), dtype=np.float32)
+    assert _starts(segment(x)) == [0]
+    assert _starts(segment(x, all_windows=True)) == [0, 1]
+
+
 @pytest.mark.parametrize("seconds, count", [(16.5, 8), (17.5, 9), (36, 27)])
 def test_all_windows_takes_each_full_window(seconds, count) -> None:
     x = np.arange(int(seconds * 16000), dtype=np.float32)

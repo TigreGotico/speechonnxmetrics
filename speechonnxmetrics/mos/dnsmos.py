@@ -84,7 +84,8 @@ def segment(audio: np.ndarray, all_windows: bool = False, length: float = INPUT_
 
     By default the windows are the ones of ``dnsmos_local.py``. The float expressions of
     its 9.01 s windows make those that start at 7 s to 23 s (and at 119 s to 122 s) one
-    sample short, and it skips them: seconds 15 to 24 of a long clip are not scored.
+    sample short, and it skips them: seconds 15 to 24 of a long clip are not scored. It also
+    counts whole seconds, so it can lose the last window of a clip of another length.
     ``all_windows=True`` takes each full window. The 9 s windows of the first release
     lose none.
     """

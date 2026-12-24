@@ -147,6 +147,10 @@ Microsoft loses these windows. Its float expressions make the windows that start
 23 s one sample short, and it skips them. It does the same at 119 s to 122 s. A clip of less
 than 34 s has no later window, so nothing after second 15 counts.
 
+The script also counts whole seconds. A clip whose length is not a whole number of seconds can
+lose its last window: of the 2 windows of a 10.5 s clip, the script scores 1.
+`all_windows=True` scores both.
+
 The script repeats a clip that is shorter than a window until it covers one. So a clip of 8.5
 to 9 s, 4.25 to 4.504 s, 2.125 to 2.252 s or 1.063 to 1.126 s loses windows too, and so on for
 each half. Such lengths are common in TTS evaluation. The `speechmos` package does the same.
@@ -166,8 +170,8 @@ resamples with `soxr_hq` and makes other P.808 features. So
 can a score from the script with `resampy` 0.2.2, which has another filter.
 `DNSMOS(resampy="0.2.2")` and `DNSMOSP808(resampy="0.2.2")` compute that last one.
 
-The table gives the largest difference that we measured on 6 clips that lose no window,
-converted to each rate.
+The table gives the largest difference that we measured on 6 clips, converted to each rate.
+On these clips, the script scores each window that an older release scores.
 
 | metric | clip rate | from an older release | from `speechmos` | from `resampy` 0.2.2 |
 | :--- | :--- | ---: | ---: | ---: |
