@@ -52,7 +52,7 @@ statement.
 
 | licence | metrics | what it means for you |
 |---|---|---|
-| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` and each `plcmos_<version>` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
+| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `utmosv2`, `utmosv2_5fold`, `plcmos` and each `plcmos_<version>` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY 4.0** | `audiobox_aesthetics` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` and each `nisqa_<version>` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
@@ -74,6 +74,7 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `dnsmos_p808` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
 | `sigmos` | `OpenVoiceOS-Model-Exports/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
 | `utmos` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
+| `utmosv2`, `utmosv2_5fold` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmosv2_fold0.onnx` to `utmosv2_fold4.onnx` (816 MB each) | `417c324a2fbdaea0ed5db3c719ff108e18b8f019` | MIT; holds wav2vec2-base and EfficientNetV2-S weights (Apache-2.0) | exported here from [`sarulab-speech/UTMOSv2`](https://huggingface.co/sarulab-speech/UTMOSv2) with the [code](https://github.com/sarulab-speech/UTMOSv2) at `cc2700d` | 16 kHz | single naturalness MOS, 1-5 |
 | `utmost` | `OpenVoiceOS-Model-Exports/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
 | `nisqa` | `OpenVoiceOS-Model-Exports/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each on a nominal 1-5 scale. [Values can fall outside it](metric-guides/nisqa.md#range-and-direction) |
 | `nisqa_mos_only` | `OpenVoiceOS-Model-Exports/nisqa-onnx` | `nisqa_mos_only.onnx` | `46881d09ef38a7cb0a62738181603c1e912681a8` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa_mos_only.tar` | native, any rate | one quality MOS |
@@ -108,6 +109,8 @@ Unused DNSMOS sub-models are mirrored for completeness but are not wired to a me
   Improvement Challenge*.
 * UTMOS: T. Saeki, D. Xin, W. Nakata, T. Koshinaka, S. Takamichi, *UTMOS:
   UTokyo-SaruLab System for VoiceMOS Challenge 2022*, Interspeech 2022.
+* UTMOSv2: K. Baba, W. Nakata, Y. Saito, H. Saruwatari, *The T05 System for The VoiceMOS
+  Challenge 2024*, IEEE SLT 2024.
 * PLCMOS: L. Diener, M. Purin, S. Sootla, A. Saabas, R. Aichner, R. Cutler, *PLCMOS: a
   data-driven non-intrusive metric for the evaluation of packet loss concealment
   algorithms*, Interspeech 2023.
@@ -206,13 +209,6 @@ covers every unit of the `allosaurus` and `wav2vec2_espeak` inventories. The
 `arabic_aligner` symbols are IPA, and the backend maps the three symbols of `arbtok`
 that the model does not have ([lect groups of Arabic](lect-fidelity.md#lect-groups-of-arabic)).
 
-## Models deliberately absent
-
-UTMOSv2 is not offered, for a technical reason rather than a licensing one: its published
-score is an average over five folds times five random 3 s crops, so any single-fold
-single-crop export would be a different estimator rather than an approximation of the
-published numbers.
-
 ## Model files inside the package
 
 ViSQOL needs no ONNX graph and no download. Its two model files are in
@@ -232,6 +228,12 @@ full licence text.
 `conversion/export_utmos.py` regenerates `utmos22_strong.onnx` from the torch.hub
 checkpoint. DNSMOS and SIGMOS are shipped as ONNX upstream and are mirrored verbatim.
 NISQA was exported from its PyTorch checkpoint at opset 17.
+The training data of the UTMOSv2 folds includes SOMOS (CC BY-NC-SA 4.0) and Blizzard Challenge
+sets for which upstream states no licence, as
+[upstream's list](https://github.com/sarulab-speech/UTMOSv2/blob/main/docs/datasets.md) shows.
+The licence of the weights stays the MIT that upstream states.
+`conversion/export_utmosv2.py` regenerates one `utmosv2_fold*.onnx` from a UTMOSv2 checkpoint
+and checks it against the torch model.
 `conversion/export_nisqa.py` regenerates `nisqa_mos_only.onnx` and `nisqa_tts.onnx` from their
 checkpoints, and checks both against the torch model.
 `conversion/export_utmost.py` regenerates `utmost.onnx` and `utmost.fp16.onnx` from the

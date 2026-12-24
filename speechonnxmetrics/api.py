@@ -118,6 +118,9 @@ def score_batch(
     in this call, taking precedence over the ``SPEECHONNXMETRICS_PROVIDERS`` env var
     described in :mod:`speechonnxmetrics.base`. Leave it ``None`` to use each metric's
     default. Non-ONNX metrics (the pure-numpy intrusive ones) ignore it.
+
+    ``utmosv2_5fold`` is the exception to the reuse: it holds one of its five graphs at a time,
+    so it loads each of them again for each item.
     """
     if refs is not None and len(refs) != len(audios):
         raise ValueError(f"refs ({len(refs)}) and audios ({len(audios)}) must have the same length")

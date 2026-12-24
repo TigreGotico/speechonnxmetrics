@@ -21,7 +21,7 @@ metrics (WER/CER/MER/WIL/WIP) compare strings and are called from
 
 ## No-reference MOS
 
-Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md) · [plcmos](metric-guides/plcmos.md) · [audiobox_aesthetics](metric-guides/audiobox-aesthetics.md).
+Guides: [utmos](metric-guides/utmos.md) · [utmosv2 + utmosv2_5fold](metric-guides/utmosv2.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md) · [plcmos](metric-guides/plcmos.md) · [audiobox_aesthetics](metric-guides/audiobox-aesthetics.md).
 
 Neural predictors of listener ratings. No reference signal is needed. Each downloads an
 ONNX model on first call (`requires_download=True`) and caches it. All but `audiobox_aesthetics` use the 1-5 MOS
@@ -31,6 +31,8 @@ base class.
 | metric | native rate | output | notes |
 |---|---|---|---|
 | `utmos` | 16 kHz mono | float | UTMOS22 naturalness MOS. Affine rescale baked into the exported graph |
+| `utmosv2` | 16 kHz mono | float | UTMOSv2 naturalness MOS, fold 0 once. [Not comparable with `utmos`](metric-guides/utmosv2.md) |
+| `utmosv2_5fold` | 16 kHz mono | float | UTMOSv2, five folds five times, as in the paper |
 | `utmost` | 16 kHz mono | float | UTMOST quality MOS (qMOS) for emotional TTS. WavLM-Large. Centre-cropped to 8 s inside the graph |
 | `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side |
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
@@ -74,13 +76,13 @@ above 196352 samples at 16 kHz (12.272 s).
 Long-audio handling differs per model. DNSMOS averages 9.01 s windows at a 1 s hop, and
 loses some of them as its script does: see [Long clips](#long-clips).
 SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass, and `plcmos_v1_intrusive` refuses
-more than 12.272 s. NISQA pools 15-frame mel
+more than 12.272 s. UTMOSv2 reads random crops of 3 s and 1.4 s, and repeats a shorter clip. NISQA pools 15-frame mel
 patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
 it. The v2 PLCMOS models reject audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
 windows without overlap, pads the last one behind a mask, and weights each window by its
 real samples.
 
-**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos` and each `plcmos` version are MIT. `audiobox_aesthetics` is
+**Licence:** `utmos`, `utmosv2`, `utmosv2_5fold`, `dnsmos`, `dnsmos_p808`, `sigmos` and each `plcmos` version are MIT. `audiobox_aesthetics` is
 CC BY 4.0, with attribution to Meta. **The weights of each `nisqa` version are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
@@ -92,7 +94,8 @@ version with upstream NISQA to 1e-4. `test/test_plcmos.py` compares each PLCMOS 
 Microsoft's `plc_mos.py` to 1e-4. `test/test_utmos_resample.py` compares `utmos` and `utmost`
 with their torch models on clips at 8, 22.05 and 48 kHz to 1e-4.
 `test/test_audiobox_aesthetics.py` compares `audiobox_aesthetics` with Meta's package to 5e-5,
-at rates from 8 to 48 kHz. These tests download the models and carry the `models` mark.
+at rates from 8 to 48 kHz. `test/test_utmosv2.py` compares `utmosv2` with upstream's code to
+1e-3. These tests download the models and carry the `models` mark.
 
 `plcmos` and the `wav2vec2_espeak` recogniser have a reference that takes one rate only. This
 package resamples a clip at another rate, so no reference value exists for it. For
@@ -317,8 +320,6 @@ print(equal_error_threshold(scores, labels))  # 0.6
 
 - **PESQ.** The ITU-T P.862 licence terms do not suit an open package on PyPI. Use a
   PESQ package under your own licence review.
-- **UTMOSv2.** Its published score is a mean over five folds and five random 3 s
-  crops. An export of one fold and one crop is a different estimator.
 
 ---
 [← CLI](cli.md) · [Home](index.md) · [Lect fidelity →](lect-fidelity.md)

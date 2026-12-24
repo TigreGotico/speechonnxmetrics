@@ -133,6 +133,8 @@ snr                   audio  True       False              no model         yes
 stoi                  audio  True       False              no model         yes
 utmos                 audio  False      True               MIT              yes
 utmost                audio  False      True               CC-BY-NC-4.0     no
+utmosv2               audio  False      True               MIT              yes
+utmosv2_5fold         audio  False      True               MIT              yes
 visqol_audio          audio  True       False              Apache-2.0       yes
 visqol_speech         audio  True       False              Apache-2.0       yes
 vuv_error             audio  True       False              no model         yes

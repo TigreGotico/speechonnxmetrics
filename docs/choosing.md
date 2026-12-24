@@ -17,7 +17,7 @@ to "I am building X, what do I report?" Ranges and exact call shapes are in
 
 | You are evaluating… | Report | Also useful | Needs a reference? |
 |---|---|---|---|
-| **Text-to-speech (TTS)** naturalness | `utmos` | `dnsmos`, `nisqa` | no |
+| **Text-to-speech (TTS)** naturalness | `utmos` | `utmosv2`, `dnsmos`, `nisqa` | no |
 | **Quality, with clean speech but no aligned copy** | `dnsmos`, `utmos` | `scoreq_ref`, `scoreq_ref_synthetic` (NonCommercial weights) | `scoreq_ref` yes, any clean speech |
 | **Speech enhancement / denoising** | `dnsmos` (P.835 sig/bak/ovrl), `sigmos` | `nisqa`, `si_sdr` (if clean ref) | SI-SDR yes, MOS no |
 | **Voice conversion (VC)** | `speaker_similarity`, `utmos`, `mcd` | `dnsmos` | similarity+MCD yes |
