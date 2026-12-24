@@ -172,6 +172,7 @@ _MOS_SPECS: list[tuple[str, Any, str]] = [
         mos.NISQA(),
         "NISQA-v2 five-dimension quality prediction (1-5); NonCommercial weights",
     ),
+    ("distillmos", mos.DistillMOS(), "DistillMOS speech quality MOS (1-5)"),
     ("plcmos", mos.PLCMOS(), "PLCMOS v2 packet loss concealment MOS (1-5)"),
     (
         "audiobox_aesthetics",

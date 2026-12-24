@@ -103,6 +103,7 @@ $ speechonnxmetrics list
 name                  kind   intrusive  requires_download  license          commercial_use
 audiobox_aesthetics   audio  False      True               CC-BY-4.0        yes
 cer                   text   True       False              no model         yes
+distillmos            audio  False      True               MIT              yes
 dnsmos                audio  False      True               MIT              yes
 dnsmos_p808           audio  False      True               MIT              yes
 estoi                 audio  True       False              no model         yes
