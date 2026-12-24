@@ -28,6 +28,8 @@ from speechonnxmetrics.intrusive import (
     si_sdr,
     snr,
     stoi,
+    visqol_audio,
+    visqol_speech,
     vuv_error,
 )
 
@@ -448,7 +450,9 @@ class TestSpectralDistances:
 
 # -------------------------------------------------------------------- shared adversarial matrix
 
-ALL_METRICS = [stoi, estoi, si_sdr, sdr, snr, mcd, log_f0_rmse, vuv_error, lsd, msd, mel_l1]
+ALL_METRICS = [
+    stoi, estoi, visqol_speech, visqol_audio, si_sdr, sdr, snr, mcd, log_f0_rmse, vuv_error, lsd, msd, mel_l1,
+]
 # log_f0_rmse is undefined (by design, see TestF0Metrics.test_no_common_voiced_frame_raises)
 # when the degraded signal has no voiced frame at all, as an all-zero signal never does.
 _SUPPORTS_ALL_ZERO_DEGRADED = [m for m in ALL_METRICS if m is not log_f0_rmse]
@@ -479,3 +483,56 @@ class TestSharedAdversarialCases:
         y = _speechlike(2.0, SR, 0)
         with pytest.raises(IntrusiveMetricError):
             metric(y, SR, ref=x)
+
+
+def test_si_sdr_channels_first_pair_raises():
+    rng = np.random.RandomState(0)
+    ref = (rng.randn(16000) * 0.1).astype(np.float32)
+    deg = ref + (rng.randn(16000) * 0.01).astype(np.float32)
+    assert round(si_sdr(deg, 16000, ref=ref), 2) == 19.92
+    with pytest.raises(ValueError, match="channels-first"):
+        si_sdr(np.stack([deg, deg]), 16000, ref=np.stack([ref, ref]))
+
+
+class TestSiSdrSilentEstimate:
+    def test_all_zero_estimate_gives_the_floor(self):
+        x = _speechlike(1.0, SR, 0)
+        assert si_sdr(np.zeros_like(x), SR, ref=x) == -100.0
+
+    def test_estimate_orthogonal_to_the_reference_gives_the_floor(self):
+        ref = np.array([1.0, 0.0, 1.0, 0.0] * 250, dtype=np.float32)
+        deg = np.array([0.0, 1.0, 0.0, -1.0] * 250, dtype=np.float32)
+        assert si_sdr(deg, SR, ref=ref) == -100.0
+
+    def test_identical_signals_keep_the_cap(self):
+        x = _speechlike(1.0, SR, 0)
+        assert si_sdr(x, SR, ref=x) == 100.0
+
+    def test_all_zero_estimate_is_0_db_for_sdr_and_snr(self):
+        x = _speechlike(1.0, SR, 0)
+        silent = np.zeros_like(x)
+        assert sdr(silent, SR, ref=x) == pytest.approx(0.0, abs=1e-6)
+        assert snr(silent, SR, ref=x) == pytest.approx(0.0, abs=1e-6)
+
+
+class TestQuietReferenceEpsilon:
+    def test_si_sdr_is_scale_invariant_for_independent_noise(self):
+        rng = np.random.default_rng(0)
+        ref = rng.standard_normal(SR).astype(np.float32)
+        noise = rng.standard_normal(SR).astype(np.float32)
+        base = si_sdr((1e-14 * noise).astype(np.float32), SR, ref=ref)
+        for amplitude in (1e-15, 1e-16, 1e-20):
+            value = si_sdr((amplitude * noise).astype(np.float32), SR, ref=ref)
+            assert value == pytest.approx(base, abs=1e-6)
+
+    def test_all_zero_estimate_is_0_db_for_a_quiet_reference(self):
+        rng = np.random.default_rng(0)
+        ref = (1e-20 * rng.standard_normal(SR)).astype(np.float32)
+        silent = np.zeros_like(ref)
+        assert sdr(silent, SR, ref=ref) == pytest.approx(0.0, abs=1e-6)
+        assert snr(silent, SR, ref=ref) == pytest.approx(0.0, abs=1e-6)
+
+    def test_sdr_lower_clip_is_minus_100_db(self):
+        ref = np.full(SR, 1e-8, dtype=np.float32)
+        deg = np.ones(SR, dtype=np.float32)
+        assert sdr(deg, SR, ref=ref) == -100.0

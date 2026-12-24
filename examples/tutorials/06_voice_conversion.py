@@ -7,8 +7,8 @@ three INDEPENDENT goals at once, so it needs three metrics — any one alone is 
   2. utmos              -> does it sound natural?
   3. mcd               -> how far did the acoustics move? (mel-cepstral distortion, dB)
 
-We use the voiceclonnx demo set: source.wav (source voice), reference_aria.wav (the
-target speaker 'aria'), and several systems' conversions of the source into aria's voice.
+We use the clips in test/fixtures/audio/demo: source.wav (source voice), reference_aria.wav
+(the target speaker 'aria'), and two systems' conversions of the source into aria's voice.
 
     python examples/tutorials/06_voice_conversion.py
 
@@ -23,13 +23,12 @@ import speechonnxmetrics as s
 from speechonnxmetrics._dsp.audio import load_audio
 from speechonnxmetrics.speaker import speaker_similarity
 
-DEMO = "/home/miro/AgentWorkspaces/ml/voiceclonnx/demo"
+DEMO = os.path.join(os.path.dirname(__file__), "..", "..", "test", "fixtures", "audio", "demo")
 SOURCE = os.path.join(DEMO, "source.wav")            # source content + source voice
 TARGET = os.path.join(DEMO, "reference_aria.wav")    # the target speaker we aim for
 SYSTEMS = {                                           # each: source converted to 'aria'
-    "knnvc":     os.path.join(DEMO, "outputs", "knnvc__aria.wav"),
-    "openvoice": os.path.join(DEMO, "outputs", "openvoice__aria.wav"),
-    "cosyvoice": os.path.join(DEMO, "outputs", "cosyvoice__aria.wav"),
+    "bicodec":    os.path.join(DEMO, "bicodec__aria.wav"),
+    "chatterbox": os.path.join(DEMO, "chatterbox__aria.wav"),
 }
 
 print(__doc__)
@@ -60,9 +59,10 @@ for name, path in SYSTEMS.items():
     # 3) Acoustic distance to the source (same linguistic content). MCD uses internal
     #    time-warping, so loose alignment is fine. In a full VC benchmark you would
     #    measure MCD against a PARALLEL recording of the target speaker saying the same
-    #    words; here, distance-to-source content is an illustrative stand-in.
-    mcd = s.score(np.asarray(conv, dtype=np.float32), ["mcd"],
-                  ref=np.asarray(source_wav, dtype=np.float32), sr=conv_sr)["mcd"]
+    #    words; here, distance-to-source content is an illustrative stand-in. MCD values
+    #    compare only at one sample rate, so each conversion goes to the source rate.
+    conv_mcd, _ = load_audio(path, target_sr=source_sr)
+    mcd = s.score(conv_mcd, ["mcd"], ref=source_wav, sr=source_sr)["mcd"]
 
     print(f"{name:11}  {sim_target:9.3f}  {sim_source:10.3f}   {utmos:5.2f}   {mcd:6.2f} dB")
 
