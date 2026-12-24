@@ -23,8 +23,8 @@ from distillmos import ConvTransformerSQAModel
 FIXTURES = Path(__file__).parent
 AUDIO = FIXTURES / "audio"
 SR = 16000
-#: each clip is (file, samples): the file repeated or cut to ``samples`` at its own
-#: rate, ``None`` for the whole file
+#: each clip is (file, samples): the file from sample 16000 on, repeated or cut to ``samples``
+#: at its own rate, ``None`` for the whole file
 CLIPS = [
     ("demo/source.wav", None),
     ("demo/reference_aria.wav", None),
@@ -66,7 +66,7 @@ def main() -> None:
     for name, samples in CLIPS:
         x, rate = read(name)
         if samples:
-            x = np.resize(x, samples)
+            x = np.resize(x[SR:], samples)
         clips.append({"file": name, "samples": samples, "rate": rate, "mos": score(x, rate)})
     x, native = read("demo/source.wav")
     for rate in RATES:

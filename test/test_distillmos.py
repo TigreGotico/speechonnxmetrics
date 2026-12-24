@@ -16,6 +16,7 @@ from speechonnxmetrics._dsp.resample import hann_resample
 from speechonnxmetrics.mos.distillmos import WINDOW_SAMPLES, DistillMOS, windows
 
 FIXTURES = Path(__file__).parent / "fixtures"
+SR = 16000
 REFERENCE = json.loads((FIXTURES / "distillmos_fixture.json").read_text())
 
 
@@ -65,7 +66,7 @@ def test_parity_with_the_publisher() -> None:
         for clip in REFERENCE["clips"]:
             x, rate = load_audio(FIXTURES / "audio" / clip["file"], sample_rate=None)
             if clip["samples"]:
-                x = np.resize(x, clip["samples"])
+                x = np.resize(x[SR:], clip["samples"])
             if clip.get("resampled"):
                 x = hann_resample(x, rate, clip["rate"])
                 rate = clip["rate"]

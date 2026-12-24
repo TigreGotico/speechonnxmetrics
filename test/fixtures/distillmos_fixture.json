@@ -1,0 +1,122 @@
+{
+ "versions": {
+  "distillmos": "0.9.1",
+  "xls-r-sqa": "0.1.0",
+  "torch": "2.11.0+cpu",
+  "torchaudio": "2.11.1+cpu"
+ },
+ "clips": [
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 16000,
+   "mos": 4.732422351837158
+  },
+  {
+   "file": "demo/reference_aria.wav",
+   "samples": null,
+   "rate": 16000,
+   "mos": 4.577751159667969
+  },
+  {
+   "file": "demo/reference_sonia.wav",
+   "samples": null,
+   "rate": 16000,
+   "mos": 4.682168960571289
+  },
+  {
+   "file": "demo/bicodec__aria.wav",
+   "samples": null,
+   "rate": 16000,
+   "mos": 4.65153169631958
+  },
+  {
+   "file": "lect/pt-PT_2.wav",
+   "samples": null,
+   "rate": 16000,
+   "mos": 2.8137545585632324
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 400,
+   "rate": 16000,
+   "mos": 1.6091694831848145
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 122879,
+   "rate": 16000,
+   "mos": 4.720923900604248
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 122880,
+   "rate": 16000,
+   "mos": 4.718656539916992
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 122881,
+   "rate": 16000,
+   "mos": 4.735126972198486
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 138881,
+   "rate": 16000,
+   "mos": 4.729067802429199
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 480000,
+   "rate": 16000,
+   "mos": 4.729639053344727
+  },
+  {
+   "file": "demo/chatterbox__aria.wav",
+   "samples": null,
+   "rate": 24000,
+   "mos": 4.776091575622559
+  },
+  {
+   "file": "demo/chatterbox__sonia.wav",
+   "samples": null,
+   "rate": 24000,
+   "mos": 4.7680864334106445
+  },
+  {
+   "file": "bicodec_aria.wav",
+   "samples": null,
+   "rate": 10000,
+   "mos": 3.7966179847717285
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 8000,
+   "resampled": true,
+   "mos": 4.494375228881836
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 22050,
+   "resampled": true,
+   "mos": 4.724366188049316
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 24000,
+   "resampled": true,
+   "mos": 4.7233991622924805
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 48000,
+   "resampled": true,
+   "mos": 4.722533226013184
+  }
+ ]
+}
