@@ -113,7 +113,15 @@ mel_l1                audio  True       False              no model         yes
 mer                   text   True       False              no model         yes
 msd                   audio  True       False              no model         yes
 nisqa                 audio  False      True               CC-BY-NC-SA-4.0  no
+nisqa_dim             audio  False      True               CC-BY-NC-SA-4.0  no
+nisqa_mos_only        audio  False      True               CC-BY-NC-SA-4.0  no
+nisqa_tts             audio  False      True               CC-BY-NC-SA-4.0  no
 plcmos                audio  False      True               MIT              yes
+plcmos_v0             audio  True       True               MIT              yes
+plcmos_v1             audio  False      True               MIT              yes
+plcmos_v1_intrusive   audio  True       True               MIT              yes
+plcmos_v2             audio  False      True               MIT              yes
+plcmos_v2_val         audio  False      True               MIT              yes
 scoreq                audio  False      True               CC-BY-NC-4.0     no
 scoreq_ref            audio  True       True               CC-BY-NC-4.0     no
 scoreq_ref_synthetic  audio  True       True               CC-BY-NC-4.0     no
