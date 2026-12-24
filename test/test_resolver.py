@@ -47,7 +47,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 @pytest.fixture(autouse=True)
 def no_pause(monkeypatch):
-    monkeypatch.setattr(resolver, "RETRY_PAUSES", (0, 0), raising=False)
+    monkeypatch.setattr(resolver, "RETRY_PAUSES", (0, 0))
 
 
 @pytest.fixture
@@ -87,7 +87,6 @@ TRANSIENT = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason="a download is tried once")
 @pytest.mark.parametrize("fault", [fault for fault, _ in TRANSIENT])
 def test_a_download_that_fails_once_is_tried_again(tmp_path, monkeypatch, server, fault):
     monkeypatch.setattr(resolver, "TIMEOUT", 1)
@@ -98,7 +97,6 @@ def test_a_download_that_fails_once_is_tried_again(tmp_path, monkeypatch, server
     assert _files(tmp_path) == ["m.onnx"]
 
 
-@pytest.mark.xfail(strict=True, reason="a download is tried once")
 @pytest.mark.parametrize("fault, error", TRANSIENT)
 def test_a_download_that_always_fails_gives_its_error_after_three_tries(tmp_path, monkeypatch, server, fault, error):
     monkeypatch.setattr(resolver, "TIMEOUT", 1)

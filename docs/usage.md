@@ -172,6 +172,8 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
 - A model that upstream publishes outside Hugging Face downloads from its URL into
   `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
+- Such a download has 3 tries. A timeout, a dropped connection or a 5xx answer starts the
+  next one, after 1 s and then 3 s. A 4xx answer or a wrong checksum ends it at once.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
 - The metrics with `requires_download=True` download a model: the seven MOS predictors,
   the four SCOREQ metrics and `audiobox_aesthetics`. The other intrusive metrics and the text metrics never download.
