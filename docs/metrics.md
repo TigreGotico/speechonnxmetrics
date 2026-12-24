@@ -33,7 +33,10 @@ base class.
 | `utmos` | 16 kHz mono | float | UTMOS22 naturalness MOS. Affine rescale baked into the exported graph |
 | `utmost` | 16 kHz mono | float | UTMOST quality MOS (qMOS) for emotional TTS. WavLM-Large. Centre-cropped to 8 s inside the graph |
 | `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side |
+| `dnsmos_personalized` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 for personalized noise suppression |
+| `dnsmos_two_model` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 of the first release. No value for a clip under 2 s |
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
+| `dnsmos_p808_speechmos` | 16 kHz only | float | P.808 as the `speechmos` package computes it |
 | `sigmos` | 48 kHz | dict `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl` | P.804 seven-dimension prediction |
 | `nisqa` | rate-adaptive | dict `mos`, `noi`, `dis`, `col`, `loud` | never resamples. Derives mel hop/window from the file's own rate |
 | `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
@@ -45,6 +48,7 @@ NISQA and PLCMOS publish more than one model. Each model has the name `<metric>_
 `NISQA(version=...)` and `PLCMOS(version=...)` select the same models. The name without a suffix
 is the default: `nisqa` is `nisqa_dim`, and `plcmos` is `plcmos_v2`. **The numbers of two
 versions are not comparable.** Report the name with each score, and compare systems with one name.
+For the DNSMOS versions, see [Which DNSMOS](#which-dnsmos).
 
 | name | reference | output | what it is for |
 |---|---|---|---|
@@ -80,7 +84,30 @@ it. The v2 PLCMOS models reject audio shorter than 1281 samples at 16 kHz. Audio
 windows without overlap, pads the last one behind a mask, and weights each window by its
 real samples.
 
-**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos` and each `plcmos` version are MIT. `audiobox_aesthetics` is
+### Which DNSMOS
+
+| purpose | metric |
+| :--- | :--- |
+| Report overall quality, or compare with a result of `dnsmos_local.py` | `dnsmos_p808` and `dnsmos` |
+| Noise suppression that must keep one target speaker | `dnsmos_personalized` |
+| Compare with a result of the first DNSMOS P.835 script | `dnsmos_two_model` |
+| Compare with a result of the `speechmos` package | `dnsmos_p808_speechmos` for P.808, `dnsmos` or `dnsmos_personalized` for P.835 |
+
+The values of two versions are not comparable. Report the metric name with each number.
+
+`dnsmos_p808_speechmos` raises `ValueError` for audio at another rate than 16 kHz.
+`speechmos` refuses such an array. It resamples a file with `soxr`, which this package does
+not have. `dnsmos_two_model` computes what the first script computes with `librosa` 0.8.1.
+That script pins no `librosa` and does not resample. This package resamples another rate as
+it does for `dnsmos`.
+
+The class takes the same choice: `DNSMOS(version="personalized")`,
+`DNSMOS(version="two_model")` and `DNSMOSP808(version="speechmos")`.
+`DNSMOS(personalized=True)` is the personalized version too. `all_windows=True`, for
+[long clips](#long-clips), goes with each version. It changes nothing for `dnsmos_two_model`,
+whose 9 s windows lose none.
+
+**Licence:** `utmos`, the DNSMOS metrics, `sigmos` and each `plcmos` version are MIT. `audiobox_aesthetics` is
 CC BY 4.0, with attribution to Meta. **The weights of each `nisqa` version are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
@@ -111,6 +138,13 @@ microsoft/SIG-Challenge. The package computes what these scripts compute:
 - The P.808 features are those of `librosa` 0.8.1: reflect padding, and FFT bins on an even
   grid up to 8 kHz. These are most likely the features of the model training.
 
+#### Memory
+
+Each DNSMOS model runs one window at a time, as its script does, so the memory of the model run
+does not grow with the clip. On a clip of 60 s on one CPU thread, the process peaks at about
+0.3 GB for `dnsmos`, 0.55 GB for `dnsmos_two_model` and 0.2 GB for `dnsmos_p808`. An older
+release runs all windows in one batch: at least 4 GB for `dnsmos`, 1.5 GB for `dnsmos_p808`.
+
 #### Long clips
 
 By default, DNSMOS does not score seconds 15 to 24 of a long clip, because the script of
@@ -122,7 +156,12 @@ The script repeats a clip that is shorter than a window until it covers one. So 
 to 9 s, 4.25 to 4.504 s, 2.125 to 2.252 s or 1.063 to 1.126 s loses windows too, and so on for
 each half. Such lengths are common in TTS evaluation. The `speechmos` package does the same.
 
-To score each full window, pass `all_windows=True` to `DNSMOS` or `DNSMOSP808`. These
+The script also counts whole seconds. A clip whose length is not a whole number of seconds can
+lose its last window: of the 2 windows of a 10.5 s clip, the script scores 1.
+`all_windows=True` scores both.
+
+To score each full window, pass `all_windows=True` to `DNSMOS` or `DNSMOSP808`, for each
+version of them. These
 values are not the values of the script.
 
 #### Older releases and other implementations
@@ -130,13 +169,14 @@ values are not the values of the script.
 A score from an older release can differ for three causes. It resamples with
 `kaiser_resample`, it makes other P.808 features, and it scores the windows that the script
 loses. The third cause applies to clips of 17 s or more, and to the short clips that repeat to
-that length: see [Long clips](#long-clips). A score from the `speechmos` package with a current
-`librosa` can differ, because it resamples with `soxr_hq` and makes other P.808 features. So
+that length: see [Long clips](#long-clips). A score from the `speechmos` package with `librosa` 0.9.1
+or later (the frequency grid is the same in 0.9.1, 0.10.2 and 1.0.1) can differ, because it
+resamples with `soxr_hq` and makes other P.808 features. So
 can a score from the script with `resampy` 0.2.2, which has another filter.
 `DNSMOS(resampy="0.2.2")` and `DNSMOSP808(resampy="0.2.2")` compute that last one.
 
-The table gives the largest difference that we measured on 6 clips that lose no window,
-converted to each rate.
+The table gives the largest difference that we measured on 6 clips, converted to each rate.
+On these clips, the script scores each window that an older release scores.
 
 | metric | clip rate | from an older release | from `speechmos` | from `resampy` 0.2.2 |
 | :--- | :--- | ---: | ---: | ---: |

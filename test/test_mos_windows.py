@@ -37,6 +37,13 @@ def test_the_default_skips_the_windows_at_119_to_122_s() -> None:
     assert _starts(segment(x)) == [*range(7), *range(24, 119)]
 
 
+def test_the_default_counts_whole_seconds() -> None:
+    # 2 windows fit in 10.5 s, and the script counts int(10 - 9.01) + 1 = 1
+    x = np.arange(int(10.5 * 16000), dtype=np.float32)
+    assert _starts(segment(x)) == [0]
+    assert _starts(segment(x, all_windows=True)) == [0, 1]
+
+
 @pytest.mark.parametrize("seconds, count", [(16.5, 8), (17.5, 9), (36, 27)])
 def test_all_windows_takes_each_full_window(seconds, count) -> None:
     x = np.arange(int(seconds * 16000), dtype=np.float32)
@@ -68,3 +75,34 @@ def test_all_windows_gives_the_mean_over_each_window() -> None:
     triplets = [DNSMOS()(w, 16000) for w in windows]
     mean = {k: np.mean([t[k] for t in triplets]) for k in triplets[0]}
     assert DNSMOS(all_windows=True)(clip, 16000) == pytest.approx(mean, abs=1e-5)
+
+
+@pytest.mark.models
+@pytest.mark.parametrize("name", ["two_model", "speechmos"])
+def test_each_version_scores_a_long_clip_as_its_upstream(name) -> None:
+    want = json.loads((FIXTURES / "mos_long_fixture.json").read_text())[f"16000_{name}"]
+    metric = DNSMOS(version=name) if name == "two_model" else DNSMOSP808(version=name)
+    clip = long_clip().astype(np.float32) / 32768.0
+    assert metric(clip, 16000) == pytest.approx(want, abs=1e-5)
+
+
+def test_all_windows_changes_nothing_for_the_9_s_windows() -> None:
+    x = np.arange(36 * 16000, dtype=np.float32)
+    assert np.array_equal(segment(x, length=9), segment(x, all_windows=True, length=9))
+
+
+@pytest.mark.models
+@pytest.mark.parametrize("metric", [
+    DNSMOS(), DNSMOS(personalized=True), DNSMOS(version="two_model"), DNSMOSP808(),
+], ids=lambda m: m.name)
+def test_a_long_clip_runs_one_window_at_a_time(metric, monkeypatch) -> None:
+    sessions = metric.session if isinstance(metric.session, tuple) else (metric.session,)
+    batches = []
+    for session in sessions:
+        def run(outputs, feed, *, real=session.run):
+            batches.append(feed["input_1"].shape[0])
+            return real(outputs, feed)
+
+        monkeypatch.setattr(session, "run", run)
+    metric(np.full(20 * 16000, 0.1, dtype=np.float32), 16000)
+    assert set(batches) == {1}

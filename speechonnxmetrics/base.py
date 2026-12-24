@@ -179,7 +179,7 @@ class OnnxMetric(abc.ABC):
                     self._session = self._create_session()
         return self._session
 
-    def _create_session(self) -> Any:
+    def _create_session(self, hf_file: str = "") -> Any:
         import onnxruntime as ort  # type: ignore[import-untyped]
 
         from speechonnxmetrics.resolver import resolve
@@ -187,7 +187,7 @@ class OnnxMetric(abc.ABC):
         requested = list(self.providers) if self.providers is not None else _env_providers()
         providers = _resolve_providers(requested, ort.get_available_providers())
         path = resolve(
-            self.model.url or self.model.hf_file,
+            hf_file or self.model.url or self.model.hf_file,
             hf_repo=self.model.hf_repo,
             revision=self.model.revision,
             cache_dir=self.cache_dir,

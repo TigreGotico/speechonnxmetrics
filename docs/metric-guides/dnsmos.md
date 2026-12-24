@@ -8,8 +8,9 @@ see: sigmos.md
 -->
 
 DNSMOS predicts the quality of noise-suppressed speech without a reference. This page
-covers two registry metrics: `dnsmos`, the P.835 triplet, and `dnsmos_p808`, one P.808
-score.
+covers the registry metrics of DNSMOS: `dnsmos`, the P.835 triplet, `dnsmos_p808`, one
+P.808 score, and their other versions. [Which DNSMOS](../metrics.md#which-dnsmos) tells them
+apart.
 
 ## History
 
@@ -38,10 +39,10 @@ them to MOS, and this package applies it. Without that step the numbers look cor
 but are wrong.
 
 The package computes what `dnsmos_local.py` of the DNS Challenge computes with `librosa`
-0.8.1 and `resampy` 0.4.3. An older release of this package gives other values. On clips that
-lose no window, `dnsmos_p808`
+0.8.1 and `resampy` 0.4.3. An older release of this package gives other values. On clips where
+the script scores each window that such a release scores, `dnsmos_p808`
 differs by up to 0.068 MOS on 16 kHz clips and 0.19 at other rates, and `dnsmos` by up to
-0.10 at other rates than 16 kHz. The `speechmos` package with a current `librosa`, and the
+0.10 at other rates than 16 kHz. The `speechmos` package with `librosa` 0.9.1 or later, and the
 script with `resampy` 0.2.2, differ too. For the values of `resampy` 0.2.2, pass
 `resampy="0.2.2"` to `DNSMOS` or `DNSMOSP808`.
 [Predictors](../metrics.md) gives the table.
