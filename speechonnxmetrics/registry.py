@@ -173,6 +173,7 @@ _MOS_SPECS: list[tuple[str, Any, str]] = [
         "NISQA-v2 five-dimension quality prediction (1-5); NonCommercial weights",
     ),
     *((m.name, m, m.model.description) for m in map(mos.NISQA, ["dim", "mos_only", "tts"])),
+    ("squim_objective", mos.SquimObjective(), "SQUIM STOI, PESQ and SI-SDR estimates without a reference"),
     ("plcmos", mos.PLCMOS(), "PLCMOS v2 packet loss concealment MOS (1-5)"),
     *((m.name, m, f"{m.model.description} (1-5)") for m in map(mos.PLCMOS, ["v0", "v1", "v1_intrusive", "v2_val", "v2"])),
     (

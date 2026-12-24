@@ -80,6 +80,7 @@ metric that gives several values adds a dotted name for each:
 | `dnsmos` | `dnsmos.sig`, `dnsmos.bak`, `dnsmos.ovrl` |
 | `nisqa` | `nisqa.mos`, `nisqa.noi`, `nisqa.dis`, `nisqa.col`, `nisqa.loud` |
 | `nisqa_dim` | `nisqa_dim.mos`, `nisqa_dim.noi`, `nisqa_dim.dis`, `nisqa_dim.col`, `nisqa_dim.loud` |
+| `squim_objective` | `squim_objective.stoi`, `squim_objective.pesq`, `squim_objective.si_sdr` |
 | `sigmos` | `sigmos.col`, `sigmos.disc`, `sigmos.loud`, `sigmos.noise`, `sigmos.reverb`, `sigmos.sig`, `sigmos.ovrl` |
 
 ## Text metrics

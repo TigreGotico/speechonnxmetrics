@@ -17,8 +17,10 @@ from speechonnxmetrics.mos.nisqa import NISQA
 from speechonnxmetrics.mos.plcmos import PLCMOS
 from speechonnxmetrics.mos.scoreq import SCOREQ, SCOREQRef, SCOREQRefSynthetic, SCOREQSynthetic
 from speechonnxmetrics.mos.sigmos import SIGMOS
+from speechonnxmetrics.mos.squim import SquimObjective
 from speechonnxmetrics.mos.utmos import UTMOS
 from speechonnxmetrics.mos.utmost import UTMOST
 
 __all__ = ["AudioboxAesthetics", "DNSMOS", "DNSMOSP808", "NISQA", "PLCMOS", "SIGMOS", "UTMOS", "UTMOST"]
+__all__ += ["SquimObjective"]
 __all__ += ["SCOREQ", "SCOREQRef", "SCOREQRefSynthetic", "SCOREQSynthetic"]

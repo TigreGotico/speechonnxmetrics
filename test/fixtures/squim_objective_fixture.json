@@ -1,0 +1,532 @@
+{
+ "versions": {
+  "torch": "2.11.0+cpu",
+  "torchaudio": "2.11.1+cpu"
+ },
+ "clips": [
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9990803003311157,
+    "pesq": 4.292863368988037,
+    "si_sdr": 30.398752212524414
+   }
+  },
+  {
+   "file": "demo/reference_aria.wav",
+   "samples": null,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9967825412750244,
+    "pesq": 3.9854419231414795,
+    "si_sdr": 29.61046028137207
+   }
+  },
+  {
+   "file": "demo/reference_sonia.wav",
+   "samples": null,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9902369379997253,
+    "pesq": 3.1475729942321777,
+    "si_sdr": 24.503870010375977
+   }
+  },
+  {
+   "file": "demo/bicodec__aria.wav",
+   "samples": null,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9913161993026733,
+    "pesq": 3.5690388679504395,
+    "si_sdr": 18.476930618286133
+   }
+  },
+  {
+   "file": "lect/pt-PT_2.wav",
+   "samples": null,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9227500557899475,
+    "pesq": 3.3303987979888916,
+    "si_sdr": 25.24427604675293
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 64,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.2987724244594574,
+    "pesq": 2.24764347076416,
+    "si_sdr": -6.2999749183654785
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 95,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.3199581503868103,
+    "pesq": 2.2704100608825684,
+    "si_sdr": -4.478687286376953
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 96,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.6396399140357971,
+    "pesq": 1.932206153869629,
+    "si_sdr": -4.481573104858398
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 127,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.6440074443817139,
+    "pesq": 1.9475387334823608,
+    "si_sdr": -4.541082859039307
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1120,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9909404516220093,
+    "pesq": 3.4962351322174072,
+    "si_sdr": 19.142559051513672
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1151,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9911755323410034,
+    "pesq": 3.4919686317443848,
+    "si_sdr": 19.19780921936035
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1152,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9918720126152039,
+    "pesq": 3.340609073638916,
+    "si_sdr": 19.924184799194336
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1183,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9918991327285767,
+    "pesq": 3.351170301437378,
+    "si_sdr": 19.964920043945312
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1184,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.992973804473877,
+    "pesq": 3.25395131111145,
+    "si_sdr": 17.933109283447266
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1215,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9929686188697815,
+    "pesq": 3.2495946884155273,
+    "si_sdr": 17.955078125
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1216,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9960156083106995,
+    "pesq": 2.9321722984313965,
+    "si_sdr": 18.144454956054688
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 1247,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9959302544593811,
+    "pesq": 2.9240078926086426,
+    "si_sdr": 18.095191955566406
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 2272,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9950597882270813,
+    "pesq": 3.5434069633483887,
+    "si_sdr": 22.9857120513916
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 2303,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9950951337814331,
+    "pesq": 3.543802499771118,
+    "si_sdr": 23.000307083129883
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 2304,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9952554106712341,
+    "pesq": 3.5486085414886475,
+    "si_sdr": 23.037254333496094
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 2335,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9953005313873291,
+    "pesq": 3.5497100353240967,
+    "si_sdr": 23.052532196044922
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 2336,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9947249293327332,
+    "pesq": 3.544010877609253,
+    "si_sdr": 23.056028366088867
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 2367,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9947537183761597,
+    "pesq": 3.5453271865844727,
+    "si_sdr": 23.069204330444336
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 3392,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9951142072677612,
+    "pesq": 3.3890697956085205,
+    "si_sdr": 23.168004989624023
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 3423,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9951196908950806,
+    "pesq": 3.3893487453460693,
+    "si_sdr": 23.161222457885742
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 3424,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9950236082077026,
+    "pesq": 3.4664111137390137,
+    "si_sdr": 23.155595779418945
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 3455,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9950161576271057,
+    "pesq": 3.466799259185791,
+    "si_sdr": 23.150650024414062
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 3456,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9963365793228149,
+    "pesq": 3.4605133533477783,
+    "si_sdr": 23.391132354736328
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 3487,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9963416457176208,
+    "pesq": 3.4601669311523438,
+    "si_sdr": 23.394126892089844
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 4544,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9979540109634399,
+    "pesq": 3.4257447719573975,
+    "si_sdr": 24.336654663085938
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 4575,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9979494214057922,
+    "pesq": 3.4256465435028076,
+    "si_sdr": 24.33864402770996
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 4576,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9985983967781067,
+    "pesq": 3.3786919116973877,
+    "si_sdr": 25.179088592529297
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 4607,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9985973238945007,
+    "pesq": 3.3788931369781494,
+    "si_sdr": 25.183090209960938
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 4608,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.998384952545166,
+    "pesq": 3.3493213653564453,
+    "si_sdr": 25.037113189697266
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 4639,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9983830451965332,
+    "pesq": 3.349174976348877,
+    "si_sdr": 25.04163360595703
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 5696,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9988316893577576,
+    "pesq": 3.751467227935791,
+    "si_sdr": 26.098281860351562
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 5727,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9988369345664978,
+    "pesq": 3.752620220184326,
+    "si_sdr": 26.0906925201416
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 5728,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9992818236351013,
+    "pesq": 3.630887031555176,
+    "si_sdr": 26.05575180053711
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 5759,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9992808699607849,
+    "pesq": 3.633312225341797,
+    "si_sdr": 26.053613662719727
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 6848,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9992557168006897,
+    "pesq": 3.892204999923706,
+    "si_sdr": 25.92927360534668
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 6879,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9992577433586121,
+    "pesq": 3.8918111324310303,
+    "si_sdr": 25.923582077026367
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 6880,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9992192983627319,
+    "pesq": 3.9070098400115967,
+    "si_sdr": 26.13434600830078
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 6911,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.999218225479126,
+    "pesq": 3.9071831703186035,
+    "si_sdr": 26.1370906829834
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 16032,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9994999170303345,
+    "pesq": 4.178189277648926,
+    "si_sdr": 28.055940628051758
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 16063,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9994999170303345,
+    "pesq": 4.178156852722168,
+    "si_sdr": 28.055450439453125
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": 160000,
+   "rate": 16000,
+   "scores": {
+    "stoi": 0.9992049336433411,
+    "pesq": 4.2677202224731445,
+    "si_sdr": 30.51335906982422
+   }
+  },
+  {
+   "file": "demo/chatterbox__aria.wav",
+   "samples": null,
+   "rate": 24000,
+   "scores": {
+    "stoi": 0.9984601736068726,
+    "pesq": 3.932692289352417,
+    "si_sdr": 29.058034896850586
+   }
+  },
+  {
+   "file": "bicodec_aria.wav",
+   "samples": null,
+   "rate": 10000,
+   "scores": {
+    "stoi": 0.9949483871459961,
+    "pesq": 3.6944005489349365,
+    "si_sdr": 19.089168548583984
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 8000,
+   "resampled": true,
+   "scores": {
+    "stoi": 0.9983484745025635,
+    "pesq": 4.177689075469971,
+    "si_sdr": 29.886882781982422
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 22050,
+   "resampled": true,
+   "scores": {
+    "stoi": 0.999104917049408,
+    "pesq": 4.295602798461914,
+    "si_sdr": 30.320661544799805
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 24000,
+   "resampled": true,
+   "scores": {
+    "stoi": 0.999104917049408,
+    "pesq": 4.2956085205078125,
+    "si_sdr": 30.31971549987793
+   }
+  },
+  {
+   "file": "demo/source.wav",
+   "samples": null,
+   "rate": 48000,
+   "resampled": true,
+   "scores": {
+    "stoi": 0.9991047978401184,
+    "pesq": 4.295567989349365,
+    "si_sdr": 30.320127487182617
+   }
+  }
+ ]
+}

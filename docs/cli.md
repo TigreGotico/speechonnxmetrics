@@ -130,6 +130,7 @@ sdr                   audio  True       False              no model         yes
 si_sdr                audio  True       False              no model         yes
 sigmos                audio  False      True               MIT              yes
 snr                   audio  True       False              no model         yes
+squim_objective       audio  False      True               CC-BY-4.0        yes
 stoi                  audio  True       False              no model         yes
 utmos                 audio  False      True               MIT              yes
 utmost                audio  False      True               CC-BY-NC-4.0     no

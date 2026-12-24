@@ -17,6 +17,7 @@ measures, its range and direction, when to use it, and the call in this library.
 | No-reference MOS | [UTMOS](utmos.md) | Naturalness MOS for synthesized speech |
 | No-reference MOS | [DNSMOS](dnsmos.md) | DNSMOS P.835 and P.808, for noise suppression |
 | No-reference MOS | [SIGMOS](sigmos.md) | The seven P.804 quality dimensions |
+| No-reference signal measures | [SQUIM objective](squim.md) | STOI, PESQ and SI-SDR estimates without a clean signal |
 | No-reference MOS | [UTMOST](utmost.md) | Quality MOS for emotional speech, with NonCommercial weights |
 | No-reference MOS | [NISQA](nisqa.md) | Overall quality and four dimensions, with NonCommercial weights |
 | No-reference MOS | [PLCMOS](plcmos.md) | Quality MOS for packet loss concealment |

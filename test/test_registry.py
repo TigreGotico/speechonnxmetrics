@@ -39,7 +39,7 @@ def test_list_metrics_filters_by_requires_download():
     assert all(not e.requires_download for e in registry.list_metrics(requires_download=False))
     # the metrics that run an ONNX model; everything else is pure numpy
     assert {e.name for e in registry.list_metrics(requires_download=True)} == {
-        "dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa",
+        "dnsmos", "dnsmos_p808", "squim_objective", "sigmos", "utmos", "utmost", "nisqa",
         "plcmos", "audiobox_aesthetics",
         "nisqa_dim", "nisqa_mos_only", "nisqa_tts",
         "plcmos_v0", "plcmos_v1", "plcmos_v1_intrusive", "plcmos_v2_val", "plcmos_v2",
@@ -98,6 +98,7 @@ _DNSMOS = "https://pypi.org/project/speechmos/0.0.1.1/"
 _PACKAGE = "https://github.com/TigreGotico/speechonnxmetrics/blob/dev/LICENSE"
 _VISQOL = "https://github.com/google/visqol/blob/a1598b143e73441b19d7ca054f55cd8f920565bf/LICENSE"
 _SCOREQ = "https://zenodo.org/records/15739280"
+_SQUIM = "https://github.com/pytorch/audio/blob/v2.11.1/src/torchaudio/pipelines/_squim_pipeline.py"
 
 #: what the publisher of each model states
 _MODEL_LICENSES = {
@@ -105,6 +106,7 @@ _MODEL_LICENSES = {
     "dnsmos_p808": ("MIT", "yes", _DNSMOS),
     "sigmos": ("MIT", "yes", _GH + "microsoft/SIG-Challenge/blob/bf4525153b6ed998f19d9e79ff1fd00f55dec42b/LICENSE"),
     "utmos": ("MIT", "yes", _GH + "sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/LICENSE"),
+    "squim_objective": ("CC-BY-4.0", "yes", _SQUIM),
     "utmost": ("CC-BY-NC-4.0", "no", _HF + "sarulab-speech/UTMOST/blob/b2c77d39a40a7ff097b2cd722c2be910d69cc818/README.md"),
     "nisqa": (
         "CC-BY-NC-SA-4.0", "no",

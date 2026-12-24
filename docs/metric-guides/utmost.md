@@ -66,4 +66,4 @@ Face. [Models and licences](../models.md) gives the export details and the licen
 terms.
 
 ---
-[← SIGMOS](sigmos.md) · [Home](../index.md) · [NISQA →](nisqa.md)
+[← SQUIM objective](squim.md) · [Home](../index.md) · [NISQA →](nisqa.md)
