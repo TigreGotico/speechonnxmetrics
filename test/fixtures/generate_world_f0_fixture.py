@@ -54,6 +54,7 @@ def signals() -> dict[str, tuple[np.ndarray, int]]:
         "sweep_22k": (sweep, 22050),
         "noise_22k": (np.random.default_rng(0).standard_normal(22050) * 0.1, 22050),
         "silence_22k": (np.zeros(22050), 22050),
+        "empty_22k": (np.zeros(0), 22050),
         "short_100_22k": (speech[20000:20100], 22050),
         "short_600_22k": (speech[20000:20600], 22050),
         "short_1200_22k": (speech[20000:21200], 22050),
