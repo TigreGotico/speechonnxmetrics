@@ -10,9 +10,8 @@ see: metric-guides/README.md
 This page lists each ONNX model that the package downloads, and its licence. PLCMOS comes from a
 URL of its upstream repository and the SCOREQ files come from Zenodo. These go into
 `$XDG_DATA_HOME/speechonnxmetrics/url`. Each other model lives in its own Hugging Face repo under
-the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner (`TigreGotico`) and
-Audiobox-Aesthetics (`jenyasn`, a third party), and goes into
-`$XDG_DATA_HOME/speechonnxmetrics/hf`. The package fetches a model on first use. Constructing a
+the `OpenVoiceOS-Model-Exports` org, except the Arabic phone aligner (`TigreGotico`), and
+goes into `$XDG_DATA_HOME/speechonnxmetrics/hf`. The package fetches a model on first use. Constructing a
 metric downloads nothing. The session, and therefore the download, is created lazily on the first
 call.
 
@@ -83,7 +82,7 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `plcmos_v1` | none: URL | [`plcmos_v1_nonintrusive.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v1_nonintrusive.onnx) | SHA-256 `9aca9f5ddd998f0a304cc063b6620832c37cf65627c242accffb8dc38acb8c79` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | v1 MOS |
 | `plcmos_v1_intrusive` | none: URL | [`plcmos_v1_intrusive.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v1_intrusive.onnx) | SHA-256 `748d2c08694d46aff31668c00c5182b0338d5441edafb1092cb8ecdfd71d286e` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | v1 MOS with a reference |
 | `plcmos_v0` | none: URL | [`plcmos_v0.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v0.onnx) | SHA-256 `34ca776550b1ef611eca849463ad9de52e4f27b2a26632969ae44b7530d8f934` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | v0 (alpha) MOS with a reference |
-| `audiobox_aesthetics` | `jenyasn/audiobox-aesthetics-onnx` | `audiobox-aesthetics.onnx` | `ef5cfe4f19a7c77987fc855b75a3b9017731e4db` | CC BY 4.0 | [`facebook/audiobox-aesthetics`](https://huggingface.co/facebook/audiobox-aesthetics), exported by a third party | 16 kHz | `ce`, `cu`, `pc`, `pq`, each on a nominal 1-10 scale. Not a MOS |
+| `audiobox_aesthetics` | `OpenVoiceOS-Model-Exports/audiobox-aesthetics-onnx` | `audiobox-aesthetics.onnx` | `6ed11a04fcd2076a16cf41b3d3987cc616e09180` | CC BY 4.0 | exported here from [`facebook/audiobox-aesthetics`](https://huggingface.co/facebook/audiobox-aesthetics) at `9b1dd8e5df9af7216e836a98974fe3b82c56ded6` | 16 kHz | `ce`, `cu`, `pc`, `pq`, each on a nominal 1-10 scale. Not a MOS |
 
 NISQA and UTMOST live in their own HF repos because their weights are NonCommercial. UTMOST predicts several outputs upstream (emotion
 similarity, valence, arousal, dominance, emotion category). The exported graph keeps only
@@ -143,12 +142,11 @@ Carleigh Wood, Ann Lee and Wei-Ning Hsu. The
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Parts of the code come from
 [WavLM](https://github.com/microsoft/unilm/tree/master/wavlm) (Microsoft, MIT).
 
-The change to the original is a conversion to ONNX. The Hugging Face user `jenyasn`
-published it under the same licence, with the export script. Neither Meta nor this project
-made the file. The weights in the file are equal to
-the weights that Meta published, and the scores agree with Meta's package
-([measured agreement](metric-guides/audiobox-aesthetics.md#agreement-with-metas-package)). The file has the
-SHA-256 `ff86086d28f9a3a259c4cd26c39f0b069e20582ba5e8c4e072de0a8e54e7a3cf`.
+The change to the original is a conversion to ONNX. The weights are not trained again.
+`conversion/export_audiobox_aesthetics.py` makes the file from `model.safetensors` of the
+publisher and checks its scores against Meta's package
+([measured agreement](metric-guides/audiobox-aesthetics.md#agreement-with-metas-package)). The
+file has the SHA-256 `13f85b253b55633dde0b8e96741a58d3d913e599a35705cd8c3d7fbd6862cce5`.
 
 ## SCOREQ
 
@@ -235,6 +233,7 @@ NISQA was exported from its PyTorch checkpoint at opset 17.
 checkpoints, and checks both against the torch model.
 `conversion/export_utmost.py` regenerates `utmost.onnx` and `utmost.fp16.onnx` from the
 upstream UTMOST code and weights, and checks both against the torch model.
+`conversion/export_audiobox_aesthetics.py` regenerates `audiobox-aesthetics.onnx`.
 `conversion/export_allosaurus.py` and `conversion/export_wav2vec2_espeak.py` regenerate
 the two phone recognisers and write the reference outputs the tests compare against.
 
