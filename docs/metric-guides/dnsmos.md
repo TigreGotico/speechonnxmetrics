@@ -61,4 +61,4 @@ Reddy, Gopal, Cutler, *DNSMOS* (ICASSP 2021) and *DNSMOS P.835* (ICASSP 2022). I
 P.808 and P.835. [Models and licences](../models.md) gives the model details.
 
 ---
-[← UTMOS](utmos.md) · [Home](../index.md) · [SIGMOS →](sigmos.md)
+[← UTMOSv2](utmosv2.md) · [Home](../index.md) · [SIGMOS →](sigmos.md)

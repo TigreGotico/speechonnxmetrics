@@ -1,5 +1,5 @@
-"""The MOS predictors DNSMOS (P.835 and P.808), SIGMOS (P.804), UTMOS, UTMOST, NISQA, PLCMOS and
-SCOREQ, and Audiobox-Aesthetics, whose scores are not a MOS.
+"""The MOS predictors DNSMOS (P.835 and P.808), SIGMOS (P.804), UTMOS, UTMOSv2, UTMOST, NISQA, PLCMOS
+and SCOREQ, and Audiobox-Aesthetics, whose scores are not a MOS.
 
 Each metric is an :class:`~speechonnxmetrics.base.OnnxMetric` subclass, so importing
 this module builds no inference session and touches neither disk nor network — the
@@ -19,6 +19,7 @@ from speechonnxmetrics.mos.scoreq import SCOREQ, SCOREQRef, SCOREQRefSynthetic, 
 from speechonnxmetrics.mos.sigmos import SIGMOS
 from speechonnxmetrics.mos.utmos import UTMOS
 from speechonnxmetrics.mos.utmost import UTMOST
+from speechonnxmetrics.mos.utmosv2 import UTMOSv2, UTMOSv2FiveFold
 
 __all__ = ["AudioboxAesthetics", "DNSMOS", "DNSMOSP808", "NISQA", "PLCMOS", "SIGMOS", "UTMOS", "UTMOST"]
-__all__ += ["SCOREQ", "SCOREQRef", "SCOREQRefSynthetic", "SCOREQSynthetic"]
+__all__ += ["SCOREQ", "SCOREQRef", "SCOREQRefSynthetic", "SCOREQSynthetic", "UTMOSv2", "UTMOSv2FiveFold"]

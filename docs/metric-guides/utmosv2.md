@@ -1,0 +1,77 @@
+# UTMOSv2
+<!-- agent-hint
+covers: what utmosv2 and utmosv2_5fold predict, their cost, their spread over seeds and which setting to use
+source: speechonnxmetrics/mos/utmosv2.py, conversion/export_utmosv2.py, test/fixtures/generate_utmosv2_fixture.py
+generated: no
+verify: python -m pytest -q test/test_docs.py -k "metric-guides/utmosv2.md"
+see: utmos.md
+-->
+
+UTMOSv2 predicts the naturalness MOS of synthetic speech without a reference. This page
+tells you which setting to use, and how large a difference between two scores must be.
+
+## History
+
+UTMOSv2 is the system of the T05 team in the VoiceMOS Challenge 2024. Baba, Nakata, Saito
+and Saruwatari describe it in *The T05 System for The VoiceMOS Challenge 2024* (IEEE SLT
+2024). It joins a speech encoder (wav2vec2) with image classifiers that read mel
+spectrograms. It is a different model from [UTMOS](utmos.md), and **the scores of `utmos`
+and `utmosv2` are not comparable**.
+
+## Range and direction
+
+The range is 1 to 5, and higher is better. Both names return a float. The native rate is
+16 kHz mono, and the package resamples the input as upstream does for an array.
+
+## The settings
+
+The model reads random crops of the clip, and upstream has five trained folds. The score is
+the mean over the folds and the repetitions.
+
+| setting | call | downloads | time for a clip, one thread |
+|---|---|---|---|
+| fold 0, once (the default of upstream) | `utmosv2` | 0.8 GB | about 6 s |
+| fold 0, five times | `UTMOSv2(num_repetitions=5)` | 0.8 GB | about 30 s |
+| five folds, five times (the paper) | `utmosv2_5fold` | 4 GB | about 140 s |
+
+With more than one fold, one graph is in memory at a time. One graph needs about 1.8 GB of
+memory.
+
+```python
+from speechonnxmetrics.mos import UTMOSv2
+
+UTMOSv2(num_repetitions=5)("test/fixtures/audio/source.wav", None)
+```
+
+`UTMOSv2` takes `folds`, `num_repetitions`, `predict_dataset` (the data domain, `sarulab`
+by default) and `crop_seed` (42 by default).
+
+## A score has a spread
+
+The crops are random. Each call starts from `crop_seed`, so one clip gets the same score at
+each run. A fixed seed repeats a score, but it does not make the score more exact: another
+seed gives another score.
+
+SPREAD
+
+## Which setting to use
+
+ADVICE
+
+## Differences from upstream
+
+- Upstream draws its crops without a seed. With `np.random.seed(s)` before upstream's
+  `predict`, and `crop_seed=s` here, the two scores differ by less than 1e-5.
+- Upstream's `predict` has a `remove_silent_section` option that is on by default, but it
+  has no effect: the option is reset before the dataset reads it. This package does not
+  remove silence.
+
+## Further reading
+
+K. Baba, W. Nakata, Y. Saito and H. Saruwatari, *The T05 System for The VoiceMOS Challenge
+2024: Transfer Learning from Deep Image Classifier to Naturalness MOS Prediction of
+High-Quality Synthetic Speech*, IEEE SLT 2024. [Models and licences](../models.md) gives the
+export details.
+
+---
+[← UTMOS](utmos.md) · [Home](../index.md) · [DNSMOS →](dnsmos.md)

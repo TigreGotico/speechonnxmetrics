@@ -27,8 +27,18 @@ from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 SR = 16000
 HF_REPO = "OpenVoiceOS-Model-Exports/utmos-onnx"
-HF_REVISION = "ff41b8f440cb12ecda18261f9ff7326d058275ce"
+HF_REVISION = "417c324a2fbdaea0ed5db3c719ff108e18b8f019"
+#: of each graph at ``HF_REVISION``
+FOLD_SHA256 = {
+    "utmosv2_fold0.onnx": "0b4e22ccd1c818711a819d0fd40bd719e6824a75d71c10a0fede25e35b2ccc9c",
+    "utmosv2_fold1.onnx": "0822abd11c3631c24b8a4fc10edc9a1a3573866dd1e892ab3872edcb97d6baaf",
+    "utmosv2_fold2.onnx": "7daf44bea21e2308ab6a60a5002ef2bc9eb80ac23e3c74cb1bcbd96a5b4665da",
+    "utmosv2_fold3.onnx": "c7572a6de2d4a87556688c2ede1526a210236ebd3298bcbece54b0e6ea9dbd6b",
+    "utmosv2_fold4.onnx": "374180bd1fd9aaa1ec1912e0903be2203698023b6839a4dd0a7046be3248605e",
+}
 FOLDS = (0, 1, 2, 3, 4)
+_LICENSE_URL = (
+    "https://huggingface.co/sarulab-speech/UTMOSv2/blob/506474f2b33dc77c234d668cc419be1861899cad/README.md")
 
 #: the data domains of upstream, in the order of its one-hot input
 DATASETS = (
@@ -140,7 +150,7 @@ class UTMOSv2(OnnxMetric):
             sample_rate=SR,
             resampler=hann_resample,
             description="UTMOSv2 naturalness MOS predictor",
-            license_url="https://huggingface.co/sarulab-speech/UTMOSv2",
+            license_url=_LICENSE_URL,
         )
         super().__init__(entry, **kwargs)
 
@@ -175,3 +185,14 @@ class UTMOSv2(OnnxMetric):
         if not np.isfinite(mos):
             raise ValueError("UTMOSv2 produced a non-finite score")
         return mos
+
+
+class UTMOSv2FiveFold(UTMOSv2):
+    """``utmosv2_5fold``: the setting of the paper, five folds with five repetitions each."""
+
+    name = "utmosv2_5fold"
+
+    def __init__(
+        self, *, folds: Sequence[int] = FOLDS, num_repetitions: int = 5, **kwargs: Any,
+    ) -> None:
+        super().__init__(folds=folds, num_repetitions=num_repetitions, **kwargs)
