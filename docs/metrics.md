@@ -21,7 +21,7 @@ metrics (WER/CER/MER/WIL/WIP) compare strings and are called from
 
 ## No-reference MOS
 
-Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md) · [plcmos](metric-guides/plcmos.md) · [audiobox_aesthetics](metric-guides/audiobox-aesthetics.md).
+Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/dnsmos.md) · [dnsmos_pro](metric-guides/dnsmos-pro.md) · [sigmos](metric-guides/sigmos.md) · [utmost](metric-guides/utmost.md) · [nisqa](metric-guides/nisqa.md) · [plcmos](metric-guides/plcmos.md) · [audiobox_aesthetics](metric-guides/audiobox-aesthetics.md).
 
 Neural predictors of listener ratings. No reference signal is needed. Each downloads an
 ONNX model on first call (`requires_download=True`) and caches it. All but `audiobox_aesthetics` use the 1-5 MOS
@@ -34,6 +34,7 @@ base class.
 | `utmost` | 16 kHz mono | float | UTMOST quality MOS (qMOS) for emotional TTS. WavLM-Large. Centre-cropped to 8 s inside the graph |
 | `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side |
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
+| `dnsmos_pro`, `dnsmos_pro_nisqa`, `dnsmos_pro_bvcc`, `dnsmos_pro_vcc2018` | 16 kHz mono | dict `mos`, `var` | mean and variance of the MOS. `mos` is not clamped. `dnsmos_pro` is the NISQA model |
 | `sigmos` | 48 kHz | dict `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl` | P.804 seven-dimension prediction |
 | `nisqa` | rate-adaptive | dict `mos`, `noi`, `dis`, `col`, `loud` | never resamples. Derives mel hop/window from the file's own rate |
 | `plcmos` | 16 kHz mono | float | PLCMOS v2 MOS for packet loss concealment. Mean over 15 fixed rater embeddings |
@@ -41,13 +42,18 @@ base class.
 
 ### Model versions
 
-NISQA and PLCMOS publish more than one model. Each model has the name `<metric>_<version>`, and
-`NISQA(version=...)` and `PLCMOS(version=...)` select the same models. The name without a suffix
-is the default: `nisqa` is `nisqa_dim`, and `plcmos` is `plcmos_v2`. **The numbers of two
+NISQA, PLCMOS and DNSMOS Pro publish more than one model. Each model has the name `<metric>_<version>`, and
+`NISQA(version=...)`, `PLCMOS(version=...)` and
+`DNSMOSPro(version=...)` select the same models. The name without a suffix
+is the default: `nisqa` is `nisqa_dim`, `plcmos` is `plcmos_v2`,
+and `dnsmos_pro` is `dnsmos_pro_nisqa`. **The numbers of two
 versions are not comparable.** Report the name with each score, and compare systems with one name.
 
 | name | reference | output | what it is for |
 |---|---|---|---|
+| `dnsmos_pro_nisqa` | no | dict `mos`, `var` | DNSMOS Pro trained on NISQA, speech with simulated distortions |
+| `dnsmos_pro_bvcc` | no | dict `mos`, `var` | DNSMOS Pro trained on BVCC, synthetic speech |
+| `dnsmos_pro_vcc2018` | no | dict `mos`, `var` | DNSMOS Pro trained on VCC2018, converted speech |
 | `nisqa_dim` | no | dict `mos`, `noi`, `dis`, `col`, `loud` | quality of transmitted speech, with the cause of a low score |
 | `nisqa_mos_only` | no | float | quality of transmitted speech as one number. Upstream gives it for transfer learning |
 | `nisqa_tts` | no | float | naturalness of synthetic speech, from a voice conversion or text-to-speech system |
@@ -76,11 +82,12 @@ loses some of them as its script does: see [Long clips](#long-clips).
 SIGMOS, UTMOS and PLCMOS score the whole utterance in one pass, and `plcmos_v1_intrusive` refuses
 more than 12.272 s. NISQA pools 15-frame mel
 patches inside the graph and rejects audio shorter than 15 mel frames rather than padding
-it. The v2 PLCMOS models reject audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
+it. DNSMOS Pro pools over the whole clip and rejects audio shorter than 320 samples at
+16 kHz. The v2 PLCMOS models reject audio shorter than 1281 samples at 16 kHz. Audiobox-Aesthetics cuts 10 s
 windows without overlap, pads the last one behind a mask, and weights each window by its
 real samples.
 
-**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `sigmos` and each `plcmos` version are MIT. `audiobox_aesthetics` is
+**Licence:** `utmos`, `dnsmos`, `dnsmos_p808`, `dnsmos_pro`, `sigmos` and each `plcmos` version are MIT. `audiobox_aesthetics` is
 CC BY 4.0, with attribution to Meta. **The weights of each `nisqa` version are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).

@@ -105,6 +105,10 @@ audiobox_aesthetics   audio  False      True               CC-BY-4.0        yes
 cer                   text   True       False              no model         yes
 dnsmos                audio  False      True               MIT              yes
 dnsmos_p808           audio  False      True               MIT              yes
+dnsmos_pro            audio  False      True               MIT              yes
+dnsmos_pro_bvcc       audio  False      True               MIT              yes
+dnsmos_pro_nisqa      audio  False      True               MIT              yes
+dnsmos_pro_vcc2018    audio  False      True               MIT              yes
 estoi                 audio  True       False              no model         yes
 log_f0_rmse           audio  True       False              no model         yes
 lsd                   audio  True       False              no model         yes
