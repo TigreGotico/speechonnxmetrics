@@ -31,6 +31,8 @@ python -m pytest -q test -m "not models"     # offline: no model downloads
 python -m pytest -q test/test_docs.py        # docs examples, links, figure data
 ```
 
+A plain `pytest` downloads the models (the UTMOST graph alone is 1.7 GB); add `-m "not models"` to run without them.
+
 ## Rules the code, the tests or the docs enforce
 
 - The runtime imports only numpy, onnxruntime and huggingface_hub. `scipy` is a test
