@@ -1,17 +1,16 @@
 #!/usr/bin/env python
-"""Export the wav2vec 2.0 and WavLM encoders that TTSDS2 reads, each cut after the state it reads.
+"""Export ``facebook/wav2vec2-base``, cut after the hidden state that TTSDS2 reads.
 
 TTSDS2 (https://github.com/ttsds/ttsds, commit 8ce85ad9e1072a542dc2a6735932a991ebf6e442) reads
-``hidden_states[8]`` of ``facebook/wav2vec2-base``, the last hidden state of
-``facebook/wav2vec2-base-960h`` and ``hidden_states[11]`` of ``microsoft/wavlm-base-plus``.
+``hidden_states[8]`` of the model, through the feature extractor of
+``facebook/wav2vec2-base-960h``.
 
-The graph takes ``input_values`` ``(1, T)``, a 16 kHz waveform with T >= 400, and returns
-``(1, frames, 768)``. For the two wav2vec 2.0 models the waveform is normalised to zero mean and
-unit variance. For WavLM it is not.
+The graph takes ``input_values`` ``(1, T)``, a 16 kHz waveform with T >= 400 that is normalised
+to zero mean and unit variance, and returns ``hidden_states_8`` ``(1, frames, 768)``.
 
-The three models normalise each channel of the first convolution over time. ONNX Runtime does
-this in float32 with an error that the transformer layers make larger, so the graph computes
-the mean and the variance in float64.
+The model normalises each channel of the first convolution over time. ONNX Runtime does this in
+float32 with an error that the transformer layers make larger, so the graph computes the mean
+and the variance in float64.
 
 The script compares the graph with the torch model on random input and writes ``parity.json``.
 With ``--clips``, it also compares it with the extraction of TTSDS2 and computes the Frechet
@@ -30,23 +29,13 @@ import torch
 
 from export_hubert import LIMIT, frechet, normalise, upstream_audio
 
-# name: repo, revision, weight file, its sha256, hidden state (None: the last one),
+# name: repo, revision, weight file, its sha256, hidden state,
 # and the repo and revision of the feature extractor that TTSDS2 uses with the model
 MODELS = {
     "wav2vec2-base": (
         "facebook/wav2vec2-base", "0b5b8e868dd84f03fd87d01f9c4ff0f080fecfe8",
         "pytorch_model.bin", "3249fe98bfc62fcbc26067f724716a6ec49d12c4728a2af1df659013905dff21", 8,
         "facebook/wav2vec2-base-960h", "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
-    ),
-    "wav2vec2-base-960h": (
-        "facebook/wav2vec2-base-960h", "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
-        "model.safetensors", "8aa76ab2243c81747a1f832954586bc566090c83a0ac167df6f31f0fa917d74a", None,
-        "facebook/wav2vec2-base-960h", "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
-    ),
-    "wavlm-base-plus": (
-        "microsoft/wavlm-base-plus", "4c66d4806a428f2e922ccfa1a962776e232d487b",
-        "pytorch_model.bin", "3bb273a6ace99408b50cfc81afdbb7ef2de02da2eab0234e18db608ce692fe51", 11,
-        "microsoft/wavlm-base-plus-sv", "feb593a6c23c1cc3d9510425c29b0a14d2b07b1e",
     ),
 }
 
@@ -99,15 +88,14 @@ def main() -> None:
     inner = AutoModel.from_pretrained(checkpoint.parent, attn_implementation="eager").eval()
     # without a final layer norm, the output of layer n is hidden_states[n]
     assert not inner.config.do_stable_layer_norm
-    if layer:
-        inner.encoder.layers = inner.encoder.layers[:layer]
+    inner.encoder.layers = inner.encoder.layers[:layer]
     first = inner.feature_extractor.conv_layers[0]
     first.layer_norm = ChannelNorm(first.layer_norm)
 
-    name = f"hidden_states_{layer}" if layer else "last_hidden_state"
+    name = f"hidden_states_{layer}"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     stem = args.model.replace("-", "_")
-    out = args.out_dir / (f"{stem}_layer{layer}.onnx" if layer else f"{stem}.onnx")
+    out = args.out_dir / f"{stem}_layer{layer}.onnx"
     with torch.no_grad():
         torch.onnx.export(
             Encoder(inner).eval(),
@@ -133,7 +121,7 @@ def main() -> None:
     def torch_state(x: np.ndarray) -> np.ndarray:
         with torch.no_grad():
             result = reference(torch.from_numpy(x), output_hidden_states=True)
-        return (result.hidden_states[layer] if layer else result.last_hidden_state).numpy()
+        return result.hidden_states[layer].numpy()
 
     report = {"file": out.name, "sha256": digest, "do_normalize": processor.do_normalize, "random": [], "clips": []}
     rng = np.random.default_rng(0)
@@ -159,12 +147,7 @@ def main() -> None:
             print(json.dumps(report["clips"][-1]))
             frames_torch.append(want[0])
             frames_onnx.append(got[0])
-        # the feature that goes to the distance: all frames, or one time mean for each clip
-        if layer:
-            a, b = np.vstack(frames_torch), np.vstack(frames_onnx)
-        else:
-            a, b = (np.stack([f.mean(0) for f in frames]) for frames in (frames_torch, frames_onnx))
-        a, b = a.astype(np.float64), b.astype(np.float64)
+        a, b = (np.vstack(frames).astype(np.float64) for frames in (frames_torch, frames_onnx))
         report["feature"] = {
             "rows": len(a),
             "max_absdiff": float(np.abs(a - b).max()),
