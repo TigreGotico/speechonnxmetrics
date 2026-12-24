@@ -31,6 +31,12 @@ Each dimension is 1 to 5, and higher is better. The result flattens to `sigmos.c
 `sigmos.ovrl`. The native rate is 48 kHz, and the package resamples the input. SIGMOS
 scores the full utterance in one pass and needs no rescale in the client.
 
+For another rate than 48 kHz, the package uses the FFT method of `sigmos.py`. An older
+release uses another resampler, and its scores differ by up to 1.26 MOS. Noise below one
+step of 16-bit audio moves a score by up to 0.05, so do not read a smaller difference as a
+difference in quality. [Predictors](../metrics.md) gives the table and the memory cost for
+long clips.
+
 ## When to use it
 
 - Use it to find which degradation an enhancement or generation model changes. For

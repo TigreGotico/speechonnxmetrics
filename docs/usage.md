@@ -79,6 +79,7 @@ metric that gives several values adds a dotted name for each:
 | `audiobox_aesthetics` | `audiobox_aesthetics.ce`, `audiobox_aesthetics.cu`, `audiobox_aesthetics.pc`, `audiobox_aesthetics.pq` |
 | `dnsmos` | `dnsmos.sig`, `dnsmos.bak`, `dnsmos.ovrl` |
 | `nisqa` | `nisqa.mos`, `nisqa.noi`, `nisqa.dis`, `nisqa.col`, `nisqa.loud` |
+| `nisqa_dim` | `nisqa_dim.mos`, `nisqa_dim.noi`, `nisqa_dim.dis`, `nisqa_dim.col`, `nisqa_dim.loud` |
 | `sigmos` | `sigmos.col`, `sigmos.disc`, `sigmos.loud`, `sigmos.noise`, `sigmos.reverb`, `sigmos.sig`, `sigmos.ovrl` |
 
 ## Text metrics
@@ -154,6 +155,9 @@ entry = ModelEntry(alias="mine", hf_repo="me/mine", hf_file="mine.onnx",
 A preset is a function `(x, orig_sr, new_sr)` on mono float32 audio.
 `speechonnxmetrics._dsp.resample.sinc_resample` takes the filter width, the rolloff and
 the window, so a new preset is one call of it.
+`kaiser_best_resample` is `librosa.resample` of librosa 0.8, and `fft_resample` is
+`librosa.resample` with `res_type="fft"`. Take them when your reference implementation
+calls one of these.
 
 ## Model cache and offline use
 
@@ -169,7 +173,7 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
-- The metrics with `requires_download=True` download a model: the nine MOS predictor names,
+- The metrics with `requires_download=True` download a model: the MOS predictors,
   the four SCOREQ metrics and `audiobox_aesthetics`. The other intrusive metrics and the text metrics never download.
   Each SCOREQ file is 378 MB, and the Audiobox-Aesthetics file is 416 MB.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
