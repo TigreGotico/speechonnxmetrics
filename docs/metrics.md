@@ -313,6 +313,27 @@ print(min_dcf(scores, labels))  # 0.33333333333333337
 print(equal_error_threshold(scores, labels))  # 0.6
 ```
 
+## d-vector embeddings of TTSDS2
+
+`speechonnxmetrics.speaker.dvector.DVector` gives the d-vector speaker feature of
+[TTSDS2](https://github.com/ttsds/ttsds) (commit `8ce85ad`). It takes mono float audio at
+22,050 Hz and gives one embedding of 256 values for each 1 s window, with a step of
+0.5 s. It is a part for a TTSDS2 score. It is not a registered metric.
+
+A window of 0.5 s or less is left out. The TTSDS2 loader pads each clip to 16,000 samples
+and normalises its peak first, and this class does not do that. Each window goes to
+16 kHz and to a peak of -3 dBFS. A log-mel spectrogram of 40 bands then goes into three
+LSTM layers and attentive pooling, all in numpy.
+
+**Licence of the weights: unknown.** The publisher,
+[`yistLin/dvector`](https://github.com/yistLin/dvector), states no licence. The package
+holds no copy. The first use downloads the file from the TTSDS repository at the pinned
+commit, and checks its SHA-256. [Models](models.md#d-vector) says how the file is read.
+
+`test/test_dvector.py` compares the embeddings with the code of TTSDS2 on torch 2.8.0, to
+1e-4 for each value. The largest difference on its clips is 3e-5. It comes from the
+resampler, whose kernel is not in float32 throughout, as torchaudio's is.
+
 ## Metrics the package does not give
 
 - **PESQ.** The ITU-T P.862 licence terms do not suit an open package on PyPI. Use a
