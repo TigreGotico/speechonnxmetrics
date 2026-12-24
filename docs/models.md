@@ -35,7 +35,7 @@ page on which the publisher of the model states the licence. `commercial_use` is
 ```python
 import speechonnxmetrics as s
 
-print([e.name for e in s.list_metrics(commercial_use="no")])  # ['nisqa', 'scoreq', 'scoreq_ref', 'scoreq_ref_synthetic', 'scoreq_synthetic', 'utmost']
+print([e.name for e in s.list_metrics(commercial_use="no")])  # ['nisqa', 'nisqa_dim', 'nisqa_mos_only', 'nisqa_tts', 'scoreq', 'scoreq_ref', 'scoreq_ref_synthetic', 'scoreq_synthetic', 'utmost']
 print(s.get("utmos").license)  # MIT
 ```
 
@@ -52,9 +52,9 @@ statement.
 
 | licence | metrics | what it means for you |
 |---|---|---|
-| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
+| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` and each `plcmos_<version>` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY 4.0** | `audiobox_aesthetics` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
-| **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
+| **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` and each `nisqa_<version>` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
 | **CC BY-NC 4.0, NonCommercial** | `scoreq`, `scoreq_synthetic`, `scoreq_ref`, `scoreq_ref_synthetic` | **Commercial use is forbidden.** Attribution is required. Only the SCOREQ *weights* are NC. Its code is MIT. |
 | **Apache-2.0** | `lect_fidelity` with `wav2vec2_espeak` | Commercial use permitted. |
@@ -76,7 +76,13 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `utmos` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
 | `utmost` | `OpenVoiceOS-Model-Exports/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
 | `nisqa` | `OpenVoiceOS-Model-Exports/nisqa-onnx` | `nisqa.onnx` | `3de0221b7bb4919dc2ba9a891da7fba76b06e573` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa.tar` (NISQAv2) | native, any rate | `mos`, `noi`, `dis`, `col`, `loud`, each on a nominal 1-5 scale. [Values can fall outside it](metric-guides/nisqa.md#range-and-direction) |
+| `nisqa_mos_only` | `OpenVoiceOS-Model-Exports/nisqa-onnx` | `nisqa_mos_only.onnx` | `46881d09ef38a7cb0a62738181603c1e912681a8` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa_mos_only.tar` | native, any rate | one quality MOS |
+| `nisqa_tts` | `OpenVoiceOS-Model-Exports/nisqa-onnx` | `nisqa_tts.onnx` | `46881d09ef38a7cb0a62738181603c1e912681a8` | code MIT, **weights CC BY-NC-SA 4.0 (NonCommercial)** | exported here from [`gabrielmittag/NISQA`](https://github.com/gabrielmittag/NISQA) `weights/nisqa_tts.tar` | native, any rate | one naturalness score for synthetic speech |
 | `plcmos` | none: URL | [`plcmos_v2.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v2.onnx) | SHA-256 `c0ad3fc64ef9682b4749c0e96636b41c73b4b30bd123b9348feea06a96895286` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | single MOS for packet loss concealment, 1-5 |
+| `plcmos_v2_val` | none: URL | [`plcmos_v2_val.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v2_val.onnx) | SHA-256 `f8c39410fac44789dc0a197cf807b19ec87eb16e45aa2abeaaad4138a26564f1` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | as `plcmos`, with the v2 test set held out of the training |
+| `plcmos_v1` | none: URL | [`plcmos_v1_nonintrusive.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v1_nonintrusive.onnx) | SHA-256 `9aca9f5ddd998f0a304cc063b6620832c37cf65627c242accffb8dc38acb8c79` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | v1 MOS |
+| `plcmos_v1_intrusive` | none: URL | [`plcmos_v1_intrusive.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v1_intrusive.onnx) | SHA-256 `748d2c08694d46aff31668c00c5182b0338d5441edafb1092cb8ecdfd71d286e` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | v1 MOS with a reference |
+| `plcmos_v0` | none: URL | [`plcmos_v0.onnx`](https://raw.githubusercontent.com/microsoft/PLC-Challenge/5b7a2ac2a2cde86f9ad1957985f33fe4a5803a3d/PLCMOS/models/plcmos_v0.onnx) | SHA-256 `34ca776550b1ef611eca849463ad9de52e4f27b2a26632969ae44b7530d8f934` | MIT | [`microsoft/PLC-Challenge`](https://github.com/microsoft/PLC-Challenge) `PLCMOS/` | 16 kHz | v0 (alpha) MOS with a reference |
 | `audiobox_aesthetics` | `jenyasn/audiobox-aesthetics-onnx` | `audiobox-aesthetics.onnx` | `ef5cfe4f19a7c77987fc855b75a3b9017731e4db` | CC BY 4.0 | [`facebook/audiobox-aesthetics`](https://huggingface.co/facebook/audiobox-aesthetics), exported by a third party | 16 kHz | `ce`, `cu`, `pc`, `pq`, each on a nominal 1-10 scale. Not a MOS |
 
 NISQA and UTMOST live in their own HF repos because their weights are NonCommercial. UTMOST predicts several outputs upstream (emotion
@@ -121,8 +127,9 @@ UTMOS carries its affine rescale inside the exported graph.
 Long audio is handled per model. DNSMOS scores 9.01 s windows at a 1 s hop and averages,
 tiling audio shorter than one window. It loses some windows as its script does: see
 [Long clips](metrics.md#long-clips). SIGMOS, UTMOS and PLCMOS score the whole utterance
-in one pass. Audiobox-Aesthetics scores 10 s windows without overlap and averages them by
-their real samples. NISQA segments its mel spectrogram into 15-frame patches at a 4-frame hop and
+in one pass, and `plcmos_v1_intrusive` refuses more than 12.272 s. Audiobox-Aesthetics scores
+10 s windows without overlap and averages them by their real samples. NISQA segments its mel
+spectrogram into 15-frame patches at a 4-frame hop (`nisqa_tts`: 1 frame) and
 pools them inside the graph, so audio shorter than 15 mel frames is rejected rather
 than padded.
 
@@ -224,6 +231,8 @@ full licence text.
 `conversion/export_utmos.py` regenerates `utmos22_strong.onnx` from the torch.hub
 checkpoint. DNSMOS and SIGMOS are shipped as ONNX upstream and are mirrored verbatim.
 NISQA was exported from its PyTorch checkpoint at opset 17.
+`conversion/export_nisqa.py` regenerates `nisqa_mos_only.onnx` and `nisqa_tts.onnx` from their
+checkpoints, and checks both against the torch model.
 `conversion/export_utmost.py` regenerates `utmost.onnx` and `utmost.fp16.onnx` from the
 upstream UTMOST code and weights, and checks both against the torch model.
 `conversion/export_allosaurus.py` and `conversion/export_wav2vec2_espeak.py` regenerate
