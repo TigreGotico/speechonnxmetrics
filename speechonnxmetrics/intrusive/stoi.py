@@ -100,9 +100,8 @@ def _band_envelopes(x: np.ndarray, obm: np.ndarray, window: np.ndarray) -> np.nd
     padding cancels the offset and frame ``k`` covers exactly ``x[k*hop : k*hop+N_FRAME]``.
     Verified directly against ``pystoi.utils`` at matched sample rate: this frame
     alignment, together with the VAD and third-octave band matrix above, reproduces
-    pystoi's intermediate matrices to ~1e-6 and its final scores to ~1e-9 — the only
-    source of residual error at the public API is resampling to the 10 kHz analysis
-    rate when the input isn't already there (see ``test/fixtures/generate_stoi_fixture.py``).
+    pystoi's intermediate matrices to ~1e-6 and its final scores to ~1e-9. Input at another
+    rate is resampled as pystoi does (see ``test/test_resample_upstream.py``).
     """
     padded = np.concatenate([np.zeros(_PAD_LEFT), x])
     spec = stft(padded, n_fft=_NFFT, hop_size=_HOP, win_size=_N_FRAME, center=False, window=window)
