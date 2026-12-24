@@ -80,25 +80,26 @@ def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str
     return dest
 
 
-def _repair_blob_links(repo_folder: str) -> None:
-    """Put a copy of the shared blob in place of each blob link that does not resolve.
+def _repair_blob_link(pointer: str, store: str) -> None:
+    """Make the snapshot link ``pointer`` resolve, if only a link into ``store`` is broken.
 
-    huggingface_hub links ``blobs/<etag>`` to ``<cache>/blobs`` by a path relative to the
-    repo folder as named. When that folder is a symlink, the system follows the link from
-    the target of the folder, where the file is not.
+    huggingface_hub links ``blobs/<etag>`` of a repo to the shared ``store`` by a path
+    relative to the repo folder as named. When that folder is a symlink, the system follows
+    the link from the target of the folder, where the file is not. A copy takes its place.
     """
-    blobs = os.path.join(repo_folder, "blobs")
-    if not os.path.isdir(blobs):
+    if os.path.exists(pointer) or not os.path.islink(pointer):
         return
-    with os.scandir(blobs) as entries:
-        broken = [e.path for e in entries if e.is_symlink() and not os.path.exists(e.path)]
-    for link in broken:
-        source = os.path.normpath(os.path.join(blobs, os.readlink(link)))
-        if os.path.isfile(source):
-            with tempfile.TemporaryDirectory(dir=blobs) as tmp:
-                copy = os.path.join(tmp, "blob")
-                shutil.copyfile(source, copy)
-                os.replace(copy, link)
+    blob = os.path.normpath(os.path.join(os.path.dirname(pointer), os.readlink(pointer)))
+    if os.path.exists(blob) or not os.path.islink(blob):
+        return
+    source = os.path.normpath(os.path.join(os.path.dirname(blob), os.readlink(blob)))
+    if not os.path.realpath(source).startswith(os.path.realpath(store) + os.sep):
+        return
+    if os.path.isfile(source):
+        with tempfile.TemporaryDirectory(dir=os.path.dirname(blob)) as tmp:
+            copy = os.path.join(tmp, "blob")
+            shutil.copy(source, copy)
+            os.replace(copy, blob)
 
 
 def hf_download(
@@ -109,13 +110,26 @@ def hf_download(
 ) -> str:
     """Download ``filename`` from a HuggingFace repo, cached and pinned by revision."""
     from huggingface_hub import hf_hub_download
-    from huggingface_hub.file_download import repo_folder_name
 
     hf_cache = os.path.join(get_cache_dir(cache_dir), "hf")
-    folder = os.path.join(hf_cache, repo_folder_name(repo_id=repo, repo_type="model"))
-    _repair_blob_links(folder)  # offline, the hub does not return a file behind a broken link
+    folder = os.path.join(hf_cache, "models--" + repo.replace("/", "--"))
+    store = os.path.join(hf_cache, "blobs")
+    # offline, the hub does not return a file behind a broken link: repair before the call too
+    try:
+        commit = revision or "main"
+        ref = os.path.join(folder, "refs", commit)
+        if os.path.isfile(ref):
+            with open(ref) as f:
+                commit = f.read().strip()
+        _repair_blob_link(os.path.join(folder, "snapshots", commit, *filename.split("/")), store)
+    except OSError:
+        pass  # another process repaired it, or the folder is read-only: the hub decides
     path = hf_hub_download(repo_id=repo, filename=filename, revision=revision, cache_dir=hf_cache)
-    _repair_blob_links(folder)
+    try:
+        _repair_blob_link(path, store)
+    except OSError:
+        if not os.path.exists(path):
+            raise
     return path
 
 

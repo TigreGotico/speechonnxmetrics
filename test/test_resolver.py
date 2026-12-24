@@ -140,7 +140,6 @@ def test_a_linked_repo_folder_with_a_broken_blob_loads_offline(tmp_path, monkeyp
         assert f.read() == b"weights"
 
 
-@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
 def test_a_link_that_another_process_replaces_loads(tmp_path, monkeypatch):
     repo = _linked_repo(tmp_path)
     _link_to_the_shared_store(repo)
@@ -173,7 +172,6 @@ def read_only():
         os.chmod(path, 0o700)
 
 
-@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
 def test_a_read_only_repo_loads_its_good_file_beside_a_broken_one(tmp_path, monkeypatch, read_only):
     repo = _linked_repo(tmp_path)
     _link_to_the_shared_store(repo)
@@ -186,7 +184,6 @@ def test_a_read_only_repo_loads_its_good_file_beside_a_broken_one(tmp_path, monk
     assert os.path.islink(repo / "blobs" / "etag")
 
 
-@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
 def test_a_broken_link_that_cannot_be_repaired_offline_raises_the_hub_error(tmp_path, monkeypatch, read_only):
     repo = _linked_repo(tmp_path)
     _link_to_the_shared_store(repo)
@@ -209,7 +206,6 @@ def test_a_repair_that_fails_after_the_download_raises(tmp_path, monkeypatch, re
         resolver.hf_download("org/model", "m.onnx", REV, str(tmp_path))
 
 
-@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
 def test_a_link_to_a_file_outside_the_shared_store_is_left(tmp_path, monkeypatch):
     repo = _linked_repo(tmp_path)
     secret = tmp_path / "hf" / "secret"
