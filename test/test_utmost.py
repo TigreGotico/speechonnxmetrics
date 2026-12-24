@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -82,6 +83,12 @@ def test_audio_at_another_rate_is_resampled_to_16_khz(metric: UTMOST) -> None:
 def test_non_finite_output_raises() -> None:
     with pytest.raises(ValueError, match="non-finite"):
         UTMOST()._postprocess([np.array([np.nan], dtype=np.float32)])
+
+
+def test_ci_runs_the_python_of_the_utmost_parity() -> None:
+    workflow = (Path(__file__).parents[1] / ".github" / "workflows" / "build-tests.yml").read_text()
+    versions = re.search(r"python_versions: '(.*)'", workflow).group(1)
+    assert "3.13" in json.loads(versions)
 
 
 @pytest.mark.models
