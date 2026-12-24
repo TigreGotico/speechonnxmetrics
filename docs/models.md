@@ -204,6 +204,22 @@ covers every unit of the `allosaurus` and `wav2vec2_espeak` inventories. The
 `arabic_aligner` symbols are IPA, and the backend maps the three symbols of `arbtok`
 that the model does not have ([lect groups of Arabic](lect-fidelity.md#lect-groups-of-arabic)).
 
+## d-vector
+
+The [d-vector feature of TTSDS2](metrics.md#d-vector-embeddings-of-ttsds2) downloads one
+PyTorch checkpoint. It is not an ONNX model.
+
+| file | URL | SHA-256 | licence |
+|---|---|---|---|
+| `dvector.pt` | [ttsds/ttsds at `8ce85ad`](https://raw.githubusercontent.com/ttsds/ttsds/8ce85ad9e1072a542dc2a6735932a991ebf6e442/src/ttsds/dvector/dvector.pt) | `ca2cec7aa1e74d2aad9d141546a712a08984905b28e70fc10c9534862ddebeaa` | unknown |
+
+The weights come from [`yistLin/dvector`](https://github.com/yistLin/dvector), which
+states no licence. Do your own licence review before you use them.
+
+The file is a TorchScript zip. The reader takes only the 16 tensor storages, with a fixed
+name and shape for each one. It never opens the pickle or the code in the file, so the
+file cannot run code.
+
 ## Models deliberately absent
 
 UTMOSv2 is not offered, for a technical reason rather than a licensing one: its published
