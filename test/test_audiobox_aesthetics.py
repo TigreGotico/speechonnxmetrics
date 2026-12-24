@@ -132,9 +132,9 @@ def test_registered_with_a_model_pinned_to_a_commit() -> None:
     assert "not a MOS" in entry.description
     assert entry.fn.model.license == "CC-BY-4.0"
     assert entry.fn.model_info == {
-        "repo_id": "jenyasn/audiobox-aesthetics-onnx",
+        "repo_id": "OpenVoiceOS-Model-Exports/audiobox-aesthetics-onnx",
         "filename": "audiobox-aesthetics.onnx",
-        "revision": "ef5cfe4f19a7c77987fc855b75a3b9017731e4db",
+        "revision": "@@REVISION@@",
     }
 
 
