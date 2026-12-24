@@ -168,6 +168,9 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   `XDG_DATA_HOME` is not set.
 - The download goes through `huggingface_hub`, so `HF_HUB_OFFLINE` applies to it. The
   package sets its own cache directory, so `HF_HOME` does not move the weights.
+- A repo folder in this cache can be a symlink to another place, for example on another
+  disk. `huggingface_hub` then leaves a link that does not resolve. The package puts a copy of
+  the file in its place, so the file takes disk space twice.
 - A model that upstream publishes outside Hugging Face downloads from its URL into
   `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
   raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.

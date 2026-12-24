@@ -122,7 +122,6 @@ def _link_to_the_shared_store(repo):
     return str(pointer)
 
 
-@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
 def test_a_download_into_a_linked_repo_folder_can_be_read(tmp_path, monkeypatch):
     repo = _linked_repo(tmp_path)
     monkeypatch.setattr("huggingface_hub.hf_hub_download",
@@ -131,7 +130,6 @@ def test_a_download_into_a_linked_repo_folder_can_be_read(tmp_path, monkeypatch)
         assert f.read() == b"weights"
 
 
-@pytest.mark.xfail(strict=True, reason="speechonnxmetrics#109")
 def test_a_linked_repo_folder_with_a_broken_blob_loads_offline(tmp_path, monkeypatch):
     repo = _linked_repo(tmp_path)
     _link_to_the_shared_store(repo)
