@@ -34,6 +34,7 @@ from pathlib import Path
 import librosa
 import numpy as np
 import soundfile as sf
+from mos_long_clip import long_clip
 
 FIXTURES = Path(__file__).parent
 DEMO = FIXTURES / "audio" / "demo"
@@ -107,6 +108,24 @@ def dnsmos_values(dnsmos, work: Path, keys: list[str]) -> dict[str, dict]:
     return {key: triplet(scorer(str(clip_path(key)), 16000, False)) for key in keys}
 
 
+def long_values(dnsmos, work: Path) -> dict:
+    """The values of ``dnsmos_local.py`` for the long clip at 16 kHz, and at 8 kHz made by
+    taking every other sample."""
+    out = {}
+    for rate, samples in ((16000, long_clip()), (8000, long_clip()[::2])):
+        path = work / f"long_{rate}.wav"
+        sf.write(path, samples, rate, subtype="PCM_16")
+        values = out[str(rate)] = {}
+        for name, model, personalized in (("default", "sig_bak_ovr.onnx", False), ("personalized", "personalized.onnx", True)):
+            scorer = dnsmos.ComputeScore(str(work / model), str(work / "model_v8.onnx"))
+            got = scorer(str(path), 16000, personalized)
+            values[name] = triplet(got)
+            values["p808"] = float(got["P808_MOS"])
+            del scorer
+            gc.collect()
+    return out
+
+
 def resampy022_values() -> None:
     """With resampy 0.2.2: its resample of the clips and the DNSMOS values of the clips that
     are not at 16 kHz."""
@@ -136,6 +155,9 @@ def resampy022_values() -> None:
         keys = [k for k, v in fixture.items() if "dnsmos_resampy022" in v]
         for key, value in dnsmos_values(dnsmos, work, keys).items():
             fixture[key]["dnsmos_resampy022"]["default"] = value
+        long = json.loads((FIXTURES / "mos_long_fixture.json").read_text())
+        long["8000_resampy022"] = long_values(dnsmos, work)["8000"]
+    (FIXTURES / "mos_long_fixture.json").write_text(json.dumps(long, indent=2, sort_keys=True) + "\n")
     (FIXTURES / "mos_fixture.json").write_text(json.dumps(fixture, indent=2, sort_keys=True) + "\n")
     print(f"librosa {librosa.__version__}, resampy {sys.modules['resampy'].__version__}")
 
@@ -164,6 +186,8 @@ def main() -> None:
         for key, value in dnsmos_values(dnsmos, work, list(fixture)).items():
             fixture[key]["dnsmos"] = value
         gc.collect()
+        long = long_values(dnsmos, work)
+        (FIXTURES / "mos_long_fixture.json").write_text(json.dumps(long, indent=2, sort_keys=True) + "\n")
 
         sigmos = load("sigmos", work / "sigmos.py").SigMOS(model_dir=str(work))
         for key, entry in fixture.items():
