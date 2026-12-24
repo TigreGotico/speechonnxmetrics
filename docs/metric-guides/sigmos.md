@@ -63,4 +63,4 @@ Ristea, Saabas, Cutler et al., *ICASSP 2024 Speech Signal Improvement Challenge*
 P.804. [Models and licences](../models.md) gives the model details.
 
 ---
-[← DNSMOS](dnsmos.md) · [Home](../index.md) · [UTMOST →](utmost.md)
+[← DNSMOS](dnsmos.md) · [Home](../index.md) · [DistillMOS →](distillmos.md)

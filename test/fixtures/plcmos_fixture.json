@@ -1,7 +1,43 @@
 {
-  "test/fixtures/audio/demo/source.wav": 4.8326822280883786,
-  "test/fixtures/audio/demo/reference_aria.wav": 4.738343556722005,
-  "test/fixtures/audio/demo/reference_sonia.wav": 4.720215606689453,
-  "test/fixtures/audio/demo/bicodec__aria.wav": 4.205710697174072,
-  "test/fixtures/audio/utmost_librispeech.wav": 4.359379164377848
+  "versions": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "soundfile": "0.14.0"
+  },
+  "scores": {
+    "v0": {
+      "test/fixtures/audio/demo/bicodec__aria.wav|test/fixtures/audio/demo/reference_aria.wav": 4.480649948120117,
+      "test/fixtures/audio/demo/reference_sonia.wav|test/fixtures/audio/demo/reference_sonia.wav": 4.697248458862305,
+      "test/fixtures/audio/demo/source.wav|test/fixtures/audio/demo/reference_aria.wav": 4.874595642089844,
+      "test/fixtures/audio/utmost_librispeech.wav|test/fixtures/audio/demo/source.wav": 4.4916863441467285
+    },
+    "v1": {
+      "test/fixtures/audio/demo/source.wav": 4.891242504119873,
+      "test/fixtures/audio/demo/reference_aria.wav": 4.8235273361206055,
+      "test/fixtures/audio/demo/reference_sonia.wav": 4.7454729080200195,
+      "test/fixtures/audio/demo/bicodec__aria.wav": 3.959627389907837,
+      "test/fixtures/audio/utmost_librispeech.wav": 4.5770182609558105
+    },
+    "v1_intrusive": {
+      "test/fixtures/audio/demo/bicodec__aria.wav|test/fixtures/audio/demo/reference_aria.wav": 3.3246192932128906,
+      "test/fixtures/audio/demo/reference_sonia.wav|test/fixtures/audio/demo/reference_sonia.wav": 4.846256256103516,
+      "test/fixtures/audio/demo/source.wav|test/fixtures/audio/demo/reference_aria.wav": 4.793466091156006,
+      "test/fixtures/audio/utmost_librispeech.wav|test/fixtures/audio/demo/source.wav": 2.9572606086730957
+    },
+    "v2_val": {
+      "test/fixtures/audio/demo/source.wav": 4.735779062906901,
+      "test/fixtures/audio/demo/reference_aria.wav": 4.727956167856852,
+      "test/fixtures/audio/demo/reference_sonia.wav": 4.711176141103109,
+      "test/fixtures/audio/demo/bicodec__aria.wav": 4.336310990651449,
+      "test/fixtures/audio/utmost_librispeech.wav": 4.547851276397705
+    },
+    "v2": {
+      "test/fixtures/audio/demo/source.wav": 4.8326822280883786,
+      "test/fixtures/audio/demo/reference_aria.wav": 4.738343556722005,
+      "test/fixtures/audio/demo/reference_sonia.wav": 4.720215606689453,
+      "test/fixtures/audio/demo/bicodec__aria.wav": 4.205710697174072,
+      "test/fixtures/audio/utmost_librispeech.wav": 4.359379164377848
+    }
+  }
 }
