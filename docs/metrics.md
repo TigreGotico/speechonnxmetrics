@@ -247,6 +247,24 @@ print(min_dcf(scores, labels))  # 0.33333333333333337
 print(equal_error_threshold(scores, labels))  # 0.6
 ```
 
+## F0 contour of TTSDS2
+
+`speechonnxmetrics._dsp.world.ttsds_f0(audio)` is the pitch feature of
+[TTSDS2](https://github.com/ttsds/ttsds) (commit `8ce85ad`). It takes mono audio at
+22,050 Hz and gives a float32 F0 contour in Hz. The feature of a clip is the mean of the
+contour. The function is a part for a TTSDS2 score. It is not a registered metric.
+
+The chain is that of upstream: DIO and StoneMask of
+[WORLD](https://github.com/mmorise/World) with a hop of 256 samples and an F0 range of
+71 to 800 Hz, the first 1000 frames only, and linear interpolation over unvoiced frames.
+A clip with no voiced frame gives 1e-6. The function does no resampling and no level
+change. Upstream loads each clip with `librosa` at 22,050 Hz before this step.
+
+The port is numpy only. `test/test_world.py` compares it with `pyworld` 0.3.5 and with
+the `PitchMeasure` class of TTSDS2. The voiced frames are the same, and the F0 values
+agree to 1e-6 Hz. WORLD is Copyright (c) 2010 M. Morise, under a modified BSD licence
+(`speechonnxmetrics/data/world_LICENSE.txt`).
+
 ## Metrics the package does not give
 
 - **PESQ.** The ITU-T P.862 licence terms do not suit an open package on PyPI. Use a

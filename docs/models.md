@@ -218,6 +218,14 @@ full licence text.
 | `visqol_speech` | `visqol_speech_lattice.npz` | 564 KB | TensorFlow Lattice ensemble |
 | `visqol_audio` | `visqol_audio_svr.txt.gz` | 52 KB | libsvm support vector regression |
 
+## Ported WORLD code
+
+`speechonnxmetrics/_dsp/world.py` is a numpy port of DIO and StoneMask from
+[`mmorise/World`](https://github.com/mmorise/World). It downloads nothing. WORLD is
+Copyright (c) 2010 M. Morise, under a modified BSD licence. The full text is in
+`speechonnxmetrics/data/world_LICENSE.txt`. The
+[F0 contour of TTSDS2](metrics.md#f0-contour-of-ttsds2) uses it.
+
 ## Reproducing the UTMOS export
 
 `conversion/export_utmos.py` regenerates `utmos22_strong.onnx` from the torch.hub
