@@ -52,7 +52,7 @@ statement.
 
 | licence | metrics | what it means for you |
 |---|---|---|
-| **MIT** | `dnsmos`, `dnsmos_p808`, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
+| **MIT** | `dnsmos`, `dnsmos_p808`, `dnsmos_pro` and its versions, `sigmos`, `utmos`, `plcmos` | Commercial use, redistribution and modification all permitted. Keep the attribution. |
 | **CC BY 4.0** | `audiobox_aesthetics` | Commercial use, redistribution and modification permitted. **Attribution is required**: see [Audiobox-Aesthetics](#audiobox-aesthetics). |
 | **CC BY-NC-SA 4.0, NonCommercial** | `nisqa` | **Commercial use is forbidden.** ShareAlike also applies: derivatives must carry the same licence. Only the NISQA *weights* are NC. Its code is MIT. |
 | **CC BY-NC 4.0, NonCommercial** | `utmost`; `LectIdentifier` with `arabic_aligner` | **Commercial use is forbidden.** Attribution is required. The UTMOST weights are NC. The WavLM and UTMOS22 weights that they build on are MIT. The weights of the Arabic phone aligner are NC. |
@@ -72,6 +72,7 @@ metric and states the terms, and selecting it is the downstream user's call.
 | `dnsmos` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | [`microsoft/DNS-Challenge`](https://github.com/microsoft/DNS-Challenge) `DNSMOS/` | 16 kHz | `sig`, `bak`, `ovrl`: ITU-T P.835 speech quality, background intrusiveness and overall quality, each 1-5 |
 | `dnsmos` (`personalized=True`) | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | as above, with the personalized score-fitting polynomials |
 | `dnsmos_p808` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
+| `dnsmos_pro`, `dnsmos_pro_nisqa`, `dnsmos_pro_bvcc`, `dnsmos_pro_vcc2018` | `OpenVoiceOS-Model-Exports/dnsmos-pro-onnx` | `dnsmos_pro_nisqa.onnx`, `dnsmos_pro_bvcc.onnx`, `dnsmos_pro_vcc2018.onnx` | `REVISION-PENDING` | MIT | exported here from [`fcumlin/DNSMOSPro`](https://github.com/fcumlin/DNSMOSPro) at `72f0fa4f71a41e70f12718be214665b1bf4fcbec` | 16 kHz | `mos` (mean, not clamped) and `var` |
 | `sigmos` | `OpenVoiceOS-Model-Exports/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
 | `utmos` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
 | `utmost` | `OpenVoiceOS-Model-Exports/utmost-onnx` | `utmost.onnx` (`utmost.fp16.onnx` beside it) | `0fb5d7e3328531ff8f06c3b7f1963974fcb24840` | **weights CC BY-NC 4.0 (NonCommercial)** | exported here from [`sarulab-speech/UTMOST`](https://huggingface.co/sarulab-speech/UTMOST) weights at `b2c77d39a40a7ff097b2cd722c2be910d69cc818` with the [code](https://github.com/sarulab-speech/UTMOST) at `9b2a9da32c32a5727eb0d35fccb26f53a9cb72dd` (paper: [arXiv:2612.00824](https://arxiv.org/abs/2612.00824)) | 16 kHz | single quality MOS (qMOS), 1-5 |
@@ -98,6 +99,8 @@ Unused DNSMOS sub-models are mirrored for completeness but are not wired to a me
 * DNSMOS: C. K. A. Reddy, V. Gopal, R. Cutler, *DNSMOS: A Non-Intrusive Perceptual
   Objective Speech Quality Metric to Evaluate Noise Suppressors*, ICASSP 2021, and
   *DNSMOS P.835*, ICASSP 2022.
+* DNSMOS Pro: F. Cumlin, X. Liang, V. Ungureanu, C. K. A. Reddy, C. Schüldt, S. Chatterjee,
+  *DNSMOS Pro: A Reduced-Size DNN for Probabilistic MOS of Speech*, Interspeech 2024.
 * SIGMOS: N.-C. Ristea, A. Saabas, R. Cutler et al., *ICASSP 2024 Speech Signal
   Improvement Challenge*.
 * UTMOS: T. Saeki, D. Xin, W. Nakata, T. Koshinaka, S. Takamichi, *UTMOS:
@@ -225,6 +228,10 @@ checkpoint. DNSMOS and SIGMOS are shipped as ONNX upstream and are mirrored verb
 NISQA was exported from its PyTorch checkpoint at opset 17.
 `conversion/export_utmost.py` regenerates `utmost.onnx` and `utmost.fp16.onnx` from the
 upstream UTMOST code and weights, and checks both against the torch model.
+`conversion/export_dnsmos_pro.py` regenerates the three DNSMOS Pro graphs. The repository of
+the authors states the MIT licence and gives no separate statement for the weights. The
+BVCC data includes samples restricted to non-commercial use, as
+[above](#licence-at-a-glance) for UTMOS.
 `conversion/export_allosaurus.py` and `conversion/export_wav2vec2_espeak.py` regenerate
 the two phone recognisers and write the reference outputs the tests compare against.
 

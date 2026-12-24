@@ -180,6 +180,12 @@ _MOS_SPECS: list[tuple[str, Any, str]] = [
     ),
 ]
 
+# the plain name is the model of the publisher's inference example
+_MOS_SPECS.append(("dnsmos_pro", mos.DNSMOSPro(), "DNSMOS Pro MOS mean and variance, trained on NISQA (1-5)"))
+for _version, _set in [("nisqa", "NISQA"), ("bvcc", "BVCC"), ("vcc2018", "VCC2018")]:
+    _desc = f"DNSMOS Pro MOS mean and variance, trained on {_set} (1-5)"
+    _MOS_SPECS.append((f"dnsmos_pro_{_version}", mos.DNSMOSPro(version=_version), _desc))
+
 for _name, _metric, _desc in _MOS_SPECS:
     register(
         RegistryEntry(
