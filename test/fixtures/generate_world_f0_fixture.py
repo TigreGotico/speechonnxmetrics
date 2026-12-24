@@ -39,6 +39,12 @@ def signals() -> dict[str, tuple[np.ndarray, int]]:
     speech = clip("demo/reference_aria.wav", 22050)[0]
     other = clip("demo/reference_sonia.wav", 22050)[0]
     gap = np.concatenate([speech[:30000], np.zeros(20000), speech[30000:60000]])
+    # Each of these two moves if a quirk of WORLD is not reproduced: the mean over one
+    # sample more than the signal, and the mirrored half one bin low.
+    impulses = np.zeros(16000)
+    impulses[::20] = 0.9
+    t8 = np.arange(8000) / 8000
+    offset = 0.5 + 0.1 * sum(np.sin(2 * np.pi * 150 * k * t8) / k for k in range(1, 6))
     cases = {
         "source_10k": clip("source.wav"),
         "pt_br_16k": clip("lect/pt-BR_0.wav"),
@@ -55,6 +61,8 @@ def signals() -> dict[str, tuple[np.ndarray, int]]:
         "noise_22k": (np.random.default_rng(0).standard_normal(22050) * 0.1, 22050),
         "silence_22k": (np.zeros(22050), 22050),
         "empty_22k": (np.zeros(0), 22050),
+        "impulses_8k": (impulses, 8000),
+        "offset_8k": (offset, 8000),
         "short_100_22k": (speech[20000:20100], 22050),
         "short_600_22k": (speech[20000:20600], 22050),
         "short_1200_22k": (speech[20000:21200], 22050),

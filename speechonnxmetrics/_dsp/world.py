@@ -143,12 +143,19 @@ def _fix_contour(
     return f0
 
 
+def _mono(x: np.ndarray) -> np.ndarray:
+    x = np.asarray(x, dtype=np.float64)
+    if x.ndim != 1:
+        raise ValueError(f"expected a mono 1-D signal, got shape {x.shape}")
+    return x
+
+
 def dio(
     x: np.ndarray, fs: int, *, frame_period: float = 5.0, f0_floor: float = 71.0,
     f0_ceil: float = 800.0, channels_in_octave: float = 2.0, allowed_range: float = 0.1,
 ) -> tuple[np.ndarray, np.ndarray]:
     """dio.cpp Dio: ``(f0, times)`` of a mono signal; 0 Hz marks an unvoiced frame."""
-    x = np.asarray(x, dtype=np.float64)
+    x = _mono(x)
     bands = 1 + int(np.log(f0_ceil / f0_floor) / _LOG2 * channels_in_octave)
     boundaries = [f0_floor * 2.0 ** ((i + 1) / channels_in_octave) for i in range(bands)]
     y_length = x.size + 1
@@ -220,7 +227,7 @@ def _refine(x: np.ndarray, fs: int, position: float, f0: float) -> float:
 
 def stonemask(x: np.ndarray, fs: int, f0: np.ndarray, times: np.ndarray) -> np.ndarray:
     """stonemask.cpp StoneMask: refine each voiced F0 by instantaneous frequency."""
-    x = np.asarray(x, dtype=np.float64)
+    x = _mono(x)
     return np.array([_refine(x, fs, t, f) for t, f in zip(times, f0)])
 
 

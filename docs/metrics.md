@@ -285,7 +285,7 @@ print(equal_error_threshold(scores, labels))  # 0.6
 ## F0 contour of TTSDS2
 
 `speechonnxmetrics._dsp.world.ttsds_f0(audio)` is the pitch feature of
-[TTSDS2](https://github.com/ttsds/ttsds) (commit `8ce85ad`). It takes mono audio at
+[TTSDS2](https://github.com/ttsds/ttsds) (commit `8ce85ad`). It takes a 1-D mono array at
 22,050 Hz and gives a float32 F0 contour in Hz. The feature of a clip is the mean of the
 contour. The function is a part for a TTSDS2 score. It is not a registered metric.
 
