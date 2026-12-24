@@ -101,47 +101,47 @@ options:
 ```
 $ speechonnxmetrics list
 name                   kind   intrusive  requires_download  license          commercial_use
-audiobox_aesthetics    audio  False      True               CC-BY-4.0        yes           
-cer                    text   True       False              no model         yes           
-dnsmos                 audio  False      True               MIT              yes           
-dnsmos_p808            audio  False      True               MIT              yes           
-dnsmos_p808_speechmos  audio  False      True               MIT              yes           
-dnsmos_personalized    audio  False      True               MIT              yes           
-dnsmos_two_model       audio  False      True               MIT              yes           
-estoi                  audio  True       False              no model         yes           
-log_f0_rmse            audio  True       False              no model         yes           
-lsd                    audio  True       False              no model         yes           
-mcd                    audio  True       False              no model         yes           
-mel_l1                 audio  True       False              no model         yes           
-mer                    text   True       False              no model         yes           
-msd                    audio  True       False              no model         yes           
-nisqa                  audio  False      True               CC-BY-NC-SA-4.0  no            
-nisqa_dim              audio  False      True               CC-BY-NC-SA-4.0  no            
-nisqa_mos_only         audio  False      True               CC-BY-NC-SA-4.0  no            
-nisqa_tts              audio  False      True               CC-BY-NC-SA-4.0  no            
-plcmos                 audio  False      True               MIT              yes           
-plcmos_v0              audio  True       True               MIT              yes           
-plcmos_v1              audio  False      True               MIT              yes           
-plcmos_v1_intrusive    audio  True       True               MIT              yes           
-plcmos_v2              audio  False      True               MIT              yes           
-plcmos_v2_val          audio  False      True               MIT              yes           
-scoreq                 audio  False      True               CC-BY-NC-4.0     no            
-scoreq_ref             audio  True       True               CC-BY-NC-4.0     no            
-scoreq_ref_synthetic   audio  True       True               CC-BY-NC-4.0     no            
-scoreq_synthetic       audio  False      True               CC-BY-NC-4.0     no            
-sdr                    audio  True       False              no model         yes           
-si_sdr                 audio  True       False              no model         yes           
-sigmos                 audio  False      True               MIT              yes           
-snr                    audio  True       False              no model         yes           
-stoi                   audio  True       False              no model         yes           
-utmos                  audio  False      True               MIT              yes           
-utmost                 audio  False      True               CC-BY-NC-4.0     no            
-visqol_audio           audio  True       False              Apache-2.0       yes           
-visqol_speech          audio  True       False              Apache-2.0       yes           
-vuv_error              audio  True       False              no model         yes           
-wer                    text   True       False              no model         yes           
-wil                    text   True       False              no model         yes           
-wip                    text   True       False              no model         yes           
+audiobox_aesthetics    audio  False      True               CC-BY-4.0        yes
+cer                    text   True       False              no model         yes
+dnsmos                 audio  False      True               MIT              yes
+dnsmos_p808            audio  False      True               MIT              yes
+dnsmos_p808_speechmos  audio  False      True               MIT              yes
+dnsmos_personalized    audio  False      True               MIT              yes
+dnsmos_two_model       audio  False      True               MIT              yes
+estoi                  audio  True       False              no model         yes
+log_f0_rmse            audio  True       False              no model         yes
+lsd                    audio  True       False              no model         yes
+mcd                    audio  True       False              no model         yes
+mel_l1                 audio  True       False              no model         yes
+mer                    text   True       False              no model         yes
+msd                    audio  True       False              no model         yes
+nisqa                  audio  False      True               CC-BY-NC-SA-4.0  no
+nisqa_dim              audio  False      True               CC-BY-NC-SA-4.0  no
+nisqa_mos_only         audio  False      True               CC-BY-NC-SA-4.0  no
+nisqa_tts              audio  False      True               CC-BY-NC-SA-4.0  no
+plcmos                 audio  False      True               MIT              yes
+plcmos_v0              audio  True       True               MIT              yes
+plcmos_v1              audio  False      True               MIT              yes
+plcmos_v1_intrusive    audio  True       True               MIT              yes
+plcmos_v2              audio  False      True               MIT              yes
+plcmos_v2_val          audio  False      True               MIT              yes
+scoreq                 audio  False      True               CC-BY-NC-4.0     no
+scoreq_ref             audio  True       True               CC-BY-NC-4.0     no
+scoreq_ref_synthetic   audio  True       True               CC-BY-NC-4.0     no
+scoreq_synthetic       audio  False      True               CC-BY-NC-4.0     no
+sdr                    audio  True       False              no model         yes
+si_sdr                 audio  True       False              no model         yes
+sigmos                 audio  False      True               MIT              yes
+snr                    audio  True       False              no model         yes
+stoi                   audio  True       False              no model         yes
+utmos                  audio  False      True               MIT              yes
+utmost                 audio  False      True               CC-BY-NC-4.0     no
+visqol_audio           audio  True       False              Apache-2.0       yes
+visqol_speech          audio  True       False              Apache-2.0       yes
+vuv_error              audio  True       False              no model         yes
+wer                    text   True       False              no model         yes
+wil                    text   True       False              no model         yes
+wip                    text   True       False              no model         yes
 ```
 
 `license` is the licence of the model that the metric runs, and `no model` for a metric

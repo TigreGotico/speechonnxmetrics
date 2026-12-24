@@ -75,7 +75,7 @@ POLY_TWO_MODEL = {
 }
 
 
-def segment(audio: np.ndarray, length: float = INPUT_LENGTH, all_windows: bool = False) -> np.ndarray:
+def segment(audio: np.ndarray, all_windows: bool = False, length: float = INPUT_LENGTH) -> np.ndarray:
     """Split ``audio`` into the ``[N, length * 16000]`` stack of windows DNSMOS scores.
 
     Audio shorter than one window is repeatedly concatenated with itself until it
@@ -201,7 +201,7 @@ class DNSMOS(OnnxMetric):
             return {"input_1": segment(audio, all_windows=self.all_windows)}
         if audio.size < 2 * SR:
             raise ValueError("this version of DNSMOS needs at least 2 s of audio")
-        feats = np.stack([_logpowspec(w) for w in segment(audio, 9, self.all_windows)])
+        feats = np.stack([_logpowspec(w) for w in segment(audio, self.all_windows, 9)])
         return {"input_1": feats.astype(np.float32)}
 
     def _run(self, feed: dict[str, np.ndarray]) -> list[Any]:

@@ -138,7 +138,7 @@ microsoft/SIG-Challenge. The package computes what these scripts compute:
 Each DNSMOS model runs one window at a time, as its script does, so the memory of the model run
 does not grow with the clip. On a clip of 60 s on one CPU thread, the process peaks at about
 0.3 GB for `dnsmos`, 0.55 GB for `dnsmos_two_model` and 0.2 GB for `dnsmos_p808`. An older
-release runs all windows in one batch: 4 GB for `dnsmos`, 1.5 GB for `dnsmos_p808`.
+release runs all windows in one batch: at least 4 GB for `dnsmos`, 1.5 GB for `dnsmos_p808`.
 
 #### Long clips
 

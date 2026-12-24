@@ -81,7 +81,7 @@ def test_each_version_scores_a_long_clip_as_its_upstream(name) -> None:
 
 def test_all_windows_changes_nothing_for_the_9_s_windows() -> None:
     x = np.arange(36 * 16000, dtype=np.float32)
-    assert np.array_equal(segment(x, 9), segment(x, 9, all_windows=True))
+    assert np.array_equal(segment(x, length=9), segment(x, all_windows=True, length=9))
 
 
 @pytest.mark.models
