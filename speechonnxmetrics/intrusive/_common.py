@@ -13,7 +13,7 @@ from typing import Union
 import numpy as np
 
 from speechonnxmetrics._dsp.audio import AudioLoadError, load_audio
-from speechonnxmetrics._dsp.resample import kaiser_resample
+from speechonnxmetrics._dsp.resample import Resampler, kaiser_resample
 
 AudioLike = Union[str, Path, bytes, np.ndarray]
 
@@ -39,7 +39,7 @@ def _load(source: AudioLike, sr: int | None) -> tuple[np.ndarray, int]:
 
 def load_pair(
     deg: AudioLike, sr: int, ref: AudioLike, ref_sr: int | None, target_sr: int | None = None,
-    truncate: bool = True,
+    truncate: bool = True, resampler: Resampler = kaiser_resample,
 ) -> tuple[np.ndarray, np.ndarray, int]:
     """Load ``deg``/``ref``, resample both onto one rate, and length-align them.
 
@@ -56,9 +56,9 @@ def load_pair(
 
     common_sr = target_sr if target_sr is not None else deg_sr
     if deg_sr != common_sr:
-        deg_audio = kaiser_resample(deg_audio.astype(np.float32), deg_sr, common_sr).astype(np.float64)
+        deg_audio = resampler(deg_audio.astype(np.float32), deg_sr, common_sr).astype(np.float64)
     if ref_sr_loaded != common_sr:
-        ref_audio = kaiser_resample(ref_audio.astype(np.float32), ref_sr_loaded, common_sr).astype(np.float64)
+        ref_audio = resampler(ref_audio.astype(np.float32), ref_sr_loaded, common_sr).astype(np.float64)
 
     n_deg, n_ref = deg_audio.size, ref_audio.size
     if n_deg == 0 or n_ref == 0:

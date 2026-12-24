@@ -188,7 +188,8 @@ test checks without the model that the numpy frontend matches the stored output 
 Allosaurus feature model to 1e-3.
 
 The wav2vec2 graph takes the waveform normalised to zero mean and unit variance and
-returns CTC logits; its greedy decoding equals the torch model's on every test clip.
+returns CTC logits; its greedy decoding equals the torch model's on every test clip. The model
+takes 16 kHz, and this package resamples a clip at another rate.
 It cannot judge Brazilian Portuguese: its Portuguese training labels come from the
 European espeak-ng voice, so it writes European phones for Brazilian speech; see
 [Lect fidelity](lect-fidelity.md#results-on-real-speech).
