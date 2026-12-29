@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
+import re
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
-from huggingface_hub import get_token
 
 from speechonnxmetrics import registry, resolver
 from speechonnxmetrics.mos import UTMOST
@@ -16,8 +18,10 @@ from speechonnxmetrics.mos.utmost import MIN_SAMPLES
 FIXTURES = Path(__file__).parent / "fixtures"
 TINY_GRAPH = FIXTURES / "tiny_utmost.onnx"
 
-needs_weights = pytest.mark.skipif(
-    not get_token(), reason="UTMOST weights are not downloadable here (no HF token)"
+#: the graph is 1.7 GB, so CI fetches it in one job of the Python matrix
+one_ci_python = pytest.mark.skipif(
+    os.environ.get("GITHUB_ACTIONS") == "true" and sys.version_info[:2] != (3, 13),
+    reason="the 1.7 GB UTMOST parity runs in the Python 3.13 job only",
 )
 
 
@@ -81,8 +85,14 @@ def test_non_finite_output_raises() -> None:
         UTMOST()._postprocess([np.array([np.nan], dtype=np.float32)])
 
 
+def test_ci_runs_the_python_of_the_utmost_parity() -> None:
+    workflow = (Path(__file__).parents[1] / ".github" / "workflows" / "build-tests.yml").read_text()
+    versions = re.search(r"python_versions: '(.*)'", workflow).group(1)
+    assert "3.13" in json.loads(versions)
+
+
 @pytest.mark.models
-@needs_weights
+@one_ci_python
 def test_parity_with_the_upstream_torch_model() -> None:
     """``utmost_fixture.json`` holds the qMOS of upstream ``utmost.load(fp16=False).predict``
     for the clip, a LibriSpeech test-clean utterance, as printed by the export job."""
