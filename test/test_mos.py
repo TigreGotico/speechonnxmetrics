@@ -31,8 +31,9 @@ DEMO = AUDIO / "demo"
 
 #: Achieved parity against each reference implementation, with headroom.
 #: DNSMOS/UTMOS are exact to float32. SIGMOS raises its spectrum to the power -0.35, which
-#: amplifies rounding in near-silent bins; the measured gap is within 1e-4.
-TOL = {"dnsmos": 1e-5, "dnsmos_p808": 1e-5, "sigmos": 5e-4, "utmos": 1e-4}
+#: amplifies rounding in near-silent bins; the measured gap is within 1e-4. The personalized
+#: DNSMOS model rounds one window differently when onnxruntime uses 16 threads or more: 1.9e-4.
+TOL = {"dnsmos": 1e-5, "dnsmos_personalized": 5e-4, "dnsmos_p808": 1e-5, "sigmos": 5e-4, "utmos": 1e-4}
 
 #: NISQA agrees with the torch reference to 2.6e-06 through our frontend; 1e-4 leaves
 #: room for float32 ordering differences without hiding a frontend parameter error.
@@ -412,7 +413,7 @@ def test_parity_against_reference_implementations(key: str) -> None:
 
     dnsmos = DNSMOS(personalized=True)(str(path), None)
     for dim, want in expected["dnsmos_personalized"].items():
-        assert dnsmos[dim] == pytest.approx(want, abs=TOL["dnsmos"])
+        assert dnsmos[dim] == pytest.approx(want, abs=TOL["dnsmos_personalized"])
 
     assert DNSMOS()(str(path), None) == pytest.approx(expected["dnsmos"], abs=TOL["dnsmos"])
 

@@ -91,7 +91,7 @@ def test_the_resampy_022_argument_scores_as_upstream_with_that_release() -> None
         assert DNSMOSP808(resampy="0.2.2")(path, None) == pytest.approx(want["p808"], abs=1e-5)
         assert DNSMOS(resampy="0.2.2")(path, None) == pytest.approx(want["default"], abs=1e-5)
         got = DNSMOS(personalized=True, resampy="0.2.2")(path, None)
-        assert got == pytest.approx(want["personalized"], abs=1e-5)
+        assert got == pytest.approx(want["personalized"], abs=5e-4)  # as TOL in test_mos.py
 
 
 @pytest.mark.parametrize("cls", [DNSMOS, DNSMOSP808], ids=lambda c: c.name)
