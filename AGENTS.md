@@ -13,6 +13,7 @@ metrics and `lect_fidelity`.
 | `speechonnxmetrics/base.py` | `Metric`, `OnnxMetric`, `ModelEntry`, execution providers |
 | `speechonnxmetrics/mos/` | UTMOS, DNSMOS, SIGMOS, NISQA, PLCMOS, SCOREQ, Audiobox-Aesthetics |
 | `speechonnxmetrics/intrusive/` | STOI, ViSQOL, SI-SDR, MCD, pitch and spectral metrics |
+| `speechonnxmetrics/ttsds.py` | TTSDS2 distances and set score, from feature values |
 | `speechonnxmetrics/asr/` | WER family and normalizers |
 | `speechonnxmetrics/speaker/` | Speaker similarity, EER, minDCF |
 | `speechonnxmetrics/lect_fidelity/` | Lect fidelity, with the calibration in `data/lect_calibration.json`, and lect-group identification, with the table in `data/lect_identification.json` |
