@@ -2,7 +2,7 @@
 VERSION_MAJOR = 1
 VERSION_MINOR = 4
 VERSION_BUILD = 0
-VERSION_ALPHA = 2
+VERSION_ALPHA = 3
 # END_VERSION_BLOCK
 
 # __version__ is derived from the block above so that the release automation
