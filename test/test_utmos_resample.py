@@ -6,11 +6,12 @@ SpeechMOS and UTMOST.
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
-from huggingface_hub import get_token
 
 from speechonnxmetrics.mos.utmos import UTMOS
 from speechonnxmetrics.mos.utmost import UTMOST
@@ -19,6 +20,12 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RESAMPLES = FIXTURES / "utmos_resample_reference.npz"
 SCORES = FIXTURES / "utmos_resample_fixture.json"
 RATES = [8000, 22050, 48000]
+
+#: the UTMOST graph is 1.7 GB, so CI fetches it in one job of the Python matrix
+one_ci_python = pytest.mark.skipif(
+    os.environ.get("GITHUB_ACTIONS") == "true" and sys.version_info[:2] != (3, 13),
+    reason="the 1.7 GB UTMOST parity runs in the Python 3.13 job only",
+)
 
 
 class _Session:
@@ -41,7 +48,7 @@ def test_the_model_gets_the_upstream_audio(cls, rate) -> None:
 @pytest.mark.models
 @pytest.mark.parametrize(
     "cls",
-    [UTMOS, pytest.param(UTMOST, marks=pytest.mark.skipif(not get_token(), reason="no HF token for the UTMOST weights"))],
+    [UTMOS, pytest.param(UTMOST, marks=one_ci_python)],
     ids=lambda c: c.name,
 )
 def test_parity_with_upstream_at_other_rates(cls) -> None:

@@ -73,6 +73,8 @@ include = ["speechonnxmetrics*"]
 "speechonnxmetrics" = ["data/*"]
 
 [tool.pytest.ini_options]
+# print each failure, error and skip reason, so that a green run shows what it left out
+addopts = "-rfEs"
 markers = [
     "models: downloads the public ONNX weights; deselect with -m \"not models\" to run offline",
 ]
