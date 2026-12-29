@@ -173,11 +173,13 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   disk. `huggingface_hub` 1.32.0 and later keeps files in a shared store, `hf/blobs`, and can
   then leave a link that does not resolve. The package puts a copy of the file that you load
   in its place, so that file takes disk space twice.
-- A model that upstream publishes outside Hugging Face downloads from its URL into
-  `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the pinned one
-  raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
-- Such a download has 3 tries. A timeout, a dropped connection or a 5xx answer starts the
-  next one, after 1 s and then 3 s. A 4xx answer or a wrong checksum ends it at once.
+- PLCMOS and SCOREQ do not come from Hugging Face. They download from the URL where upstream
+  publishes them, into `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the
+  pinned one raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
+- A download from a URL has 3 tries. A timeout (60 s without data), a dropped connection or a
+  5xx answer (a server error) starts the next try, after 1 s and then 3 s. The error of the last
+  try is raised. A 4xx answer or a wrong checksum ends the download at once. A failed download
+  leaves no file in the cache.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
 - The metrics with `requires_download=True` download a model: the seven MOS predictors,
   the four SCOREQ metrics and `audiobox_aesthetics`. The other intrusive metrics and the text metrics never download.
