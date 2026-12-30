@@ -1,13 +1,15 @@
 """URL downloads: a failed transfer leaves nothing that a later call reads as a model."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import socket
+import ssl
 import threading
-from http.client import RemoteDisconnected
+from http.client import IncompleteRead, RemoteDisconnected
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
@@ -20,17 +22,28 @@ PAYLOAD = bytes(range(256)) * 5000
 
 
 class _Handler(BaseHTTPRequestHandler):
+    def handle(self):
+        if self.server.fault == "handshake":  # the connection closes after the TLS ClientHello
+            self.server.requests.append(self.connection.recv(65536))
+            return
+        super().handle()
+
     def do_GET(self):
         self.server.requests.append(self.path)
         fault = self.server.fault if len(self.server.requests) <= self.server.failures else None
         if fault == "drop":  # the connection closes with no answer
             return
-        if fault in ("404", "503"):
+        if fault in ("404", "500", "503"):
             self.send_error(int(fault))
             return
         self.send_response(200)
         if fault == "empty":  # the body ends where the connection closes
             self.end_headers()
+            return
+        if fault == "chunk":  # the connection closes inside a chunk
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.wfile.write(b"1000\r\n" + PAYLOAD[:100])
             return
         self.send_header("Content-Length", str(len(PAYLOAD)))
         self.end_headers()
@@ -47,8 +60,11 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 @pytest.fixture(autouse=True)
-def no_pause(monkeypatch):
-    monkeypatch.setattr(resolver, "RETRY_PAUSES", (0, 0))
+def pauses(monkeypatch):
+    """The pauses that a download asks for. The tests do not wait for them."""
+    seconds = []
+    monkeypatch.setattr(resolver.time, "sleep", seconds.append)
+    return seconds
 
 
 @pytest.fixture
@@ -83,29 +99,81 @@ def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, server, fault):
 
 
 TRANSIENT = [
-    ("503", HTTPError), ("drop", RemoteDisconnected), ("short", ConnectionError),
-    ("reset", ConnectionResetError), ("stall", TimeoutError),
+    ("500", HTTPError), ("503", HTTPError), ("drop", RemoteDisconnected), ("short", ConnectionError),
+    ("chunk", IncompleteRead), ("reset", ConnectionResetError), ("stall", TimeoutError),
 ]
 
 
 @pytest.mark.parametrize("fault", [fault for fault, _ in TRANSIENT])
-def test_a_download_that_fails_once_is_tried_again(tmp_path, monkeypatch, server, fault):
+def test_a_download_that_fails_once_is_tried_again(tmp_path, monkeypatch, server, pauses, fault):
     monkeypatch.setattr(resolver, "TIMEOUT", 1)
     server.fault, server.failures = fault, 1
     with open(download_url(server.url, str(tmp_path)), "rb") as f:
         assert f.read() == PAYLOAD
     assert len(server.requests) == 2
+    assert pauses == [1]
     assert _files(tmp_path) == ["m.onnx"]
 
 
 @pytest.mark.parametrize("fault, error", TRANSIENT)
-def test_a_download_that_always_fails_gives_its_error_after_three_tries(tmp_path, monkeypatch, server, fault, error):
+def test_a_download_that_always_fails_gives_its_error_after_three_tries(
+    tmp_path, monkeypatch, server, pauses, fault, error
+):
     monkeypatch.setattr(resolver, "TIMEOUT", 1)
     server.fault = fault
     with pytest.raises(error):
         download_url(server.url, str(tmp_path))
     assert len(server.requests) == 3
+    assert pauses == [1, 3]
     assert _files(tmp_path) == []
+
+
+def test_a_connection_that_closes_in_the_tls_handshake_is_tried_again(tmp_path, server, pauses):
+    server.fault = "handshake"
+    with pytest.raises(URLError) as caught:
+        download_url(server.url.replace("http:", "https:"), str(tmp_path))
+    assert isinstance(caught.value.reason, ssl.SSLEOFError)
+    assert len(server.requests) == 3
+    assert pauses == [1, 3]
+
+
+def _fail_first_connection(monkeypatch, error):
+    connect, calls = socket.create_connection, []
+
+    def create_connection(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 1:
+            raise error
+        return connect(*args, **kwargs)
+
+    monkeypatch.setattr(socket, "create_connection", create_connection)
+    return calls
+
+
+@pytest.mark.xfail(strict=True, raises=URLError, reason="speechonnxmetrics#140")
+@pytest.mark.parametrize("code", [errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT],
+                         ids=errno.errorcode.get)
+def test_an_address_with_no_route_starts_the_next_try(tmp_path, monkeypatch, server, pauses, code):
+    # create_connection raises the error of the last address only: with no IPv6 on this host,
+    # that error hides the timeout of the IPv4 address
+    calls = _fail_first_connection(monkeypatch, OSError(code, os.strerror(code)))
+    with open(download_url(server.url, str(tmp_path)), "rb") as f:
+        assert f.read() == PAYLOAD
+    assert len(calls) == 2
+    assert pauses == [1]
+
+
+@pytest.mark.parametrize("error", [
+    ssl.SSLCertVerificationError(1, "certificate verify failed"),
+    socket.gaierror(socket.EAI_NONAME, "Name or service not known"),
+], ids=["certificate", "name"])
+def test_a_bad_certificate_or_an_unknown_host_is_not_tried_again(tmp_path, monkeypatch, server, pauses, error):
+    calls = _fail_first_connection(monkeypatch, error)
+    with pytest.raises(URLError) as caught:
+        download_url(server.url, str(tmp_path))
+    assert caught.value.reason is error
+    assert len(calls) == 1
+    assert pauses == []
 
 
 def test_a_4xx_answer_is_not_tried_again(tmp_path, server):
