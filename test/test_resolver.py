@@ -1,11 +1,16 @@
 """URL downloads: a failed transfer leaves nothing that a later call reads as a model."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import socket
+import ssl
 import threading
+from http.client import IncompleteRead, RemoteDisconnected
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
+from urllib.error import HTTPError, URLError
 
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
@@ -18,12 +23,28 @@ PAYLOAD = bytes(range(256)) * 5000
 
 
 class _Handler(BaseHTTPRequestHandler):
+    def handle(self):
+        if self.server.fault == "handshake":  # the connection closes after the TLS ClientHello
+            self.server.requests.append(self.connection.recv(65536))
+            return
+        super().handle()
+
     def do_GET(self):
         self.server.requests.append(self.path)
-        fault = self.server.fault
+        fault = self.server.fault if len(self.server.requests) <= self.server.failures else None
+        if fault == "drop":  # the connection closes with no answer
+            return
+        if fault in ("404", "500", "503"):
+            self.send_error(int(fault))
+            return
         self.send_response(200)
         if fault == "empty":  # the body ends where the connection closes
             self.end_headers()
+            return
+        if fault == "chunk":  # the connection closes inside a chunk
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.wfile.write(b"1000\r\n" + PAYLOAD[:100])
             return
         self.send_header("Content-Length", str(len(PAYLOAD)))
         self.end_headers()
@@ -39,10 +60,19 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
 
+@pytest.fixture(autouse=True)
+def pauses(monkeypatch):
+    """The pauses that a download asks for. The tests do not wait for them."""
+    seconds = []
+    monkeypatch.setattr(resolver, "time", SimpleNamespace(sleep=seconds.append))
+    return seconds
+
+
 @pytest.fixture
 def server():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
     httpd.requests, httpd.fault, httpd.release = [], None, threading.Event()
+    httpd.failures = 100
     httpd.url = f"http://127.0.0.1:{httpd.server_port}/models/m.onnx?download=1"
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield httpd
@@ -64,9 +94,102 @@ def test_a_failed_download_is_not_cached(tmp_path, monkeypatch, server, fault):
     assert _files(tmp_path) == []
 
     server.fault = None
-    monkeypatch.undo()  # the retry gets the normal timeout
+    monkeypatch.setattr(resolver, "TIMEOUT", 60)  # the next call gets the normal timeout
     with open(download_url(server.url, str(tmp_path)), "rb") as f:
         assert f.read() == PAYLOAD
+
+
+TRANSIENT = [
+    ("500", HTTPError), ("503", HTTPError), ("drop", RemoteDisconnected), ("short", ConnectionError),
+    ("chunk", IncompleteRead), ("reset", ConnectionResetError), ("stall", TimeoutError),
+]
+
+
+@pytest.mark.parametrize("fault", [fault for fault, _ in TRANSIENT])
+def test_a_download_that_fails_once_is_tried_again(tmp_path, monkeypatch, server, pauses, fault):
+    monkeypatch.setattr(resolver, "TIMEOUT", 1)
+    server.fault, server.failures = fault, 1
+    with open(download_url(server.url, str(tmp_path)), "rb") as f:
+        assert f.read() == PAYLOAD
+    assert len(server.requests) == 2
+    assert pauses == [1]
+    assert _files(tmp_path) == ["m.onnx"]
+
+
+@pytest.mark.parametrize("fault, error", TRANSIENT)
+def test_a_download_that_always_fails_gives_its_error_after_three_tries(
+    tmp_path, monkeypatch, server, pauses, fault, error
+):
+    monkeypatch.setattr(resolver, "TIMEOUT", 1)
+    server.fault = fault
+    with pytest.raises(error):
+        download_url(server.url, str(tmp_path))
+    assert len(server.requests) == 3
+    assert pauses == [1, 3]
+    assert _files(tmp_path) == []
+
+
+def test_a_connection_that_closes_in_the_tls_handshake_is_tried_again(tmp_path, server, pauses):
+    server.fault = "handshake"
+    with pytest.raises(URLError) as caught:
+        download_url(server.url.replace("http:", "https:"), str(tmp_path))
+    assert isinstance(caught.value.reason, ssl.SSLEOFError)
+    assert len(server.requests) == 3
+    assert pauses == [1, 3]
+
+
+def _fail_first_connection(monkeypatch, error):
+    connect, calls = socket.create_connection, []
+
+    def create_connection(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 1:
+            raise error
+        return connect(*args, **kwargs)
+
+    monkeypatch.setattr(socket, "create_connection", create_connection)
+    return calls
+
+
+@pytest.mark.parametrize("error", [
+    OSError(errno.ENETUNREACH, "Network is unreachable"),
+    OSError(errno.EADDRNOTAVAIL, "Cannot assign requested address"),
+    OSError("Tunnel connection failed: 503 Service Unavailable"),
+], ids=["no route", "IPv6 disabled", "proxy"])
+def test_a_connection_that_fails_starts_the_next_try(tmp_path, monkeypatch, server, pauses, error):
+    # the first two are what create_connection raises for a host whose last address is IPv6,
+    # also when the IPv4 address before it timed out
+    calls = _fail_first_connection(monkeypatch, error)
+    with open(download_url(server.url, str(tmp_path)), "rb") as f:
+        assert f.read() == PAYLOAD
+    assert len(calls) == 2
+    assert pauses == [1]
+
+
+@pytest.mark.parametrize("error", [
+    ssl.SSLCertVerificationError(1, "certificate verify failed"),
+    socket.gaierror(socket.EAI_NONAME, "Name or service not known"),
+], ids=["certificate", "name"])
+def test_a_bad_certificate_or_an_unknown_host_is_not_tried_again(tmp_path, monkeypatch, server, pauses, error):
+    calls = _fail_first_connection(monkeypatch, error)
+    with pytest.raises(URLError) as caught:
+        download_url(server.url, str(tmp_path))
+    assert caught.value.reason is error
+    assert len(calls) == 1
+    assert pauses == []
+
+
+def test_a_4xx_answer_is_not_tried_again(tmp_path, server):
+    server.fault = "404"
+    with pytest.raises(HTTPError, match="404"):
+        download_url(server.url, str(tmp_path))
+    assert len(server.requests) == 1
+
+
+def test_a_wrong_checksum_is_not_tried_again(tmp_path, server):
+    with pytest.raises(ChecksumError):
+        download_url(server.url, str(tmp_path), sha256="0" * 64)
+    assert len(server.requests) == 1
 
 
 def test_a_complete_download_is_fetched_once(tmp_path, server):
