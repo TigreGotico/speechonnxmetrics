@@ -15,6 +15,7 @@ import hashlib
 import http.client
 import os
 import shutil
+import socket
 import ssl
 import tempfile
 import time
@@ -58,12 +59,14 @@ def _sha256(path: str) -> str:
 
 
 def _failed_in_transit(error: Exception) -> bool:
-    """A timeout, a dropped connection or a 5xx answer: another try can succeed."""
+    """A failed connection, a timeout or a 5xx answer: another try can succeed."""
     if isinstance(error, urllib.error.HTTPError):
         return error.code >= 500
     if isinstance(error, urllib.error.URLError):
-        error = error.reason
-    return isinstance(error, (TimeoutError, ConnectionError, ssl.SSLEOFError, http.client.IncompleteRead))
+        # no connection. The reason is the error of the last address of the host only: an IPv6
+        # address with no route hides the timeout of the IPv4 address before it
+        return not isinstance(error.reason, (socket.gaierror, ssl.SSLCertVerificationError))
+    return isinstance(error, (TimeoutError, ConnectionError, http.client.IncompleteRead))
 
 
 def _fetch(url: str, path: str) -> None:
@@ -83,7 +86,7 @@ def _fetch(url: str, path: str) -> None:
 def download_url(url: str, cache_dir: Optional[str] = None, sha256: Optional[str] = None) -> str:
     """Download an ONNX file from a URL into the cache (skipped if a non-empty copy is there).
 
-    A try that ends in a timeout, a dropped connection or a 5xx answer is repeated after
+    A try that ends in a failed connection, a timeout or a 5xx answer is repeated after
     each pause of :data:`RETRY_PAUSES`. When ``sha256`` is given, a file with another digest
     raises :class:`ChecksumError` and does not enter the cache."""
     # another pin for the same URL gets its own folder; without a pin the key is the URL alone

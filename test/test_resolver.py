@@ -9,6 +9,7 @@ import ssl
 import threading
 from http.client import IncompleteRead, RemoteDisconnected
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -63,7 +64,7 @@ class _Handler(BaseHTTPRequestHandler):
 def pauses(monkeypatch):
     """The pauses that a download asks for. The tests do not wait for them."""
     seconds = []
-    monkeypatch.setattr(resolver.time, "sleep", seconds.append)
+    monkeypatch.setattr(resolver, "time", SimpleNamespace(sleep=seconds.append))
     return seconds
 
 
@@ -150,13 +151,15 @@ def _fail_first_connection(monkeypatch, error):
     return calls
 
 
-@pytest.mark.xfail(strict=True, raises=URLError, reason="speechonnxmetrics#140")
-@pytest.mark.parametrize("code", [errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT],
-                         ids=errno.errorcode.get)
-def test_an_address_with_no_route_starts_the_next_try(tmp_path, monkeypatch, server, pauses, code):
-    # create_connection raises the error of the last address only: with no IPv6 on this host,
-    # that error hides the timeout of the IPv4 address
-    calls = _fail_first_connection(monkeypatch, OSError(code, os.strerror(code)))
+@pytest.mark.parametrize("error", [
+    OSError(errno.ENETUNREACH, "Network is unreachable"),
+    OSError(errno.EADDRNOTAVAIL, "Cannot assign requested address"),
+    OSError("Tunnel connection failed: 503 Service Unavailable"),
+], ids=["no route", "IPv6 disabled", "proxy"])
+def test_a_connection_that_fails_starts_the_next_try(tmp_path, monkeypatch, server, pauses, error):
+    # the first two are what create_connection raises for a host whose last address is IPv6,
+    # also when the IPv4 address before it timed out
+    calls = _fail_first_connection(monkeypatch, error)
     with open(download_url(server.url, str(tmp_path)), "rb") as f:
         assert f.read() == PAYLOAD
     assert len(calls) == 2

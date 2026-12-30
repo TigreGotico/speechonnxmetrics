@@ -176,10 +176,17 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
 - PLCMOS and SCOREQ do not come from Hugging Face. They download from the URL where upstream
   publishes them, into `$XDG_DATA_HOME/speechonnxmetrics/url`. A file whose SHA-256 is not the
   pinned one raises `ChecksumError`. `HF_HUB_OFFLINE` does not apply to these models.
-- A download from a URL has 3 tries. A timeout (60 s without data), a dropped connection or a
-  5xx answer (a server error) starts the next try, after 1 s and then 3 s. The error of the last
-  try is raised. A 4xx answer or a wrong checksum ends the download at once. A failed download
-  leaves no file in the cache.
+- A download of PLCMOS or SCOREQ has 3 tries. A connection that fails or drops, a timeout or a
+  5xx answer (a server error) starts the next try, after 1 s and then 3 s. A 4xx answer, a wrong
+  checksum, a certificate that is not trusted or an unknown host name ends the download at once.
+- `score` raises the error of the last try, for example `HTTPError`, `URLError` or
+  `TimeoutError`. These are subclasses of `OSError`. A failed download leaves no file in the cache.
+- The timeout is 60 s without data. When the server does not accept the connection, each IP
+  address of the server can take 60 s in each try.
+- `score_batch` does not remember a failed download. The clip gets `None` for that metric, the
+  error goes in `_errors`, and the batch continues. While the server is down, PLCMOS and each
+  SCOREQ metric make the 3 tries again for each clip, with 4 s of pauses each time. Fill the
+  cache before a long batch, as the code below shows.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
 - The metrics with `requires_download=True` download a model: the seven MOS predictors,
   the four SCOREQ metrics and `audiobox_aesthetics`. The other intrusive metrics and the text metrics never download.
