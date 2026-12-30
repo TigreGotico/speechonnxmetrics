@@ -27,25 +27,37 @@ scores of the ITU-T P.835 protocol.
 
 ## Range and direction
 
-Each score is 1 to 5, and higher is better. `dnsmos` returns a dict that the result
+Each score is on the 1 to 5 MOS scale, and higher is better. `dnsmos_two_model` can leave that
+scale: its polynomials have no limit, and this package does not clamp them, because the script
+does not. On 9 speech clips with added white noise, its `bak` goes down to -0.05. The other
+DNSMOS metrics stay between 1 and 5 on the same clips.
+
+`dnsmos` returns a dict that the result
 flattens to `dnsmos.sig`, `dnsmos.bak` and `dnsmos.ovrl`. `dnsmos_p808` returns a float.
-The native rate is 16 kHz. On long audio, DNSMOS averages windows of 9.01 s at a hop of
-1 s. By default, it does not score seconds 15 to 24 of a long clip, because the script of
-Microsoft loses these windows. `all_windows=True` scores them:
-[Long clips](../metrics.md#long-clips).
+The native rate is 16 kHz, and the package resamples the input. `dnsmos_p808_speechmos` does
+not: it raises `ValueError` for another rate.
+
+On long audio, DNSMOS averages windows of 9.01 s at a hop of 1 s. By default, it does not score
+seconds 15 to 24 of a long clip, because the script of Microsoft loses these windows. In a clip
+of less than 34 s, nothing after second 15 counts. `dnsmos_two_model` has windows of 9 s and
+loses none. To score each full window, call the class:
+`DNSMOS(all_windows=True)("clip.wav", None)`, with `DNSMOS` from `speechonnxmetrics.mos`. A last
+part of less than 1 s can stay without a score. [Long clips](../metrics.md#long-clips) gives the
+details.
 
 The network gives scores on an uncalibrated scale. A polynomial for each dimension maps
 them to MOS, and this package applies it. Without that step the numbers look correct
 but are wrong.
 
-The package computes what `dnsmos_local.py` of the DNS Challenge computes with `librosa`
-0.8.1 and `resampy` 0.4.3. An older release of this package gives other values. On clips where
+`dnsmos`, `dnsmos_personalized` and `dnsmos_p808` compute what the present `dnsmos_local.py` of
+the DNS Challenge computes with `librosa` 0.8.1 and `resampy` 0.4.3. An older release of this package gives other values. On clips where
 the script scores each window that such a release scores, `dnsmos_p808`
-differs by up to 0.068 MOS on 16 kHz clips and 0.19 at other rates, and `dnsmos` by up to
-0.10 at other rates than 16 kHz. The `speechmos` package with `librosa` 0.9.1 or later, and the
+differs by up to 0.068 MOS on 16 kHz clips and 0.19 at other rates. At other rates than 16 kHz,
+`dnsmos` differs by up to 0.037 and `dnsmos_personalized` by up to 0.10. The `speechmos` package with `librosa` 0.9.1 or later, and the
 script with `resampy` 0.2.2, differ too. For the values of `resampy` 0.2.2, pass
 `resampy="0.2.2"` to `DNSMOS` or `DNSMOSP808`.
-[Predictors](../metrics.md) gives the table.
+[Older releases and other implementations](../metrics.md#older-releases-and-other-implementations)
+gives the table.
 
 ## When to use it
 

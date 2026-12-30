@@ -111,7 +111,8 @@ a single number across all three is the most common evaluation mistake.
 - **Sample rate.** Every metric has a rate it expects. This package resamples for you:
   UTMOS/DNSMOS run at 16 kHz, SIGMOS at 48 kHz, STOI analyses at 10 kHz, ViSQOL runs at
   16 kHz for speech and 48 kHz for audio, and NISQA adapts
-  to the file's own rate. But if you compare numbers computed by *different* tools,
+  to the file's own rate. One metric refuses another rate: `dnsmos_p808_speechmos` takes
+  16 kHz audio only. But if you compare numbers computed by *different* tools,
   mismatched rates are a classic source of disagreement. Feeding an 8 kHz telephone clip
   to a 48 kHz model measures the upsampling as much as the speech.
 - **Alignment.** The signal metrics, for example SI-SDR, compare sample *n* of the degraded

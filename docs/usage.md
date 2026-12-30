@@ -190,19 +190,24 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
   SCOREQ metric make the 3 tries again for each clip, with 4 s of pauses each time. Fill the
   cache before a long batch, as the code below shows.
 - Each model is pinned to a commit or to a SHA-256. [Models](models.md) lists the repos and revisions.
-- The metrics with `requires_download=True` download a model: the seven MOS predictors,
-  the four SCOREQ metrics and `audiobox_aesthetics`. The other intrusive metrics and the text metrics never download.
-  Each SCOREQ file is 378 MB, and the Audiobox-Aesthetics file is 416 MB.
+- The metrics with `requires_download=True` download a model. These are the metrics under
+  [No-reference MOS](metrics.md#no-reference-mos), with each version of them, and the four SCOREQ
+  metrics. The other metrics of `list_metrics()` never download.
+  Each SCOREQ file is 378 MB, and the Audiobox-Aesthetics file is 416 MB. All the models together
+  take 3.8 GB.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
   `url` and `sha256`. Record
   it next to a score to name the weights that made it.
 
-To fill the cache before an offline run, call each model once:
+To fill the cache before an offline run, call each model once. Take speech at 16 kHz that is 2 s
+to 12 s long, because `score` stops at the first metric that refuses the clip, and the models
+after it do not download. `dnsmos_p808_speechmos` refuses another rate, `dnsmos_two_model` a clip
+under 2 s, and `plcmos_v1_intrusive` a clip above 12.272 s.
 
 ```python
 downloadable = [e.name for e in s.list_metrics(requires_download=True)]
-clip = "test/fixtures/audio/source.wav"
-s.score(clip, downloadable, ref=clip)  # scoreq_ref needs a reference
+clip = "test/fixtures/audio/demo/source.wav"  # 16 kHz, 10.7 s
+s.score(clip, downloadable, ref=clip)  # some of these metrics need a reference
 ```
 
 ## GPU inference
