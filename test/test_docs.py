@@ -178,6 +178,20 @@ def test_metric_count() -> None:
         assert count in (ROOT / name).read_text(encoding="utf-8"), f"{name} does not say {count}"
 
 
+@pytest.mark.models
+def test_the_cache_example_of_the_usage_page_scores_each_downloadable_metric() -> None:
+    """A metric that refuses the clip stops the example before the later models download."""
+    block, = [b for b in BLOCK.findall((DOCS / "usage.md").read_text(encoding="utf-8")) if "downloadable =" in b]
+    code = block.replace("s.score(clip", "scores = s.score(clip") + (
+        "missing = [n for n in downloadable if not any(k.split('.')[0] == n for k in scores)]\n"
+        "assert downloadable and not missing, missing\n"
+    )
+    run = subprocess.run(
+        [sys.executable, "-c", "import speechonnxmetrics as s\n" + code], cwd=ROOT, capture_output=True, text=True
+    )
+    assert run.returncode == 0, run.stderr[-3000:]
+
+
 def test_examples_have_no_absolute_home_paths() -> None:
     scripts = sorted((ROOT / "examples").rglob("*.py"))
     assert scripts, "no example scripts found"

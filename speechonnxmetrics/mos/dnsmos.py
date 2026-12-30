@@ -127,7 +127,8 @@ def _resampler(resampy: str) -> Resampler:
 def _refuse_resample(x: np.ndarray, orig_sr: int, new_sr: int) -> np.ndarray:
     raise ValueError(
         f"the speechmos version takes {new_sr} Hz audio, not {orig_sr} Hz: speechmos refuses such "
-        "an array and resamples a file with soxr, which this package does not have"
+        "an array, and with librosa 0.10 or later it resamples a file with soxr, which this package "
+        "does not have"
     )
 
 
@@ -144,7 +145,8 @@ class DNSMOS(OnnxMetric):
     ``two_model`` is ``dnsmos_local.py`` of the first release (DNS-Challenge ``79c4190``): one
     model for ``sig``, one for ``bak`` and ``ovrl``, log power spectra of 9 s windows, and no
     value for a clip under 2 s. Its features are those of librosa 0.8.1. The script does not
-    resample; this class does, as for the other versions.
+    resample; this class does, as for the other versions. Its polynomials have no limit:
+    ``bak`` goes below 1 on noisy speech, so ``range`` is ``None``.
     """
 
     name = "dnsmos"
@@ -184,6 +186,8 @@ class DNSMOS(OnnxMetric):
         self.personalized = version == "personalized"
         self.all_windows = all_windows
         self.name = name
+        if version == "two_model":
+            self.range = None
 
     @property
     def model_info(self) -> dict[str, str | None]:

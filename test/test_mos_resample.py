@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from speechonnxmetrics import score
+from speechonnxmetrics import registry, score
 from speechonnxmetrics._dsp.mel import mel_filterbank
 from speechonnxmetrics.mos import DNSMOS, DNSMOSP808, SIGMOS
 from speechonnxmetrics.mos.dnsmos import _p808_melspec
@@ -101,16 +101,47 @@ def test_an_unknown_resampy_release_is_refused(cls) -> None:
 
 
 @pytest.mark.models
-@pytest.mark.parametrize("name", ["dnsmos_two_model", "dnsmos_p808_speechmos"])
-def test_each_version_scores_as_its_upstream(name) -> None:
+@pytest.mark.parametrize("name, count, tolerance", [
+    ("dnsmos_personalized", 6, 5e-4),  # as TOL in test_mos.py
+    ("dnsmos_two_model", 3, 1e-5),
+    ("dnsmos_p808_speechmos", 3, 1e-5),
+])
+def test_each_version_scores_as_its_upstream(name, count, tolerance) -> None:
     fixture = json.loads((FIXTURES / "mos_fixture.json").read_text())
     clips = {k: v[name] for k, v in fixture.items() if name in v}
-    assert len(clips) == 3
+    assert len(clips) == count
     for key, want in clips.items():
-        path = str(FIXTURES / "audio" / key)
-        assert score(path, [name]) == pytest.approx(
-            {f"{name}.{k}": v for k, v in want.items()} if isinstance(want, dict) else {name: want}, abs=1e-5
+        path = FIXTURES / "audio" / key if key.startswith("demo/") else FIXTURES.parent.parent / key
+        assert score(str(path), [name]) == pytest.approx(
+            {f"{name}.{k}": v for k, v in want.items()} if isinstance(want, dict) else {name: want}, abs=tolerance
         )
+
+
+class _FixedOutput:
+    """An ``InferenceSession`` whose model gives ``row`` for each window."""
+
+    def __init__(self, *row: float) -> None:
+        self.row = np.array([row])
+
+    def run(self, _outputs, _feed):
+        return [self.row]
+
+
+#: the raw model outputs sig 3.25, bak 2.5 and ovrl 3.75 through ``get_polyfit_val`` of
+#: ``dnsmos_local.py`` (DNS-Challenge 6412bc5), and through the coefficients of 79c4190
+_FITTED = {
+    "dnsmos": (_FixedOutput(3.25, 2.5, 3.75), (3.0860098837499996, 2.80391189, 3.277509353125)),
+    "dnsmos_personalized": (_FixedOutput(3.25, 2.5, 3.75), (3.5834449887499997, 2.54738053875, 4.105479534531251)),
+    "dnsmos_two_model": ((_FixedOutput(3.25), _FixedOutput(0.0, 2.5, 3.75)), (3.907561898567537, 1.9409925070424645, 4.439985731637857)),
+}
+
+
+@pytest.mark.parametrize("name", _FITTED)
+def test_the_registered_name_maps_the_model_output_as_its_upstream(name, monkeypatch) -> None:
+    session, want = _FITTED[name]
+    monkeypatch.setattr(registry.get(name).fn, "_session", session)
+    got = score(np.full(16000 * 10, 0.1, dtype=np.float32), [name], sr=16000)
+    assert got == pytest.approx(dict(zip((f"{name}.sig", f"{name}.bak", f"{name}.ovrl"), want)), abs=1e-9)
 
 
 def test_personalized_true_is_the_personalized_version() -> None:
@@ -124,9 +155,30 @@ def test_the_speechmos_version_refuses_another_rate() -> None:
         DNSMOSP808(version="speechmos")(np.full(16000, 0.1, dtype=np.float32), 8000)
 
 
+def test_the_speechmos_version_has_its_name_and_takes_no_resampy_release() -> None:
+    assert DNSMOSP808(version="speechmos").name == "dnsmos_p808_speechmos"
+    with pytest.raises(ValueError, match="does not resample with resampy"):
+        DNSMOSP808(version="speechmos", resampy="0.2.2")
+
+
 def test_the_two_model_version_refuses_a_clip_under_2_s() -> None:
+    metric = DNSMOS(version="two_model")
+    metric._session = _FITTED["dnsmos_two_model"][0]
     with pytest.raises(ValueError, match="at least 2 s"):
-        DNSMOS(version="two_model")(np.full(31999, 0.1, dtype=np.float32), 16000)
+        metric(np.full(31999, 0.1, dtype=np.float32), 16000)
+    assert set(metric(np.full(32000, 0.1, dtype=np.float32), 16000)) == {"sig", "bak", "ovrl"}
+
+
+def test_the_two_model_version_names_both_model_files() -> None:
+    info = DNSMOS(version="two_model").model_info
+    assert (info["filename"], info["filename_bak_ovr"]) == ("sig.onnx", "bak_ovr.onnx")
+
+
+def test_the_two_model_scores_have_no_limit() -> None:
+    metric = DNSMOS(version="two_model")
+    metric._session = (_FixedOutput(1.0), _FixedOutput(0.0, 1.0, 1.0))
+    assert metric(np.full(16000 * 10, 0.1, dtype=np.float32), 16000)["bak"] < 0
+    assert metric.range is None and registry.get("dnsmos_two_model").range is None
 
 
 @pytest.mark.parametrize("kwargs", [{"version": "v0"}, {"version": "two_model", "personalized": True}])
