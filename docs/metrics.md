@@ -26,17 +26,21 @@ Guides: [utmos](metric-guides/utmos.md) · [dnsmos + dnsmos_p808](metric-guides/
 Neural predictors of listener ratings. No reference signal is needed, except for `plcmos_v0` and
 `plcmos_v1_intrusive`. Each downloads an
 ONNX model on first call (`requires_download=True`) and caches it. All but `audiobox_aesthetics` use the 1-5 MOS
-scale, and higher is better. Two models can give values outside it:
-[NISQA](metric-guides/nisqa.md#range-and-direction) and
-[`dnsmos_two_model`](metric-guides/dnsmos.md#range-and-direction). The base class converts the
-audio to the native rate of the model, with two exceptions: NISQA takes each rate as it is, and
-`dnsmos_p808_speechmos` refuses another rate than 16 kHz.
+scale, and higher is better. The package does not clamp a score, so a model that does not
+limit its output can give a value outside this scale.
+[NISQA](metric-guides/nisqa.md#range-and-direction), `dnsmos` and `dnsmos_two_model`
+([DNSMOS](metric-guides/dnsmos.md#range-and-direction)) do so on some clips. `range` in the
+registry is the nominal scale, not a limit to validate a score with. It is 1 to 5 for each MOS
+metric of this section except `dnsmos_two_model`, which has `None`: no range is given.
+
+The base class converts the audio to the native rate of the model, with two exceptions: NISQA
+takes each rate as it is, and `dnsmos_p808_speechmos` refuses another rate than 16 kHz.
 
 | metric | native rate | output | notes |
 |---|---|---|---|
 | `utmos` | 16 kHz mono | float | UTMOS22 naturalness MOS. Affine rescale baked into the exported graph |
 | `utmost` | 16 kHz mono | float | UTMOST quality MOS (qMOS) for emotional TTS. WavLM-Large. Centre-cropped to 8 s inside the graph |
-| `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side |
+| `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side. `sig` and `bak` can be below 1 |
 | `dnsmos_personalized` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 for personalized noise suppression |
 | `dnsmos_two_model` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 of the first release. Raises `ValueError` for a clip under 2 s. `bak` can be below 1 |
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
@@ -106,11 +110,20 @@ Look at the model files that the script loads, or at the columns of its CSV file
 | model files | columns | commits of DNS-Challenge | metric |
 | :--- | :--- | :--- | :--- |
 | `sig.onnx` and `bak_ovr.onnx` | `SIG`, `BAK`, `OVR` | `79c4190`, from 27 February 2022 | `dnsmos_two_model` |
-| `sig_bak_ovr.onnx` | `SIG`, `BAK`, `OVRL`, and in later commits `P808_MOS` | `82f1b17` and later, from 24 May 2022 | `dnsmos`, or `dnsmos_personalized` for a run with `-p`. `dnsmos_p808` for `P808_MOS` |
+| `sig_bak_ovr.onnx` | `SIG`, `BAK`, `OVRL`, and `P808_MOS` from `84f2039` of 16 December 2022 | `82f1b17` and later, from 24 May 2022 | `dnsmos`, or `dnsmos_personalized` for a run with `-p`. For `P808_MOS`, see below |
 
-When a paper gives none of these, do not compare your numbers with its numbers. Score its
-clips again with one metric. The values of two versions are not comparable, so report the metric
-name with each number.
+**The column `P808_MOS`** depends on the `librosa` release that ran the script. With 0.8.1 it is
+`dnsmos_p808`. With 0.9.1 or later it is `dnsmos_p808_speechmos`, which takes 16 kHz clips only.
+Convert a clip at another rate with the same `librosa` release first. On `demo/source.wav`, a
+16 kHz clip, the two values are 4.315 and 4.247. DNS-Challenge pins 0.8.1 from commit
+`71eb90d`, of 12 January 2023. Before it, `requirements.txt` names no release, so an install
+can have either value. The result of 0.9.0 and of releases before 0.8.1 is not measured. The
+other columns do not depend on the release for 16 kHz clips.
+
+When a paper does not identify the script, do not compare your numbers with its numbers. When it
+does not give the `librosa` release, do not compare `P808_MOS`. In both cases, score its clips
+again with one metric. The values of two versions are not comparable, so report the metric name
+with each number.
 
 **`speechmos` and the sample rate.** `speechmos` refuses an array at another rate than 16 kHz, and
 `dnsmos_p808_speechmos` raises `ValueError` for it. `speechmos` loads a file with
@@ -142,9 +155,10 @@ CC BY 4.0, with attribution to Meta. **The weights of each `nisqa` version are
 CC BY-NC-SA 4.0 and `utmost` weights are CC BY-NC 4.0 (both NonCommercial)**: the weights
 forbid commercial use. See [models.md](models.md).
 
-**Parity:** `test/test_mos.py` compares each predictor with its reference
-implementation. The tolerances are 1e-5 for the DNSMOS metrics except `dnsmos_personalized`, 1e-4 for
-`utmos` and `nisqa`, and 5e-4 for `sigmos` and `dnsmos_personalized`. `onnxruntime` rounds the
+**Parity:** `test/test_mos.py` compares `dnsmos`, `dnsmos_personalized`, `dnsmos_p808`, `sigmos`,
+`utmos` and `nisqa` with their reference implementations. `test/test_mos_resample.py` does it for
+`dnsmos_two_model` and `dnsmos_p808_speechmos`. The tolerances are 1e-5 for the DNSMOS metrics except
+`dnsmos_personalized`, 1e-4 for `utmos` and `nisqa`, and 5e-4 for `sigmos` and `dnsmos_personalized`. `onnxruntime` rounds the
 personalized model in another way when it uses 16 threads or more, and the script does the same. On 104 windows of 23 clips, the largest change from one thread to 16 was 3.5e-4
 for one window and 1.9e-4 for the score of a clip. `test/test_nisqa_versions.py` compares each NISQA
 version with upstream NISQA to 1e-4. `test/test_plcmos.py` compares each PLCMOS version with

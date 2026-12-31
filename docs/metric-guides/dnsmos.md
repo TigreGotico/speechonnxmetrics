@@ -27,10 +27,17 @@ scores of the ITU-T P.835 protocol.
 
 ## Range and direction
 
-Each score is on the 1 to 5 MOS scale, and higher is better. `dnsmos_two_model` can leave that
-scale: its polynomials have no limit, and this package does not clamp them, because the script
-does not. On 9 speech clips with added white noise, its `bak` goes down to -0.05. The other
-DNSMOS metrics stay between 1 and 5 on the same clips.
+The nominal scale of each score is 1 to 5, and higher is better. This package does not
+clamp the scores, because the scripts do not. Two versions gave values below 1 in our
+measurements:
+
+- `dnsmos`: `sig` 0.76 and `bak` 0.88 for a speech clip with a 50 Hz hum that is 15 dB louder
+  than the speech.
+- `dnsmos_two_model`: `bak` down to -0.05 on 9 speech clips with added white noise.
+
+`dnsmos_personalized`, `dnsmos_p808` and `dnsmos_p808_speechmos` stayed between 1 and 5 on the
+same clips. That is a measurement, not a limit. At the upper end, the polynomials of `dnsmos`
+cannot give more than 4.44 for `sig`, 4.52 for `bak` and 4.64 for `ovrl`.
 
 `dnsmos` returns a dict that the result
 flattens to `dnsmos.sig`, `dnsmos.bak` and `dnsmos.ovrl`. `dnsmos_p808` returns a float.
@@ -54,7 +61,7 @@ the DNS Challenge computes with `librosa` 0.8.1 and `resampy` 0.4.3. An older re
 the script scores each window that such a release scores, `dnsmos_p808`
 differs by up to 0.068 MOS on 16 kHz clips and 0.19 at other rates. At other rates than 16 kHz,
 `dnsmos` differs by up to 0.037 and `dnsmos_personalized` by up to 0.10. The `speechmos` package with `librosa` 0.9.1 or later, and the
-script with `resampy` 0.2.2, differ too. For the values of `resampy` 0.2.2, pass
+script with `resampy` 0.2.2, can differ too. For the values of `resampy` 0.2.2, pass
 `resampy="0.2.2"` to `DNSMOS` or `DNSMOSP808`.
 [Older releases and other implementations](../metrics.md#older-releases-and-other-implementations)
 gives the table.

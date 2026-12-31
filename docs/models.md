@@ -69,9 +69,9 @@ metric and states the terms, and selecting it is the downstream user's call.
 
 | metric | HF repo | file | pinned revision | licence | upstream source | rate | output |
 |---|---|---|---|---|---|---|---|
-| `dnsmos` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | [`microsoft/DNS-Challenge`](https://github.com/microsoft/DNS-Challenge) `DNSMOS/` | 16 kHz | `sig`, `bak`, `ovrl`: ITU-T P.835 speech quality, background intrusiveness and overall quality, each 1-5 |
-| `dnsmos_personalized` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | as above, with the personalized score-fitting polynomials |
-| `dnsmos_two_model` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig.onnx`, `bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, the files of DNS-Challenge commit `79c4190` | 16 kHz | `sig` from the first model, `bak` and `ovrl` from the second, on the 1-5 scale without a limit. [`bak` can be below 1](metric-guides/dnsmos.md#range-and-direction) |
+| `dnsmos` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | [`microsoft/DNS-Challenge`](https://github.com/microsoft/DNS-Challenge) `DNSMOS/` | 16 kHz | `sig`, `bak`, `ovrl`: ITU-T P.835 speech quality, background intrusiveness and overall quality, on the 1-5 scale, not clamped. [`sig` and `bak` can be below 1](metric-guides/dnsmos.md#range-and-direction) |
+| `dnsmos_personalized` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `personalized/pdnsmos_sig_bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, personalized-noise-suppression track | 16 kHz | `sig`, `bak`, `ovrl` as for `dnsmos`, on the 1-5 scale, not clamped, with the personalized score-fitting polynomials |
+| `dnsmos_two_model` | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `sig.onnx`, `bak_ovr.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same, the files of DNS-Challenge commit `79c4190` | 16 kHz | `sig` from the first model, `bak` and `ovrl` from the second, on the 1-5 scale, not clamped. [`bak` can be below 1](metric-guides/dnsmos.md#range-and-direction) |
 | `dnsmos_p808` (and `dnsmos_p808_speechmos`) | `OpenVoiceOS-Model-Exports/dnsmos-onnx` | `model_v8.onnx` | `27691a53aa069b27be6ac957013d43b3c442da9d` | MIT | same | 16 kHz (`dnsmos_p808_speechmos`: 16 kHz only) | single ITU-T P.808 crowdsourced-listening MOS, 1-5 |
 | `sigmos` | `OpenVoiceOS-Model-Exports/sigmos-onnx` | `model-sigmos_1697718653_41d092e8-epo-200.onnx` | `33ccd4fca5b8ffe03828530753f0b35769b8e880` | MIT | [`microsoft/SIG-Challenge`](https://github.com/microsoft/SIG-Challenge) `ICASSP2024/sigmos/` | 48 kHz | ITU-T P.804 dimensions `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl`, each 1-5 |
 | `utmos` | `OpenVoiceOS-Model-Exports/utmos-onnx` | `utmos22_strong.onnx` | `ff41b8f440cb12ecda18261f9ff7326d058275ce` | MIT | exported here from [`tarepan/SpeechMOS`](https://github.com/tarepan/SpeechMOS) `utmos22_strong`, itself a port of [`sarulab-speech/UTMOS22`](https://github.com/sarulab-speech/UTMOS22) | 16 kHz | single naturalness MOS, 1-5 |
@@ -123,7 +123,8 @@ UTMOS carries its affine rescale inside the exported graph.
 
 Long audio is handled per model. DNSMOS scores 9.01 s windows at a 1 s hop and averages,
 tiling audio shorter than one window. It loses some windows as its script does: see
-[Long clips](metrics.md#long-clips). SIGMOS, UTMOS and PLCMOS score the whole utterance
+[Long clips](metrics.md#long-clips). `dnsmos_two_model` scores 9 s windows at the same hop,
+loses none and refuses a clip under 2 s. SIGMOS, UTMOS and PLCMOS score the whole utterance
 in one pass, and `plcmos_v1_intrusive` refuses more than 12.272 s. Audiobox-Aesthetics scores
 10 s windows without overlap and averages them by their real samples. NISQA segments its mel
 spectrogram into 15-frame patches at a 4-frame hop (`nisqa_tts`: 1 frame) and

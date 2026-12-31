@@ -193,8 +193,8 @@ it. It makes its onnxruntime session, and downloads the model, on its first call
 - The metrics with `requires_download=True` download a model. These are the metrics under
   [No-reference MOS](metrics.md#no-reference-mos), with each version of them, and the four SCOREQ
   metrics. The other metrics of `list_metrics()` never download.
-  Each SCOREQ file is 378 MB, and the Audiobox-Aesthetics file is 416 MB. All the models together
-  take 3.8 GB.
+  Each SCOREQ file is 378 MB, and the Audiobox-Aesthetics file is 416 MB. All the models of
+  `list_metrics()` together take 4.1 GB.
 - Each `OnnxMetric` has `.model_info` with `repo_id`, `filename` and `revision`, or with
   `url` and `sha256`. Record
   it next to a score to name the weights that made it.
