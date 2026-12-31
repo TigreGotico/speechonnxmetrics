@@ -1,0 +1,26 @@
+{
+ "corpus": {
+  "name": "UBC-NLP/Casablanca",
+  "revision": "8951b1b88e28c1107142ced57967b8d16350951d",
+  "transcripts": "human",
+  "countries": {
+   "Egyptian": ["Egypt"],
+   "Levantine": ["Jordan", "Palestine"],
+   "Gulf": ["United Arab Emirates"],
+   "Maghrebi": ["Algeria", "Morocco", "Mauritania"]
+  },
+  "selection": "clips with a speaker label, 3 to 20 s, a transcript in Arabic script with no digit and two words or more; at most 200 clips for each group, drawn with seed 20261217; the test split first, and the validation split too for Egyptian",
+  "split": "by speaker within each country: no speaker is in both the fit part and the test part"
+ },
+ "model": {
+  "hf_repo": "TigreGotico/arabic-phone-aligner",
+  "emissions": "log-probabilities of the phone head, from the weights that onnx/model.onnx exports, stored as float16"
+ },
+ "readings": {
+  "method": "the transcript without marks gets the vowel marks of Standard Arabic once (arbtok.vocalize, lect ar); each lect reads that marked sentence (ArbtokG2PPlugin, diacritize=False)",
+  "packages": {"arbtok": "0.0.3a64", "orthography2ipa": "10.3.3a2"},
+  "symbol_map": {"ɛː": "eː", "ɛ": "a", "e": "ɪ"}
+ },
+ "exposure": "The training data of the model holds about 23 % of the rows of the corpus. Which rows is not known, so some clips of this measurement can be in it.",
+ "refusal": "a clip gets no score when the full reading of a lect needs more frames than the clip has: one for each symbol and one more for each pair of equal symbols in sequence"
+}

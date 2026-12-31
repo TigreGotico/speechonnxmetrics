@@ -1,15 +1,46 @@
 import builtins
+import subprocess
 import sys
 
 import numpy as np
 import pytest
 
+import speechonnxmetrics
 from speechonnxmetrics.speaker import (
     SpeakerSimilarity,
     eer,
     equal_error_threshold,
     min_dcf,
 )
+
+# --- module surface: dir() lists the lazy names ---------------------------------------------
+
+
+def test_dir_lists_the_lazy_speaker_names():
+    import speechonnxmetrics.speaker as speaker
+
+    names = dir(speaker)
+    assert "SpeakerSimilarity" in names
+    assert "speaker_similarity" in names
+
+
+def test_help_and_completion_work_without_the_speaker_extra():
+    code = """
+from importlib.machinery import PathFinder
+
+find_spec = PathFinder.find_spec
+PathFinder.find_spec = lambda name, *args: None if name == "speakeronnx" else find_spec(name, *args)
+
+import pydoc
+import rlcompleter
+import speechonnxmetrics.speaker as speaker
+
+assert "min_dcf" in pydoc.render_doc(speaker)
+assert rlcompleter.Completer({"speaker": speaker}).complete("speaker.", 0)
+"""
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
 
 # --- EER / min_dcf on hand-computed score sets ----------------------------------------------
 
@@ -133,6 +164,8 @@ def test_missing_speakeronnx_raises_actionable_import_error(monkeypatch):
     for mod in list(sys.modules):
         if mod == "speakeronnx" or mod.startswith("speakeronnx."):
             monkeypatch.delitem(sys.modules, mod, raising=False)
+    # A new import also rebinds the package attribute, which delitem does not restore.
+    monkeypatch.setattr(speechonnxmetrics, "speaker", speechonnxmetrics.speaker)
     for mod in list(sys.modules):
         if mod == "speechonnxmetrics.speaker" or mod.startswith("speechonnxmetrics.speaker."):
             monkeypatch.delitem(sys.modules, mod, raising=False)
@@ -147,7 +180,28 @@ def test_missing_speakeronnx_raises_actionable_import_error(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", fake_import)
 
     with pytest.raises(ImportError, match=r"pip install speechonnxmetrics\[speaker\]"):
-        import speechonnxmetrics.speaker  # noqa: F401
+        from speechonnxmetrics.speaker import SpeakerSimilarity  # noqa: F401
+
+
+def test_import_error_test_restores_the_speaker_module():
+    before = speechonnxmetrics.speaker
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        test_missing_speakeronnx_raises_actionable_import_error(monkeypatch)
+    after = speechonnxmetrics.speaker
+    speechonnxmetrics.speaker = before
+    assert after is sys.modules["speechonnxmetrics.speaker"]
+
+
+def test_verification_metrics_import_without_speakeronnx():
+    probe = (
+        "import sys; sys.modules['speakeronnx'] = None; "
+        "from speechonnxmetrics.speaker import eer, min_dcf, equal_error_threshold; "
+        "print(eer([0.9, 0.8, 0.7, 0.3, 0.2, 0.1], [1, 1, 1, 0, 0, 0]), "
+        "eer([0.5, 0.5, 0.5, 0.5], [1, 1, 0, 0]))"
+    )
+    out = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert [float(v) for v in out.stdout.split()] == [0.0, 0.5]
 
 
 # --- construction is lazy: no network/disk touched until first use -------------------------
@@ -156,3 +210,52 @@ def test_missing_speakeronnx_raises_actionable_import_error(monkeypatch):
 def test_speaker_similarity_construction_does_not_load_embedder():
     scorer = SpeakerSimilarity()
     assert "embedder" not in scorer.__dict__
+
+
+# --- resampling --------------------------------------------------------------------------------
+
+
+class _BandEmbedder:
+    """Stand-in embedder: normalised energy of 8 equal bands of the magnitude spectrum."""
+
+    sample_rate = 16000
+
+    def __init__(self, model=None):
+        pass
+
+    def embed(self, audio, sample_rate=None):
+        assert audio.dtype == np.float32 and np.abs(audio).max() <= 1.0
+        spec = np.abs(np.fft.rfft(audio))
+        bands = np.array([b.sum() for b in np.array_split(spec, 8)])
+        return bands / np.linalg.norm(bands)
+
+
+def _tones(sr, dtype=np.float32):
+    t = np.arange(sr) / sr
+    x = sum(np.sin(2 * np.pi * f * t) for f in (300, 1200, 2500, 5000)) / 8
+    return (x * 32767).astype(np.int16) if dtype == np.int16 else x.astype(np.float32)
+
+
+def _similarity(monkeypatch, clip, sr, ref=None, ref_sr=None):
+    import warnings
+
+    from speechonnxmetrics.speaker import similarity as sim
+
+    monkeypatch.setattr(sim, "SpeakerEmbedder", _BandEmbedder)
+    ref = _tones(16000) if ref is None else ref
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        return sim.speaker_similarity(clip, sr, ref=ref, ref_sr=ref_sr or 16000)
+
+
+def test_similarity_is_rate_independent(monkeypatch):
+    at_16k = _similarity(monkeypatch, _tones(16000), 16000)
+    at_48k = _similarity(monkeypatch, _tones(48000), 48000)
+    assert at_16k == pytest.approx(1.0, abs=1e-3)
+    assert abs(at_48k - at_16k) <= 0.02
+
+
+def test_similarity_int16_input(monkeypatch):
+    as_float = _similarity(monkeypatch, _tones(48000), 48000)
+    as_int = _similarity(monkeypatch, _tones(48000, np.int16), 48000)
+    assert abs(as_int - as_float) <= 0.01

@@ -1,15 +1,9 @@
 """One-off generator for test/fixtures/stoi_fixture.json — not part of the test suite.
 
 Every fixture case is scored with pystoi at exactly the audio's native rate (10 kHz,
-the STOI standard analysis rate). This is deliberate: our own resampler
-(``_dsp.resample.kaiser_resample``, a torchaudio-faithful design) and pystoi's own
-resampler (``pystoi.utils.resample_oct``, an Octave/MATLAB-compatible design) are
-different filters that agree closely but not to machine precision — feeding
-already-16kHz audio through both and comparing final scores conflates "does our STOI
-math agree with pystoi's" with "do two unrelated resamplers agree with each other".
-Committing fixture audio pre-resampled to 10 kHz removes that confound; parity here
-tests the STOI/ESTOI algorithm itself (VAD, band decomposition, correlation), which
-agrees with pystoi to ~1e-6.
+the STOI standard analysis rate). No resampler runs, so parity here tests the STOI/ESTOI
+algorithm alone (VAD, band decomposition, correlation), which agrees with pystoi to ~1e-6.
+``generate_stoi_resample_fixture.py`` covers input at other rates.
 
 Run with pystoi installed (`uv pip install --python ~/.venvs/ovos/bin/python pystoi`,
 test-only, never a declared dependency) to regenerate the committed fixture:

@@ -14,10 +14,14 @@ from __future__ import annotations
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import hann_resample
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
 SR = 16000
-HF_REPO = "TigreGotico/utmos-onnx"
+HF_REPO = "OpenVoiceOS-Model-Exports/utmos-onnx"
+#: pinned immutable commit SHA — an upstream model update must never silently
+#: change scores; bump deliberately, in its own commit, if the weights change.
+HF_REVISION = "ff41b8f440cb12ecda18261f9ff7326d058275ce"
 
 #: Receptive field of the wav2vec2 convolutional feature extractor. Anything shorter
 #: produces no frames at all and makes the graph fail inside a Conv node, so shorter
@@ -38,8 +42,11 @@ class UTMOS(OnnxMetric):
             alias="utmos",
             hf_repo=HF_REPO,
             hf_file="utmos22_strong.onnx",
+            revision=HF_REVISION,
             license="MIT",
+            license_url="https://github.com/sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/LICENSE",
             sample_rate=SR,
+            resampler=hann_resample,
             description="UTMOS22 strong-learner naturalness MOS predictor",
         )
         super().__init__(entry, **kwargs)  # type: ignore[arg-type]

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from speechonnxmetrics._dsp.resample import oct_resample
 from speechonnxmetrics._dsp.stft import stft
 from speechonnxmetrics.intrusive._common import AudioLike, IntrusiveMetricError, check_finite_nonzero, load_pair
 
@@ -99,9 +100,8 @@ def _band_envelopes(x: np.ndarray, obm: np.ndarray, window: np.ndarray) -> np.nd
     padding cancels the offset and frame ``k`` covers exactly ``x[k*hop : k*hop+N_FRAME]``.
     Verified directly against ``pystoi.utils`` at matched sample rate: this frame
     alignment, together with the VAD and third-octave band matrix above, reproduces
-    pystoi's intermediate matrices to ~1e-6 and its final scores to ~1e-9 — the only
-    source of residual error at the public API is resampling to the 10 kHz analysis
-    rate when the input isn't already there (see ``test/fixtures/generate_stoi_fixture.py``).
+    pystoi's intermediate matrices to ~1e-6 and its final scores to ~1e-9. Input at another
+    rate is resampled as pystoi does (see ``test/test_resample_upstream.py``).
     """
     padded = np.concatenate([np.zeros(_PAD_LEFT), x])
     spec = stft(padded, n_fft=_NFFT, hop_size=_HOP, win_size=_N_FRAME, center=False, window=window)
@@ -120,7 +120,7 @@ def _segments(x: np.ndarray, n_seg: int) -> np.ndarray:
 
 
 def _band_matrices(deg: AudioLike, sr: int, ref: AudioLike, ref_sr: int | None) -> tuple[np.ndarray, np.ndarray]:
-    deg_a, ref_a, _ = load_pair(deg, sr, ref, ref_sr, target_sr=_FS)
+    deg_a, ref_a, _ = load_pair(deg, sr, ref, ref_sr, target_sr=_FS, resampler=oct_resample)
     check_finite_nonzero(ref_a, deg_a)
     ref_sil, deg_sil = _remove_silent_frames(ref_a, deg_a)
     if ref_sil.size < _N_FRAME or deg_sil.size < _N_FRAME:

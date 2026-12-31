@@ -10,8 +10,9 @@ average per-utterance rates.
 """
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
-from typing import Callable, Sequence
+from typing import Callable, Iterator, Sequence
 
 from speechonnxmetrics.asr.normalize import Normalizer
 
@@ -59,34 +60,83 @@ def _as_corpus(value: Text, name: str) -> list[str]:
     raise TypeError(f"{name} must be a str or a list[str], got {type(value).__name__}")
 
 
-def _counts(ref: Sequence[str], hyp: Sequence[str]) -> tuple[int, int, int, int]:
-    """Levenshtein alignment counts (hits, substitutions, deletions, insertions), O(len(hyp)) memory."""
+def _delta_columns(ref: Sequence[str], hyp: Sequence[str]) -> Iterator[tuple[int, int]]:
+    """Bit-parallel Levenshtein matrix (Myers/Hyyro), one (vp, vn) pair per hypothesis token.
+
+    Bit i of vp (vn) is set when the distance of ref[:i+1] to the hypothesis so far is one
+    more (one less) than the distance of ref[:i].
+    """
+    matches: dict[str, int] = {}
+    for i, token in enumerate(ref):
+        matches[token] = matches.get(token, 0) | 1 << i
+    mask = (1 << len(ref)) - 1
+    vp, vn = mask, 0
+    for token in hyp:
+        eq = matches.get(token, 0)
+        d0 = (((eq & vp) + vp) ^ vp) | eq | vn
+        hp = vn | (mask ^ ((d0 | vp) & mask))
+        hn = d0 & vp
+        hp = (hp << 1) | 1
+        hn <<= 1
+        vp = (hn | ~(d0 | hp)) & mask
+        vn = hp & d0 & mask
+        yield vp, vn
+
+
+def _last_column(ref: Sequence[str], hyp: Sequence[str]) -> list[int]:
+    """Distances of every ref[:i] to the whole of hyp."""
+    for vp, vn in _delta_columns(ref, hyp):
+        pass
+    column = [len(hyp)]
+    for i in range(len(ref)):
+        column.append(column[-1] + (vp >> i & 1) - (vn >> i & 1))
+    return column
+
+
+def _edit_tags(ref: Sequence[str], hyp: Sequence[str], bound: int = sys.maxsize) -> list[str]:
+    """One tag per aligned position ("equal", "sub", "del" or "ins"), in reference order.
+
+    Among the alignments of equal cost this picks the one that rapidfuzz, and so jiwer,
+    picks: the common prefix and suffix match first, a large problem is split at the middle
+    of the hypothesis, and the backtrace takes a deletion before an insertion before a
+    match or substitution. ``bound`` is an upper bound on the distance.
+    """
+    shortest = min(len(ref), len(hyp))
+    start = 0
+    while start < shortest and ref[start] == hyp[start]:
+        start += 1
+    end = 0
+    while end < shortest - start and ref[-1 - end] == hyp[-1 - end]:
+        end += 1
+    ref, hyp = ref[start : len(ref) - end], hyp[start : len(hyp) - end]
     n, m = len(ref), len(hyp)
-    # row[j] = (cost, hits, subs, dels, inss) for the best alignment of ref[:i] to hyp[:j]
-    row = [(j, 0, 0, 0, j) for j in range(m + 1)]
-    for i in range(1, n + 1):
-        prev_row = row
-        row = [(i, 0, 0, i, 0)] + [(0, 0, 0, 0, 0)] * m
-        for j in range(1, m + 1):
-            if ref[i - 1] == hyp[j - 1]:
-                cost, hits, subs, dels, inss = prev_row[j - 1]
-                row[j] = (cost, hits + 1, subs, dels, inss)
+
+    # The size limits are those of rapidfuzz: they decide which alignment is picked.
+    band = min(n, 2 * min(bound, max(n, m)) + 1)
+    if n >= 65 and m >= 10 and 2 * band * m // 8 >= 1 << 20:
+        half = m // 2
+        left = _last_column(ref, hyp[:half])
+        right = _last_column(ref[::-1], hyp[half:][::-1])
+        cut = min(range(n + 1), key=lambda i: left[i] + right[n - i])
+        tags = _edit_tags(ref[:cut], hyp[:half], left[cut]) + _edit_tags(ref[cut:], hyp[half:], right[n - cut])
+    else:
+        columns = list(_delta_columns(ref, hyp))
+        tags = []
+        i, j = n, m
+        while i and j:
+            if columns[j - 1][0] >> (i - 1) & 1:
+                tags.append("del")
+                i -= 1
                 continue
-            del_cost = prev_row[j][0] + 1
-            ins_cost = row[j - 1][0] + 1
-            sub_cost = prev_row[j - 1][0] + 1
-            best = min(del_cost, ins_cost, sub_cost)
-            if best == del_cost:
-                _, hits, subs, dels, inss = prev_row[j]
-                row[j] = (best, hits, subs, dels + 1, inss)
-            elif best == ins_cost:
-                _, hits, subs, dels, inss = row[j - 1]
-                row[j] = (best, hits, subs, dels, inss + 1)
+            j -= 1
+            if j and columns[j - 1][1] >> (i - 1) & 1:
+                tags.append("ins")
             else:
-                _, hits, subs, dels, inss = prev_row[j - 1]
-                row[j] = (best, hits, subs + 1, dels, inss)
-    _, hits, subs, dels, inss = row[m]
-    return hits, subs, dels, inss
+                i -= 1
+                tags.append("equal" if ref[i] == hyp[j] else "sub")
+        tags += ["del"] * i + ["ins"] * j
+        tags.reverse()
+    return ["equal"] * start + tags + ["equal"] * end
 
 
 def _aggregate(
@@ -102,11 +152,12 @@ def _aggregate(
     for ref, hyp in zip(refs, hyps):
         ref = normalizer(ref) if normalizer else ref
         hyp = normalizer(hyp) if normalizer else hyp
-        hits, subs, dels, inss = _counts(tokenize(ref), tokenize(hyp))
-        total_hits += hits
-        total_subs += subs
-        total_dels += dels
-        total_inss += inss
+        ref_tok, hyp_tok = tokenize(ref), tokenize(hyp)
+        tags = _edit_tags(ref_tok, hyp_tok)
+        total_hits += tags.count("equal")
+        total_subs += tags.count("sub")
+        total_dels += tags.count("del")
+        total_inss += tags.count("ins")
     return total_hits, total_subs, total_dels, total_inss
 
 
@@ -157,34 +208,10 @@ def align(reference: str, hypothesis: str, normalizer: Normalizer | None = None)
     ref = normalizer(reference) if normalizer else reference
     hyp = normalizer(hypothesis) if normalizer else hypothesis
     ref_tok, hyp_tok = ref.split(), hyp.split()
-    n, m = len(ref_tok), len(hyp_tok)
-    cost = [[0] * (m + 1) for _ in range(n + 1)]
-    backptr = [[""] * (m + 1) for _ in range(n + 1)]
-    for i in range(1, n + 1):
-        cost[i][0], backptr[i][0] = i, "del"
-    for j in range(1, m + 1):
-        cost[0][j], backptr[0][j] = j, "ins"
-    for i in range(1, n + 1):
-        for j in range(1, m + 1):
-            if ref_tok[i - 1] == hyp_tok[j - 1]:
-                cost[i][j], backptr[i][j] = cost[i - 1][j - 1], "equal"
-                continue
-            del_cost, ins_cost, sub_cost = cost[i - 1][j] + 1, cost[i][j - 1] + 1, cost[i - 1][j - 1] + 1
-            best = min(del_cost, ins_cost, sub_cost)
-            cost[i][j] = best
-            backptr[i][j] = "del" if best == del_cost else "ins" if best == ins_cost else "sub"
     ops: list[Op] = []
-    i, j = n, m
-    while i > 0 or j > 0:
-        tag = backptr[i][j]
-        if tag in ("equal", "sub"):
-            ops.append(Op(tag, i - 1, i, j - 1, j))
-            i, j = i - 1, j - 1
-        elif tag == "del":
-            ops.append(Op("del", i - 1, i, j, j))
-            i -= 1
-        else:
-            ops.append(Op("ins", i, i, j - 1, j))
-            j -= 1
-    ops.reverse()
+    i = j = 0
+    for tag in _edit_tags(ref_tok, hyp_tok):
+        next_i, next_j = i + (tag != "ins"), j + (tag != "del")
+        ops.append(Op(tag, i, next_i, j, next_j))
+        i, j = next_i, next_j
     return ops

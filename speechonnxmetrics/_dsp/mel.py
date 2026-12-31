@@ -46,11 +46,14 @@ def _mel_to_hz(mel: np.ndarray, htk: bool) -> np.ndarray:
 def mel_filterbank(
     sample_rate: int, n_fft: int, n_mels: int,
     fmin: float = 0.0, fmax: float | None = None, norm: MelNorm = "slaney",
+    freq_grid_to_nyquist: bool = False,
 ) -> np.ndarray:
     """Triangular mel filterbank ``[n_mels, n_fft//2+1]`` (Slaney or HTK convention).
 
     Matches ``librosa.filters.mel(htk=False)`` for ``norm="slaney"`` and
-    ``librosa.filters.mel(htk=True)`` for ``norm="htk"``.
+    ``librosa.filters.mel(htk=True)`` for ``norm="htk"``. ``freq_grid_to_nyquist`` puts the
+    FFT bins on the frequency grid of librosa 0.8, evenly up to ``sample_rate / 2``. The
+    two grids differ only for an odd ``n_fft``.
     """
     if n_fft <= 0 or n_mels <= 0:
         raise ValueError(f"n_fft and n_mels must be positive, got n_fft={n_fft}, n_mels={n_mels}")
@@ -63,6 +66,8 @@ def mel_filterbank(
     # rfft bin centres: k * sr / n_fft. Identical to linspace(0, sr/2, n_freqs) for even
     # n_fft, but not for odd n_fft, where the last bin sits below Nyquist.
     fft_freqs = np.arange(n_freqs) * (sample_rate / n_fft)
+    if freq_grid_to_nyquist:
+        fft_freqs = np.linspace(0, sample_rate / 2.0, n_freqs)
 
     mel_pts = np.linspace(_hz_to_mel(np.asarray(fmin), htk), _hz_to_mel(np.asarray(fmax), htk), n_mels + 2)
     hz_pts = _mel_to_hz(mel_pts, htk)
