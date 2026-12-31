@@ -60,8 +60,8 @@ s.score("test/fixtures/audio/source.wav", ["utmos"])
 ## Further reading
 
 Saeki et al., *UTMOS: UTokyo-SaruLab System for VoiceMOS Challenge 2022*, Interspeech
-2022. [Models and licences](../models.md) gives the export details and the reason the
-package has no UTMOSv2.
+2022. [Models and licences](../models.md) gives the export details. [UTMOSv2](utmosv2.md) is
+a later, different model, and its scores are not comparable with those of `utmos`.
 
 ---
-[← Metric guides](README.md) · [Home](../index.md) · [DNSMOS →](dnsmos.md)
+[← Metric guides](README.md) · [Home](../index.md) · [UTMOSv2 →](utmosv2.md)

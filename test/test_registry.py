@@ -39,7 +39,7 @@ def test_list_metrics_filters_by_requires_download():
     assert all(not e.requires_download for e in registry.list_metrics(requires_download=False))
     # the metrics that run an ONNX model; everything else is pure numpy
     assert {e.name for e in registry.list_metrics(requires_download=True)} == {
-        "dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmost", "nisqa",
+        "dnsmos", "dnsmos_p808", "sigmos", "utmos", "utmosv2", "utmosv2_5fold", "utmost", "nisqa",
         "plcmos", "audiobox_aesthetics",
         "nisqa_dim", "nisqa_mos_only", "nisqa_tts",
         "plcmos_v0", "plcmos_v1", "plcmos_v1_intrusive", "plcmos_v2_val", "plcmos_v2",
@@ -105,6 +105,8 @@ _MODEL_LICENSES = {
     "dnsmos_p808": ("MIT", "yes", _DNSMOS),
     "sigmos": ("MIT", "yes", _GH + "microsoft/SIG-Challenge/blob/bf4525153b6ed998f19d9e79ff1fd00f55dec42b/LICENSE"),
     "utmos": ("MIT", "yes", _GH + "sarulab-speech/UTMOS22/blob/2d6d612cdf5bc610fde1a1b913c2d6c6fac8e063/LICENSE"),
+    "utmosv2": ("MIT", "yes", _HF + "sarulab-speech/UTMOSv2/blob/506474f2b33dc77c234d668cc419be1861899cad/README.md"),
+    "utmosv2_5fold": ("MIT", "yes", _HF + "sarulab-speech/UTMOSv2/blob/506474f2b33dc77c234d668cc419be1861899cad/README.md"),
     "utmost": ("CC-BY-NC-4.0", "no", _HF + "sarulab-speech/UTMOST/blob/b2c77d39a40a7ff097b2cd722c2be910d69cc818/README.md"),
     "nisqa": (
         "CC-BY-NC-SA-4.0", "no",
