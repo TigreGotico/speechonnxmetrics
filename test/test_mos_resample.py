@@ -178,16 +178,17 @@ def test_the_two_model_version_names_both_model_files() -> None:
 _CONSTANT_10_S = np.full(16000 * 10, 0.1, dtype=np.float32)
 
 
-@pytest.mark.parametrize("version, session", [
-    ("default", _FixedOutput(0.5, 0.5, 0.5)),
-    ("personalized", _FixedOutput(0.5, 0.0, 0.5)),
-    ("two_model", (_FixedOutput(0.0), _FixedOutput(0.0, 1.0, 0.0))),
+# raw outputs whose fitted scores are all negative
+@pytest.mark.parametrize("version, session, want", [
+    ("default", _FixedOutput(-1.0, -1.0, -1.0), (-1.29956841, -2.13686948, -1.13710216)),
+    ("personalized", _FixedOutput(-1.0, 10.0, -1.0), (-1.4015505, -6.16429068, -1.28251391)),
+    ("two_model", (_FixedOutput(-4.0), _FixedOutput(0.0, 0.0, -4.0)), (-0.46035255, -3.73346001, -0.53549489)),
 ])
-def test_the_p835_scores_are_not_clamped_at_1(version, session) -> None:
+def test_the_p835_scores_have_no_lower_clamp(version, session, want) -> None:
     metric = DNSMOS(version=version)
     metric._session = session
     scores = metric(_CONSTANT_10_S, 16000)
-    assert all(value < 1 for value in scores.values()), scores
+    assert scores == pytest.approx(dict(zip(("sig", "bak", "ovrl"), want)), abs=1e-7)
 
 
 # the polynomials of the default version have a maximum below 5
