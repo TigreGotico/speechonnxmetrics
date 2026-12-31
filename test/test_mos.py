@@ -31,8 +31,10 @@ DEMO = AUDIO / "demo"
 
 #: Achieved parity against each reference implementation, with headroom.
 #: DNSMOS/UTMOS are exact to float32. SIGMOS raises its spectrum to the power -0.35, which
-#: amplifies rounding in near-silent bins; the measured gap is within 1e-4.
-TOL = {"dnsmos": 1e-5, "dnsmos_p808": 1e-5, "sigmos": 5e-4, "utmos": 1e-4}
+#: amplifies rounding in near-silent bins; the measured gap is within 1e-4. The personalized
+#: DNSMOS model rounds windows differently when onnxruntime uses 16 threads or more: up to
+#: 3.5e-4 for one window and 1.9e-4 for the score of a clip of these tests.
+TOL = {"dnsmos": 1e-5, "dnsmos_personalized": 5e-4, "dnsmos_p808": 1e-5, "sigmos": 5e-4, "utmos": 1e-4}
 
 #: NISQA agrees with the torch reference to 2.6e-06 through our frontend; 1e-4 leaves
 #: room for float32 ordering differences without hiding a frontend parameter error.
@@ -53,6 +55,14 @@ class StubSession:
 
     def get_inputs(self) -> list[object]:
         return [type("Inp", (), {"name": n})() for n in self._input_names]
+
+
+class RowStubSession(StubSession):
+    """Returns the next row of its outputs for each run, for a model that runs one window at a time."""
+
+    def run(self, _out_names: object, feed: dict[str, np.ndarray]) -> list[np.ndarray]:
+        self.feeds.append(feed)
+        return [o[[(len(self.feeds) - 1) % len(o)]] for o in self._outputs]
 
 
 def _stub(metric, outputs, input_names=("input",)):
@@ -184,12 +194,14 @@ def test_segment_rejects_empty_audio() -> None:
 def test_dnsmos_averages_the_polynomial_mapped_segment_scores() -> None:
     metric = DNSMOS()
     raw = np.array([[3.0, 4.0, 3.5], [3.4, 4.2, 3.1]], dtype=np.float32)
-    _stub(metric, [raw])
+    metric._session = session = RowStubSession([raw])
     scores = metric(np.full(20 * 16000, 0.1, dtype=np.float32), 16000)
     from speechonnxmetrics.mos.dnsmos import POLYFIT
 
+    rows = raw[np.arange(len(session.feeds)) % 2]
+    assert len(rows) == 7
     for i, key in enumerate(("sig", "bak", "ovrl")):
-        assert scores[key] == pytest.approx(float(np.mean(np.polyval(POLYFIT[key], raw[:, i]))))
+        assert scores[key] == pytest.approx(float(np.mean(np.polyval(POLYFIT[key], rows[:, i]))))
 
 
 def test_dnsmos_polynomial_mapping_is_not_the_identity() -> None:
@@ -212,16 +224,16 @@ def test_personalized_dnsmos_uses_different_polynomials() -> None:
 
 def test_p808_frontend_shape_matches_the_model_input() -> None:
     metric = DNSMOSP808()
-    session = _stub(metric, [np.array([[3.5], [3.7]], dtype=np.float32)])
+    session = _stub(metric, [np.array([[3.5]], dtype=np.float32)])
     metric(np.full(11 * 16000, 0.1, dtype=np.float32), 16000)
-    feats = session.feeds[0]["input_1"]
+    feats = np.concatenate([feed["input_1"] for feed in session.feeds])
     assert feats.shape == (2, 900, 120)
     assert feats.dtype == np.float32
 
 
 def test_p808_averages_over_segments() -> None:
     metric = DNSMOSP808()
-    _stub(metric, [np.array([[3.0], [4.0]], dtype=np.float32)])
+    metric._session = RowStubSession([np.array([[3.0], [4.0]], dtype=np.float32)])
     assert metric(np.full(11 * 16000, 0.1, dtype=np.float32), 16000) == pytest.approx(3.5)
 
 
@@ -331,7 +343,7 @@ def test_wrong_sample_rate_is_resampled_not_rejected() -> None:
     metric = DNSMOS()
     session = _stub(metric, [np.array([[3.0, 3.0, 3.0]], dtype=np.float32)])
     metric(np.full(44100 * 12, 0.1, dtype=np.float32), 44100)  # 12 s at a non-native rate
-    feats = session.feeds[0]["input_1"]
+    feats = np.concatenate([feed["input_1"] for feed in session.feeds])
     assert feats.shape == (3, WINDOW_SAMPLES)  # resampled to 16 kHz -> floor(12)-9.01+1
 
 
@@ -402,7 +414,7 @@ def test_parity_against_reference_implementations(key: str) -> None:
 
     dnsmos = DNSMOS(personalized=True)(str(path), None)
     for dim, want in expected["dnsmos_personalized"].items():
-        assert dnsmos[dim] == pytest.approx(want, abs=TOL["dnsmos"])
+        assert dnsmos[dim] == pytest.approx(want, abs=TOL["dnsmos_personalized"])
 
     assert DNSMOS()(str(path), None) == pytest.approx(expected["dnsmos"], abs=TOL["dnsmos"])
 

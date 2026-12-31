@@ -22,10 +22,13 @@ with ``resampy==0.2.2`` in the environment for the values of that version.
 """
 from __future__ import annotations
 
+import argparse
+import csv
 import gc
 import hashlib
 import importlib.util
 import json
+import shutil
 import sys
 import tempfile
 import urllib.request
@@ -162,6 +165,33 @@ def resampy022_values() -> None:
     print(f"librosa {librosa.__version__}, resampy {sys.modules['resampy'].__version__}")
 
 
+def two_model_values(fixture: dict, long: dict, work: Path) -> None:
+    """The first release of ``dnsmos_local.py``, unchanged, on the 16 kHz clips. It does not
+    resample, so it gives no reference for the other clips. It also scores the long clip."""
+    base = "https://raw.githubusercontent.com/microsoft/DNS-Challenge/79c4190bf3/DNSMOS/"
+    for name, save in (("dnsmos_local.py", "dnsmos_first.py"), ("sig.onnx", "sig.onnx"), ("bak_ovr.onnx", "bak_ovr.onnx")):
+        urllib.request.urlretrieve(base + name, work / save)
+        print(name, hashlib.sha256((work / save).read_bytes()).hexdigest())
+    clips = work / "clips"
+    clips.mkdir()
+    keys = [k for k in fixture if sf.info(str(clip_path(k))).samplerate == 16000]
+    for i, key in enumerate(keys):
+        shutil.copy(clip_path(key), clips / f"{i}.wav")
+    sf.write(clips / f"{len(keys)}.wav", long_clip(), 16000, subtype="PCM_16")
+    load("dnsmos_first", work / "dnsmos_first.py").main(argparse.Namespace(
+        sig_model_path=str(work / "sig.onnx"), bak_ovr_model_path=str(work / "bak_ovr.onnx"),
+        testset_dir=str(clips), csv_path=str(work / "first.csv"), input_length=9, run_name="ref",
+    ))
+    with open(work / "first.csv", newline="") as fh:
+        for row in csv.DictReader(fh):
+            index = int(row["filename"].split(".")[0])
+            value = {"sig": float(row["SIG"]), "bak": float(row["BAK"]), "ovrl": float(row["OVR"])}
+            if index < len(keys):
+                fixture[keys[index]]["dnsmos_two_model"] = value
+            else:
+                long["16000_two_model"] = value
+
+
 def main() -> None:
     fixture = json.loads((FIXTURES / "mos_fixture.json").read_text())
     arrays = resample_reference()
@@ -187,6 +217,7 @@ def main() -> None:
             fixture[key]["dnsmos"] = value
         gc.collect()
         long = long_values(dnsmos, work)
+        two_model_values(fixture, long, work)
         (FIXTURES / "mos_long_fixture.json").write_text(json.dumps(long, indent=2, sort_keys=True) + "\n")
 
         sigmos = load("sigmos", work / "sigmos.py").SigMOS(model_dir=str(work))
