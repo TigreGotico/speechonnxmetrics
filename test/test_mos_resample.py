@@ -104,6 +104,7 @@ def test_an_unknown_resampy_release_is_refused(cls) -> None:
 @pytest.mark.parametrize("name, count, tolerance", [
     ("dnsmos_personalized", 6, 5e-4),  # as TOL in test_mos.py
     ("dnsmos_two_model", 3, 1e-5),
+    ("dnsmos_p808", 6, 1e-5),
     ("dnsmos_p808_speechmos", 3, 1e-5),
 ])
 def test_each_version_scores_as_its_upstream(name, count, tolerance) -> None:
@@ -174,11 +175,43 @@ def test_the_two_model_version_names_both_model_files() -> None:
     assert (info["filename"], info["filename_bak_ovr"]) == ("sig.onnx", "bak_ovr.onnx")
 
 
-def test_the_two_model_scores_have_no_limit() -> None:
-    metric = DNSMOS(version="two_model")
-    metric._session = (_FixedOutput(1.0), _FixedOutput(0.0, 1.0, 1.0))
-    assert metric(np.full(16000 * 10, 0.1, dtype=np.float32), 16000)["bak"] < 0
-    assert metric.range is None and registry.get("dnsmos_two_model").range is None
+_CONSTANT_10_S = np.full(16000 * 10, 0.1, dtype=np.float32)
+
+
+@pytest.mark.parametrize("version, session", [
+    ("default", _FixedOutput(0.5, 0.5, 0.5)),
+    ("personalized", _FixedOutput(0.5, 0.0, 0.5)),
+    ("two_model", (_FixedOutput(0.0), _FixedOutput(0.0, 1.0, 0.0))),
+])
+def test_the_p835_scores_are_not_clamped_at_1(version, session) -> None:
+    metric = DNSMOS(version=version)
+    metric._session = session
+    scores = metric(_CONSTANT_10_S, 16000)
+    assert all(value < 1 for value in scores.values()), scores
+
+
+# the polynomials of the default version have a maximum below 5
+@pytest.mark.parametrize("version, session", [
+    ("personalized", _FixedOutput(5.5, 5.5, 5.5)),
+    ("two_model", (_FixedOutput(6.0), _FixedOutput(0.0, 6.0, 6.0))),
+])
+def test_the_p835_scores_are_not_clamped_at_5(version, session) -> None:
+    metric = DNSMOS(version=version)
+    metric._session = session
+    scores = metric(_CONSTANT_10_S, 16000)
+    assert all(value > 5 for value in scores.values()), scores
+
+
+@pytest.mark.parametrize("version", ["default", "speechmos"])
+@pytest.mark.parametrize("raw", [0.5, 5.5])
+def test_the_p808_score_is_not_clamped(version, raw) -> None:
+    metric = DNSMOSP808(version=version)
+    metric._session = _FixedOutput(raw)
+    assert metric(_CONSTANT_10_S, 16000) == raw
+
+
+def test_the_two_model_version_has_no_range() -> None:
+    assert DNSMOS(version="two_model").range is None and registry.get("dnsmos_two_model").range is None
 
 
 @pytest.mark.parametrize("kwargs", [{"version": "v0"}, {"version": "two_model", "personalized": True}])
