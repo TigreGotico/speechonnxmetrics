@@ -28,10 +28,11 @@ Neural predictors of listener ratings. No reference signal is needed, except for
 ONNX model on first call (`requires_download=True`) and caches it. All but `audiobox_aesthetics` use the 1-5 MOS
 scale, and higher is better. The package does not clamp a score, so a model that does not
 limit its output can give a value outside this scale.
-[NISQA](metric-guides/nisqa.md#range-and-direction), `dnsmos` and `dnsmos_two_model`
-([DNSMOS](metric-guides/dnsmos.md#range-and-direction)) do so on some clips. `range` in the
-registry is the nominal scale, not a limit to validate a score with. It is 1 to 5 for each MOS
-metric of this section except `dnsmos_two_model`, which has `None`: no range is given.
+[NISQA](metric-guides/nisqa.md#range-and-direction) and the P.835 scores of
+[DNSMOS](metric-guides/dnsmos.md#range-and-direction) do so on some clips, and this is not a
+program error. `range` in the registry is the nominal scale, not a limit to validate a score
+with. It is 1 to 5 for each MOS metric of this section except `dnsmos_two_model`, which has
+`None`: no range is given.
 
 The base class converts the audio to the native rate of the model, with two exceptions: NISQA
 takes each rate as it is, and `dnsmos_p808_speechmos` refuses another rate than 16 kHz.
@@ -40,9 +41,9 @@ takes each rate as it is, and `dnsmos_p808_speechmos` refuses another rate than 
 |---|---|---|---|
 | `utmos` | 16 kHz mono | float | UTMOS22 naturalness MOS. Affine rescale baked into the exported graph |
 | `utmost` | 16 kHz mono | float | UTMOST quality MOS (qMOS) for emotional TTS. WavLM-Large. Centre-cropped to 8 s inside the graph |
-| `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side. `sig` and `bak` can be below 1 |
-| `dnsmos_personalized` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 for personalized noise suppression |
-| `dnsmos_two_model` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 of the first release. Raises `ValueError` for a clip under 2 s. `bak` can be below 1 |
+| `dnsmos` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 triplet. Per-dimension polynomial rescale applied client-side. A score can be below 1 |
+| `dnsmos_personalized` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 for personalized noise suppression. A score can be below 1 |
+| `dnsmos_two_model` | 16 kHz | dict `sig`, `bak`, `ovrl` | P.835 of the first release. Raises `ValueError` for a clip under 2 s. A score can be below 1 |
 | `dnsmos_p808` | 16 kHz | float | P.808 single crowdsourced-listening MOS |
 | `dnsmos_p808_speechmos` | 16 kHz only | float | P.808 as the `speechmos` package computes it |
 | `sigmos` | 48 kHz | dict `col`, `disc`, `loud`, `noise`, `reverb`, `sig`, `ovrl` | P.804 seven-dimension prediction |

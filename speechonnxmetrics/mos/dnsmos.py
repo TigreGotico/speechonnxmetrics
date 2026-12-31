@@ -146,8 +146,7 @@ class DNSMOS(OnnxMetric):
     ``two_model`` is ``dnsmos_local.py`` of the first release (DNS-Challenge ``79c4190``): one
     model for ``sig``, one for ``bak`` and ``ovrl``, log power spectra of 9 s windows, and no
     value for a clip under 2 s. Its features are those of librosa 0.8.1. The script does not
-    resample; this class does, as for the other versions. Its ``bak`` can be below 1 on
-    speech with loud white noise, and its ``range`` is ``None``.
+    resample; this class does, as for the other versions. Its ``range`` is ``None``.
     """
 
     name = "dnsmos"

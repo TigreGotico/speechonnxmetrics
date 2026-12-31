@@ -28,16 +28,22 @@ scores of the ITU-T P.835 protocol.
 ## Range and direction
 
 The nominal scale of each score is 1 to 5, and higher is better. This package does not
-clamp the scores, because the scripts do not. Two versions gave values below 1 in our
-measurements:
+clamp the scores, because the scripts do not.
+
+In each P.835 version, nothing keeps `sig`, `bak` or `ovrl` at 1 or above. Speech with loud noise
+or hum can get a score below 1, and sometimes below 0. This is not a program error: for a 16 kHz
+clip, the scripts give the same value. Examples from our measurements:
 
 - `dnsmos`: `sig` 0.76 and `bak` 0.88 for a speech clip with a 50 Hz hum that is 15 dB louder
-  than the speech.
+  than the speech. For another clip with a hum 25 dB louder, `sig` is -0.09 and `ovrl` is 0.86.
+- `dnsmos_personalized`: `sig` 0.94 for a clip with a hum 20 dB louder.
 - `dnsmos_two_model`: `bak` down to -0.05 on 9 speech clips with added white noise.
 
-`dnsmos_personalized`, `dnsmos_p808` and `dnsmos_p808_speechmos` stayed between 1 and 5 on the
-same clips. That is a measurement, not a limit. At the upper end, the polynomials of `dnsmos`
-cannot give more than 4.44 for `sig`, 4.52 for `bak` and 4.64 for `ovrl`.
+The P.808 metrics, `dnsmos_p808` and `dnsmos_p808_speechmos`, stayed between 1 and 5 on each clip
+that we measured. Nothing limits them to that range, so a value outside it is not a program error.
+
+The polynomials of `dnsmos` have a maximum: about 4.44 for `sig`, 4.52 for `bak` and 4.64 for
+`ovrl`. `dnsmos` cannot give a higher value.
 
 `dnsmos` returns a dict that the result
 flattens to `dnsmos.sig`, `dnsmos.bak` and `dnsmos.ovrl`. `dnsmos_p808` returns a float.
