@@ -2,9 +2,9 @@
 
 Reference: A. Tjandra et al., "Meta Audiobox Aesthetics: Unified Automatic Quality
 Assessment for Speech, Music, and Sound", arXiv:2502.05139. The weights and the reference
-code, ``facebookresearch/audiobox-aesthetics``, are Meta's, under CC BY 4.0. The graph is the
-ONNX export of ``jenyasn/audiobox-aesthetics-onnx``, under the same licence. The graph holds
-the mean and standard deviation that turn the network outputs into scores.
+code, ``facebookresearch/audiobox-aesthetics``, are Meta's, under CC BY 4.0.
+``conversion/export_audiobox_aesthetics.py`` makes the graph from Meta's checkpoint. The graph
+holds the mean and standard deviation that turn the network outputs into scores.
 
 The scores rate how a clip appeals to listeners and how it is produced. They are not a MOS,
 and they measure neither intelligibility nor similarity.
@@ -18,8 +18,8 @@ import numpy as np
 from speechonnxmetrics._dsp.resample import hann_resample
 from speechonnxmetrics.base import ModelEntry, OnnxMetric, Score
 
-HF_REPO = "jenyasn/audiobox-aesthetics-onnx"
-HF_REVISION = "ef5cfe4f19a7c77987fc855b75a3b9017731e4db"
+HF_REPO = "OpenVoiceOS-Model-Exports/audiobox-aesthetics-onnx"
+HF_REVISION = "6ed11a04fcd2076a16cf41b3d3987cc616e09180"
 
 SR = 16000
 #: The reference cuts windows of 10 s with a hop of 10 s, so they do not overlap.
