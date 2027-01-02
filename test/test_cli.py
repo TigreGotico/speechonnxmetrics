@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 
+import pytest
+
 from speechonnxmetrics.cli import main
 
 FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "audio")
@@ -65,3 +67,10 @@ def test_score_bad_audio_path_reports_error_but_exits_nonzero(capsys):
     rc = main(["score", "/no/such/file.wav", "--ref", SOURCE_WAV, "--metrics", "stoi"])
     assert rc != 0
     assert "error" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flags", [[], ["--json"]])
+def test_score_exits_1_when_a_metric_fails(flags, tmp_path):
+    clip = tmp_path / "clip.wav"
+    clip.write_bytes(b"not audio")
+    assert main(["score", str(clip), "--ref", str(clip), "--metrics", "stoi", *flags]) == 1
