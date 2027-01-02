@@ -82,7 +82,7 @@ def _cmd_score(args: argparse.Namespace) -> int:
 
     if args.json:
         print(json.dumps(dict(zip(args.audio, results)), indent=2))
-        return 0
+        return 1 if any("_errors" in row for row in results) else 0
 
     keys = sorted({k for row in results for k in row if k != "_errors"})
     rows = [(path, *(str(row.get(k, "")) for k in keys)) for path, row in zip(args.audio, results)]

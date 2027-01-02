@@ -69,11 +69,7 @@ def test_score_bad_audio_path_reports_error_but_exits_nonzero(capsys):
     assert "error" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("flags", [
-    [],
-    pytest.param(["--json"], marks=pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="speechonnxmetrics#142")),
-])
+@pytest.mark.parametrize("flags", [[], ["--json"]])
 def test_score_exits_1_when_a_metric_fails(flags, tmp_path):
     clip = tmp_path / "clip.wav"
     clip.write_bytes(b"not audio")
